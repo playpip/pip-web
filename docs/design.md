@@ -157,7 +157,8 @@ blips in keeping with the anti-casino aesthetic, not casino jingles.
 
 ## Layout patterns
 
-- **Desktop-first.** Home: a compact Roll hero + a card-grid main menu (The Daily, The
+- **Desktop-first.** Home: a compact Pip Rating hero (the Roll without the rating) + a
+  card-grid main menu (The Daily, The
   Rail, Venues, Side Tables, the Chip Shop). Tapping a section opens its own page
   (`/game/ladder`, `/game/rail`, `/game/side`) via `SectionScreen` — an iOS-style back
   header; venue pages show a responsive grid on desktop, a vertical list on mobile.

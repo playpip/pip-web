@@ -1,6 +1,6 @@
 'use client'
 
-// The Pip Rating sheet (docs/rating.md), opened from the line under the Roll.
+// The Pip Rating sheet (docs/rating.md), opened from the big number on Home.
 // Everyone: the rating, peak, band, how it works, and the leaderboard. Signed
 // in: "Hide me from the leaderboard". Members: the graph and what is moving it.
 // Free players: one quiet line to the membership.
