@@ -15,6 +15,7 @@ import {
   tick,
   PRE_MS,
   SLOW_HISTORY,
+  slowMissesAllowed,
   type Joiner,
   type Result,
   type RoomState,
@@ -184,39 +185,116 @@ test('a slow turn lasts the move clock, and skips the mover’s quiet hours', (t
   t.is(off.dueAt, s.dueAt)
 })
 
-test('two timeouts running sit a player out until they come back', (t) => {
+/**
+ * One step of a game where `sleeper` never moves: their clock runs out, the
+ * other player checks or calls, and anything else due (a deal, a move made
+ * for somebody who left) happens when it is due.
+ */
+function step(s: RoomState, sleeper: string, rng: () => number, now: number) {
+  const hand = s.hand
+  const mover = s.dueKind === 'turn' && hand && hand.toActIndex >= 0 ? toActUser(s) : null
+  if (mover === null || mover === sleeper) {
+    const at = Math.max(now, s.dueAt!)
+    return { s: tick(s, at, rng), now: at }
+  }
+  const legal = legalActions(hand!)!
+  const action: Action = legal.canCheck ? { type: 'check' } : { type: 'call' }
+  return { s: must(act(s, mover, action, now)), now }
+}
+
+/**
+ * The sleeper's turns run out and the other player checks or calls, until the
+ * sleeper has missed `misses` in a row or the game ends. Returns the state and
+ * the time.
+ */
+function miss(
+  s: RoomState,
+  sleeper: string,
+  misses: number,
+  rng: () => number,
+  now = 0,
+): { s: RoomState; now: number } {
+  for (let i = 0; i < 400 && s.phase === 'playing'; i++) {
+    const me = s.players.find((p) => p.userId === sleeper)!
+    if ((me.missed ?? 0) >= misses) break
+    ;({ s, now } = step(s, sleeper, rng, now))
+  }
+  return { s, now }
+}
+
+test('a missed move checks or folds, and the next turn still gets the whole clock', (t) => {
   const rng = mulberry32(5)
   let s = must(start(slowRoom(), 'user-0', 0, rng))
   const sleeper = toActUser(s)
-  let now = 0
-  // The sleeper's turns run out; the other player checks or calls.
-  for (let i = 0; i < 200 && s.phase === 'playing'; i++) {
-    const me = s.players.find((p) => p.userId === sleeper)!
-    if (me.timeouts >= 2) break
-    if (s.dueKind === 'next-hand' || toActUser(s) === sleeper) {
-      now = s.dueAt!
-      s = tick(s, now, rng)
-    } else {
-      const legal = legalActions(s.hand!)!
-      s = must(act(s, toActUser(s), legal.canCheck ? { type: 'check' } : { type: 'call' }, now))
-    }
+  let now: number
+  ;({ s, now } = miss(s, sleeper, 1, rng))
+  const me = s.players.find((p) => p.userId === sleeper)!
+  t.is(me.missed, 1)
+  t.false(me.left)
+  // Find their next turn: nobody plays it for them.
+  const theirTurn = (x: RoomState) =>
+    x.dueKind === 'turn' && x.hand!.toActIndex >= 0 && toActUser(x) === sleeper
+  for (let i = 0; i < 50 && s.phase === 'playing' && !theirTurn(s); i++) {
+    ;({ s, now } = step(s, sleeper, rng, now))
   }
-  // Find their next turn: it is taken for them at once.
-  for (let i = 0; i < 50 && s.phase === 'playing' && toActUser(s) !== sleeper; i++) {
-    if (s.dueKind === 'next-hand') {
-      now = s.dueAt!
-      s = tick(s, now, rng)
-    } else {
-      const legal = legalActions(s.hand!)!
-      s = must(act(s, toActUser(s), legal.canCheck ? { type: 'check' } : { type: 'call' }, now))
-    }
-  }
-  if (s.phase !== 'playing') return t.pass()
-  t.is(s.dueKind, 'turn')
-  t.true(s.dueAt! - now <= 400)
-  // Opening the game puts them back on the full clock, counted from when the turn began.
+  t.true(theirTurn(s))
+  t.is(s.dueAt! - s.turnFrom!, 12 * H)
+  t.true(viewFor(s, sleeper).lastChance)
+  t.false(viewFor(s, sleeper === 'user-0' ? 'user-1' : 'user-0').lastChance)
+  // Opening the game is not a move: the count stands.
   const back = must(join(s, person(Number(sleeper.slice(5))), now + 100))
-  t.is(back.dueAt, (back.turnFrom ?? now) + 12 * H)
+  t.is(back.players.find((p) => p.userId === sleeper)!.missed, 1)
+  // A move of their own clears it.
+  const moved = must(act(back, sleeper, { type: 'fold' }, now + 200))
+  t.is(moved.players.find((p) => p.userId === sleeper)!.missed, 0)
+  t.false(viewFor(moved, sleeper).lastChance)
+})
+
+test('two moves missed in a row and you are out of the game', (t) => {
+  const rng = mulberry32(5)
+  let s = must(start(slowRoom(), 'user-0', 0, rng))
+  const sleeper = toActUser(s)
+  let now: number
+  ;({ s, now } = miss(s, sleeper, 2, rng))
+  const gone = s.players.find((p) => p.userId === sleeper)!
+  t.true(gone.left)
+  t.true(gone.standing)
+  // Heads-up, so taking them off the table at the next deal ends it.
+  for (let i = 0; i < 20 && s.phase === 'playing'; i++) ({ s, now } = step(s, sleeper, rng, now))
+  t.is(s.phase, 'finished')
+  const out = s.players.find((p) => p.userId === sleeper)!
+  t.is(out.place, 2)
+  t.is(out.stack, 0)
+  t.is(s.players.find((p) => p.userId !== sleeper)!.place, 1)
+})
+
+test('the hour clock allows four misses', (t) => {
+  t.is(slowMissesAllowed(1), 4)
+  t.is(slowMissesAllowed(4), 2)
+  t.is(slowMissesAllowed(24), 2)
+  const rng = mulberry32(5)
+  let s = must(configure(slowRoom(), 'user-0', { moveHours: 1 }))
+  s = must(start(s, 'user-0', 0, rng))
+  const sleeper = toActUser(s)
+  ;({ s } = miss(s, sleeper, 3, rng))
+  const me = s.players.find((p) => p.userId === sleeper)!
+  if (s.phase !== 'playing') return t.pass()
+  t.is(me.missed, 3)
+  t.false(me.left)
+  t.falsy(me.standing)
+  ;({ s } = miss(s, sleeper, 4, rng))
+  const gone = s.players.find((p) => p.userId === sleeper)!
+  t.true(gone.left || gone.place !== null)
+})
+
+test('a hand the server moved in for you is marked, so it is not rated', (t) => {
+  const rng = mulberry32(5)
+  let s = must(start(slowRoom(), 'user-0', 0, rng))
+  const sleeper = toActUser(s)
+  const hand = s.handIndex
+  s = tick(s, s.dueAt!, rng)
+  t.is(s.players.find((p) => p.userId === sleeper)!.movedFor, hand)
+  t.is(s.players.find((p) => p.userId !== sleeper)!.movedFor, undefined)
 })
 
 test('check/fold made ahead of time is made when the turn comes', (t) => {

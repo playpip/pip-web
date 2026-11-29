@@ -70,7 +70,11 @@ export function seatEntries(room: RoomState, now: number): SeatEntry[] {
     // Not in the hand: already out, and their ending went with the hand that put them there.
     if (!record) continue
     const reviewed = reviewedHand(record)
-    const decisions = venue && ratedVenue(venue) ? ratedDecisionsOf(record, reviewed.decisions) : []
+    // A hand the server moved in for them, because their time ran out, is not
+    // theirs to be rated on. It is still kept in their games.
+    const movedFor = p.movedFor === room.handIndex
+    const decisions =
+      venue && ratedVenue(venue) && !movedFor ? ratedDecisionsOf(record, reviewed.decisions) : []
     out.push({
       user: p.userId,
       game,

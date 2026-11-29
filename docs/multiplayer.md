@@ -60,8 +60,13 @@ games. The plan and Will's rulings are `cto/drafts/build-slow-play.md`.
   membership, as with any room. Ten open slow games at most per player.
 - **The clock** (`src/lib/multiplayer/slow.ts`, `slowDeadline`) counts only time outside the
   mover's **quiet hours**, in their own timezone, with DST handled. Being offline changes
-  nothing. Running out checks or folds; two in a row sit you out (moved for at once) until you
-  next open the game.
+  nothing. Running out checks or folds so the hand goes on; **nobody plays for anybody** (Will,
+  2026-11-29). Miss two moves in a row (four on the 1h clock, `slowMissesAllowed`) and you are
+  out after that hand, as under the `out` leaving rule: chips gone, placed below everybody still
+  playing, and your seat says Left. Only a move of your own clears the count (one set ahead
+  counts); opening the game does not. Every turn before that gets the whole clock. When the next
+  miss would be the last, the push, the email line, the mini table and the table's "Your move"
+  say so (`lastChance`).
 - **Pre-actions** (`setPre`): Check/Fold, Check or Call *n*, set while somebody else is to act and
   made 350 ms after the turn reaches you, if they still stand. A call lapses when the bet
   changes; all of them lapse at the end of the street. Live rooms have them too. Nobody else is

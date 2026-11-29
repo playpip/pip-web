@@ -63,6 +63,14 @@ test('what the notification says', (t) => {
   const copy = noticeCopy(card, s.dueAt! - 3 * H)
   t.regex(copy!.title, /^Your move vs (Sam|Priya)$/)
   t.is(copy!.body, 'Hand 1 · 3h left')
+  // One more miss and they are out: the push says so.
+  const last = {
+    ...s,
+    players: s.players.map((p) => (p.userId === mover ? { ...p, missed: 1 } : p)),
+  }
+  const warned = cardFor(last, mover, { watching: false, now: 0 })
+  t.true(warned.lastChance)
+  t.is(noticeCopy(warned, s.dueAt! - 3 * H)!.body, "Hand 1 · 3h left. Miss it and you're out")
   t.is(timeLeft(11 * H + 20 * 60_000), '11h 20m')
   t.is(timeLeft(40 * 60_000), '40m')
   t.is(ordinal(2), '2nd')

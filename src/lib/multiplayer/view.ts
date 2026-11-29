@@ -19,6 +19,7 @@ import {
   type RoomPhase,
   type RoomSettings,
   type RoomState,
+  slowMissesAllowed,
 } from './room'
 import type { PreAction, Quiet } from './slow'
 
@@ -81,6 +82,8 @@ export interface RoomView {
   pre: PreAction | null
   /** Slow games: how far you had watched, so the catch-up starts there. */
   seen: { hand: number; actions: number } | null
+  /** Slow games: missing your next move puts you out of the game. Only ever yours. */
+  lastChance: boolean
   /** Slow games: the last few finished hands, as you may see them. Oldest first. */
   history: { index: number; hand: HandState }[]
 }
@@ -159,6 +162,11 @@ export function viewFor(state: RoomState, userId: string | null): RoomView {
     version: state.version,
     pre: me?.pre ?? null,
     seen: me?.seen ?? null,
+    lastChance:
+      state.kind === 'slow' &&
+      me !== undefined &&
+      !me.left &&
+      (me.missed ?? 0) + 1 >= slowMissesAllowed(state.settings.moveHours),
     history: (state.history ?? []).map((h) => ({
       index: h.index,
       hand: redactHand(h.hand, me?.id ?? null),

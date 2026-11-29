@@ -96,6 +96,15 @@ export const FINISHED_EXPIRE_MS = 30 * 60 * 1000
 export const EMPTY_HOLD_MS = 10 * 60 * 1000
 /** Timeouts in a row before a player is treated as away. */
 export const AWAY_AFTER_TIMEOUTS = 2
+/**
+ * Slow games: moves missed in a row before a player is out of the game (Will,
+ * 2026-11-29). Nobody plays for anybody; a miss checks or folds so the hand
+ * can go on, and the last one takes them off the table like the `out` rule.
+ * The hour clock allows more, since two missed hours is only an afternoon.
+ */
+export function slowMissesAllowed(moveHours: number | undefined): number {
+  return (moveHours ?? DEFAULT_MOVE_HOURS) === 1 ? 4 : 2
+}
 /** A move set ahead of time is made this long after the turn reaches it, so it can be seen. */
 export const PRE_MS = 350
 /** A slow game nobody has started is cleared after three days; a finished one shows for a week. */
@@ -165,6 +174,17 @@ export interface RoomPlayer {
   left: boolean
   /** Turns run out in a row. Reset whenever they act. */
   timeouts: number
+  /**
+   * Slow games: moves missed in a row. Reset only by a move of their own (one
+   * set ahead counts); opening the game does not. `slowMissesAllowed` of them
+   * and they are out.
+   */
+  missed?: number
+  /**
+   * The hand (`handIndex`) in which the server last made a move for them
+   * because their time ran out. That hand is not rated for them.
+   */
+  movedFor?: number
   /** Where they finished, once they have. */
   place: number | null
   /** Out after the hand in progress: they left under the `out` rule, or the host removed them. */
@@ -837,11 +857,12 @@ function toActPlayer(state: RoomState): RoomPlayer | undefined {
 
 /**
  * A slow game's turn: the move clock outside the player's quiet hours. Being
- * offline is the normal state here, so it changes nothing; somebody who has
- * timed out twice running, or left, is sat out and moved for at once.
+ * offline is the normal state here, so it changes nothing, and nor do missed
+ * moves: everybody gets the whole clock until they are out. Only somebody who
+ * left is moved for at once.
  */
 function slowTurnEnd(state: RoomState, player: RoomPlayer, from: number): number {
-  if (player.left || player.timeouts >= AWAY_AFTER_TIMEOUTS) return from + 400
+  if (player.left) return from + 400
   const hours = state.settings.moveHours ?? DEFAULT_MOVE_HOURS
   return slowDeadline(from, hours * 60 * 60 * 1000, player.quiet)
 }
@@ -1010,6 +1031,7 @@ export function act(state: RoomState, userId: string, action: Action, now: numbe
       ? {
           ...p,
           timeouts: 0,
+          missed: 0,
           left: false,
           pre: undefined,
           // Acting means they have seen the table as it was.
@@ -1168,7 +1190,7 @@ export function tick(
       const applied = apply(state, move)
       if (!applied) return reschedule(state, now)
       const players = applied.players.map((p) =>
-        p.id === player.id ? { ...p, pre: undefined, timeouts: 0 } : p,
+        p.id === player.id ? { ...p, pre: undefined, timeouts: 0, missed: 0 } : p,
       )
       return after({ ...applied, players }, now)
     }
@@ -1178,9 +1200,18 @@ export function tick(
       const toAct = hand.players[hand.toActIndex]
       const applied = apply(state, timeoutAction(hand))
       if (!applied) return reschedule(state, now)
-      const players = applied.players.map((p) =>
-        p.id === toAct?.id && !p.left ? { ...p, timeouts: p.timeouts + 1 } : p,
-      )
+      const slow = state.kind === 'slow'
+      const allowed = slowMissesAllowed(state.settings.moveHours)
+      const players = applied.players.map((p) => {
+        if (p.id !== toAct?.id) return p
+        const movedFor = { ...p, movedFor: state.handIndex }
+        if (p.left) return movedFor
+        if (!slow) return { ...movedFor, timeouts: p.timeouts + 1 }
+        const missed = (p.missed ?? 0) + 1
+        // Out after this hand, as if they had left under the `out` rule.
+        if (missed >= allowed) return { ...movedFor, missed, left: true, standing: true }
+        return { ...movedFor, missed }
+      })
       return after({ ...applied, players }, now)
     }
     default:

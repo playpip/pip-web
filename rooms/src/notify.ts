@@ -157,7 +157,7 @@ export function turnEmail(
   const subject =
     games.length === 1 ? `Your move vs ${opponents(first)}` : `Your move in ${games.length} games`
   const lines = games.map((g) => ({
-    text: `${opponents(g)} · ${g.dueAt !== null ? `${timeLeft(g.dueAt - now)} left` : 'your move'}`,
+    text: `${opponents(g)} · ${g.dueAt !== null ? `${timeLeft(g.dueAt - now)} left` : 'your move'}${g.lastChance ? ". Miss it and you're out" : ''}`,
     url: `${SITE}${gameUrl(g.code)}`,
   }))
   const button = { label: games.length === 1 ? 'Make your move' : 'Open Pip', url: lines[0].url }

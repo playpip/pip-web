@@ -71,7 +71,7 @@ export function MiniTable({
 
   const status = yourMove
     ? card.dueAt !== null
-      ? `Your move · ${timeLeft(card.dueAt - now)}`
+      ? `${card.lastChance ? 'Last chance' : 'Your move'} · ${timeLeft(card.dueAt - now)}`
       : 'Your move'
     : finished
       ? card.place === 1

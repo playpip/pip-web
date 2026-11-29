@@ -41,6 +41,7 @@ export function FeltSeat({
   face,
   held,
   tag,
+  status,
 }: {
   player: Player
   name: string
@@ -64,6 +65,11 @@ export function FeltSeat({
    * is the board.
    */
   actionBeside?: boolean
+  /**
+   * A word about the person, not the hand: Away, Asleep, Left. On the plate,
+   * because over the face is where their last move pops on.
+   */
+  status?: string
   /** Which half of the table the seat is on: its cards tuck toward the middle. */
   side: 'left' | 'right' | 'top'
   onSelect: () => void
@@ -284,6 +290,11 @@ export function FeltSeat({
               ? 'All in'
               : money(player.stack)}
         </span>
+        {status && (
+          <span className="text-3xs font-medium uppercase leading-tight tracking-wider text-muted-foreground">
+            {status}
+          </span>
+        )}
       </div>
     </div>
   )

@@ -99,6 +99,31 @@ test('each person gets their own copy, with only the cards they saw', (t) => {
   t.true(checked >= 20)
 })
 
+test('a hand the server moved in for you is kept but not rated', (t) => {
+  let checked = 0
+  play(7, 12, (_, s) => {
+    const entries = seatEntries(s, 1_000)
+    const rated = entries.filter((e) => e.rated !== null)
+    if (rated.length === 0) return
+    const user = rated[0].user
+    const movedFor = {
+      ...s,
+      players: s.players.map((p) => (p.userId === user ? { ...p, movedFor: s.handIndex } : p)),
+    }
+    const again = seatEntries(movedFor, 1_000)
+    t.is(again.length, entries.length)
+    t.is(again.find((e) => e.user === user)!.rated, null)
+    // Last hand's mark is last hand's.
+    const earlier = {
+      ...s,
+      players: s.players.map((p) => (p.userId === user ? { ...p, movedFor: s.handIndex - 1 } : p)),
+    }
+    t.not(seatEntries(earlier, 1_000).find((e) => e.user === user)!.rated, null)
+    checked++
+  })
+  t.true(checked > 0)
+})
+
 test('a hand is written once, when its result first appears', (t) => {
   let finished = 0
   const end = play(11, 6, () => finished++)

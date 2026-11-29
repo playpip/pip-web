@@ -220,13 +220,9 @@ export function RoomTable({
           // A stranger filling a quick-match seat is a computer, and says so.
           // (The cast in a private room are characters the host chose.)
           tag={seat.bot && !seat.characterId ? 'AI' : undefined}
+          status={away ? (seat.left ? 'Left' : asleep ? 'Asleep' : 'Away') : undefined}
           face={face(p.id, isMobile ? (crowded ? 40 : 46) : 64, dim)}
         />
-        {away && (
-          <span className="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-full bg-table-shade/85 px-2 py-0.5 text-3xs font-medium text-muted-foreground">
-            {seat.left ? 'Left' : asleep ? 'Asleep' : 'Away'}
-          </span>
-        )}
       </div>
     )
   })
@@ -264,7 +260,7 @@ export function RoomTable({
       myTurn ? (
         <span className="inline-flex items-center gap-1.5 whitespace-nowrap font-semibold text-foreground">
           <span aria-hidden className="size-1.5 rounded-full bg-primary" />
-          Your move
+          {view.lastChance ? 'Your move. Miss it and you’re out' : 'Your move'}
         </span>
       ) : (
         // One line on the narrowest phone: a long name shortens, the time left does not.

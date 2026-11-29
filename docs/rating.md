@@ -134,6 +134,10 @@ timing checks, because the server saw them dealt and they finish at their own pa
 device's hands. They still go through the shape checks and the 60-point limit. The device asks
 again about 20 seconds after a room deals (`readRatingSoon`), and adopts what comes back.
 
+A hand in which the server moved for you because your time ran out (`RoomPlayer.movedFor`) is
+kept in your games but not rated (Will, 2026-11-29): a check or fold you never chose is not a
+decision.
+
 ## Storage
 
 - On the device: `profile.rating` (persisted, synced; the side with more rated decisions wins

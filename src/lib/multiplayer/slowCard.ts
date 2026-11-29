@@ -61,6 +61,8 @@ export interface SlowCard {
   watching: boolean
   /** Whether there is anything you have not seen yet. */
   unseen: boolean
+  /** Missing this move puts you out of the game. Absent on a card from before 2026-11-29. */
+  lastChance?: boolean
   updatedAt: number
 }
 
@@ -122,6 +124,7 @@ export function cardFor(
     unseen:
       view.phase !== 'lobby' &&
       (seen === null || seen.hand < view.handIndex || seen.actions < actions),
+    lastChance: yourTurn && view.lastChance,
     updatedAt: opts.now,
   }
 }
@@ -176,7 +179,11 @@ export function timeLeft(ms: number): string {
 export function noticeCopy(card: SlowCard, now: number): { title: string; body: string } | null {
   if (card.yourTurn) {
     const left = card.dueAt !== null ? ` · ${timeLeft(card.dueAt - now)} left` : ''
-    return { title: `Your move vs ${opponents(card)}`, body: `Hand ${card.handIndex}${left}` }
+    const out = card.lastChance ? ". Miss it and you're out" : ''
+    return {
+      title: `Your move vs ${opponents(card)}`,
+      body: `Hand ${card.handIndex}${left}${out}`,
+    }
   }
   if (card.phase === 'finished' && card.place !== null) {
     return {
