@@ -188,6 +188,20 @@ hands (multiplayer).
 
 Events: `rating-sheet-opened`, `leaderboard-opened` (once a tab).
 
+## On Home
+
+The Pip Rating is the big number on Home (`rating/RatingHero`, Will 2026-11-29). It took the
+spot from the Roll: the Roll is spent at every buy-in, so a headline made of it shrinks each
+time you sit down, and the rating is only earned. The Roll is now the wallet in the quiet row
+beside the streak, still with its "+300 today".
+
+- No decisions yet: **Unrated**, "Rated after 50 more hands".
+- Provisional: the number, a Provisional pill, "Rated after N more hands".
+- Established: the number, "▲18 today", the band, the peak when it is above the number,
+  and a sparkline of the rating by day.
+
+Tapping it opens the rating sheet. A build without `NEXT_PUBLIC_RATING` keeps the Roll hero.
+
 ## The scale, v2
 
 Shipped 2026-11-05 (Will: "Some people will never reach 2000 in chess"). Three changes, one

@@ -35,7 +35,8 @@ import { liveStreak } from '@/lib/streak'
 import { roomsConfigured } from '@/lib/multiplayer/client'
 import { DailyRewardSlot } from './DailyReward'
 import { LobbyPush } from './LobbyPush'
-import { RatingLine } from '@/components/rating/RatingLine'
+import { RatingHero } from '@/components/rating/RatingHero'
+import { ratingEnabled } from '@/lib/rating/local'
 import { StreakBadge } from '@/components/StreakBadge'
 import { LastWeekLine } from './LastWeekLine'
 import { RegularsCard } from './RegularsCard'
@@ -98,6 +99,7 @@ export function Home() {
   // The player's own colour — worn by the ambient backdrop and the sparkline.
   const accent = avatar ? accentFromSwatch(avatar.backgroundColor) : 'var(--color-pip)'
   const todayDelta = hydrated ? rollToday(rollHistory, roll) : 0
+  const rated = ratingEnabled()
 
   const go = (href: string) => {
     sound.play('tap')
@@ -106,50 +108,55 @@ export function Home() {
 
   return (
     <PageShell leading="profile">
-      {/* the Roll — compact balance, quietly alive. On a desktop the sidebar
-          already shows who you are, so the bar above is nearly empty and the
-          Roll moves up to meet it. */}
+      {/* The big number. The Pip Rating where the build has it (Will,
+          2026-11-29): the Roll is spent at every buy-in, so a headline made of
+          it only ever shrinks when you sit down; the rating is earned. The Roll
+          drops to the quiet row as the wallet. A build without the rating
+          keeps the Roll hero. On a desktop the sidebar already shows who you
+          are, so the bar above is nearly empty and the number moves up. */}
       <motion.div
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         className="flex flex-col items-start py-10 text-left lg:pt-2 lg:pb-8"
       >
-        {/* Three levels and no more (Will, 2026-11-05): the greeting, the Roll
-            with its day, then one quiet row of secondary stats. */}
+        {/* Three levels and no more (Will, 2026-11-05): the greeting, the big
+            number with its day, then one quiet row of secondary stats. */}
         <p className="text-sm text-muted-foreground">
-          {hydrated ? `${greetingFor(hour)}, ${name}` : 'Your Roll'}
+          {hydrated ? `${greetingFor(hour)}, ${name}` : rated ? 'Pip Rating' : 'Your Roll'}
         </p>
-        <div className="mt-1 flex flex-wrap items-baseline gap-x-2">
-          <CountUp
-            value={roll}
-            format={money}
-            className="text-4xl font-semibold tracking-tight tabular-nums md:text-5xl"
-          />
-          <span className="text-lg font-medium text-muted-foreground">chips</span>
-          {hydrated && todayDelta !== 0 && (
-            <span
-              className={cn(
-                'ml-1 text-sm font-medium tabular-nums',
-                todayDelta > 0 ? 'text-emerald-500' : 'text-suit-red',
-              )}
-            >
-              {todayDelta > 0 ? '+' : '−'}
-              {money(Math.abs(todayDelta))} today
+        {rated ? (
+          <RatingHero accent={accent} />
+        ) : (
+          <>
+            <div className="mt-1 flex flex-wrap items-baseline gap-x-2">
+              <CountUp
+                value={roll}
+                format={money}
+                className="text-4xl font-semibold tracking-tight tabular-nums md:text-5xl"
+              />
+              <span className="text-lg font-medium text-muted-foreground">chips</span>
+              {hydrated && todayDelta !== 0 && <RollToday delta={todayDelta} money={money} />}
+            </div>
+            {/* the pulse — faint, unlabelled; the number above does the talking */}
+            {hydrated && rollHistory.length >= 2 && (
+              <RollSparkline
+                values={rollHistory.map((p) => p.roll)}
+                accent={accent}
+                className="mt-3 h-6 w-full max-w-xs opacity-60"
+              />
+            )}
+          </>
+        )}
+        {/* The quiet row: the Roll as the wallet (with the rating on) and the
+            streak, the same weight, both secondary. */}
+        <div className="mt-2 flex flex-wrap items-center gap-x-5">
+          {rated && hydrated && (
+            <span className="inline-flex min-h-11 items-center gap-1.5 text-sm">
+              <span className="font-semibold tabular-nums">{money(roll)}</span>
+              <span className="text-muted-foreground">chips</span>
+              {todayDelta !== 0 && <RollToday delta={todayDelta} money={money} />}
             </span>
           )}
-        </div>
-        {/* the pulse — faint, unlabelled; the number above does the talking */}
-        {hydrated && rollHistory.length >= 2 && (
-          <RollSparkline
-            points={rollHistory}
-            accent={accent}
-            className="mt-3 h-6 w-full max-w-xs opacity-60"
-          />
-        )}
-        {/* The Pip Rating (docs/rating.md) and the streak, side by side and
-            the same weight: both secondary, both tappable. */}
-        <div className="mt-2 flex flex-wrap items-center gap-x-5">
-          <RatingLine />
           <StreakBadge />
         </div>
         {/* Last week's hands and days, for a player who played (lib/lastWeek). */}
@@ -435,6 +442,21 @@ function RoomCard({
         </button>
       )}
     </motion.div>
+  )
+}
+
+/** "+300 today" beside the Roll, green up and red down. */
+function RollToday({ delta, money }: { delta: number; money: (n: number) => string }) {
+  return (
+    <span
+      className={cn(
+        'text-sm font-medium tabular-nums',
+        delta > 0 ? 'text-emerald-500' : 'text-suit-red',
+      )}
+    >
+      {delta > 0 ? '+' : '−'}
+      {money(Math.abs(delta))} today
+    </span>
   )
 }
 
