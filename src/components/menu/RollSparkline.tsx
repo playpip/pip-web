@@ -20,11 +20,11 @@ export function RollSparkline({
   className?: string
 }) {
   const id = useId()
-  const data = values.slice(-16)
+  const data = values.slice(-30)
   if (data.length < 2) return null
 
   const W = 100
-  const H = 28
+  const H = 32
   const PAD = 3
   const min = Math.min(...data)
   const max = Math.max(...data)

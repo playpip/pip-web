@@ -8,9 +8,10 @@
 // A build without the rating has only the Roll, and nothing to swap.
 
 import { useEffect, useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
+import { motion } from 'framer-motion'
 import { CountUp } from '@/components/CountUp'
 import { StreakBadge } from '@/components/StreakBadge'
+import { rankFor } from '@/config/ranks'
 import { RatingSheet } from '@/components/rating/RatingSheet'
 import { dailyDateKey } from '@/lib/daily'
 import { type HomeNumber as Shown, readHomeNumber, saveHomeNumber } from '@/lib/homeNumber'
@@ -35,6 +36,7 @@ export function HomeNumber({ accent }: { accent: string }) {
   const money = useMoney()
   const created = useProfile((s) => s.created)
   const roll = useProfile((s) => s.roll)
+  const peakRoll = useProfile((s) => s.peakRoll)
   const rollHistory = useProfile((s) => s.rollHistory)
   const rating = useProfile((s) => s.rating)
   const signedIn = useSync((s) => s.status === 'signed-in')
@@ -59,6 +61,8 @@ export function HomeNumber({ accent }: { accent: string }) {
   const provisional = isProvisional(decisions)
   const left = PROVISIONAL_DECISIONS - decisions
   const peak = rating.peak && rating.peak > value ? rating.peak : null
+
+  const faces: Shown[] = rated ? ['rating', 'roll'] : ['roll']
 
   const swap = () => {
     const next: Shown = shown === 'rating' ? 'roll' : 'rating'
@@ -97,109 +101,139 @@ export function HomeNumber({ accent }: { accent: string }) {
 
   return (
     <>
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.div
-          key={shown}
-          initial={{ opacity: 0, y: 10, filter: 'blur(4px)' }}
-          animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-          exit={{ opacity: 0, y: -10, filter: 'blur(4px)' }}
-          transition={{ duration: 0.16, ease: 'easeOut' }}
-          className="flex w-full max-w-xs flex-col items-start"
-        >
-          {rated ? (
-            <motion.button
-              type="button"
-              aria-label={
-                shown === 'rating'
-                  ? 'Showing your Pip Rating. Show your Roll instead'
-                  : 'Showing your Roll. Show your Pip Rating instead'
-              }
-              disabled={!ready}
-              onClick={swap}
-              whileTap={{ scale: 0.97 }}
-              transition={{ type: 'spring', stiffness: 500, damping: 28 }}
-              className="-mx-1 mt-1 flex touch-manipulation flex-wrap items-baseline gap-x-2 rounded-2xl px-1 text-left select-none"
-            >
-              {shown === 'rating' ? ratingBig : rollBig}
-            </motion.button>
-          ) : (
-            <div className="mt-1 flex flex-wrap items-baseline gap-x-2">{rollBig}</div>
-          )}
+      {/* Both faces are always laid out, stacked in one grid cell, and the
+          hidden one is faded out: the block is as tall as the taller face
+          whichever is showing, so a swap never moves what is below it. */}
+      <div className="grid w-full">
+        {faces.map((face) => (
+          <motion.div
+            key={face}
+            initial={false}
+            animate={
+              face === shown
+                ? { opacity: 1, y: [10, 0], filter: 'blur(0px)' }
+                : { opacity: 0, y: -10, filter: 'blur(4px)' }
+            }
+            transition={{ duration: 0.16, ease: 'easeOut' }}
+            aria-hidden={face !== shown}
+            inert={face !== shown}
+            className={cn(
+              'flex w-full max-w-xs flex-col items-start [grid-area:1/1]',
+              face !== shown && 'pointer-events-none',
+            )}
+          >
+            {rated ? (
+              <motion.button
+                type="button"
+                aria-label={
+                  face === 'rating'
+                    ? 'Showing your Pip Rating. Show your Roll instead'
+                    : 'Showing your Roll. Show your Pip Rating instead'
+                }
+                disabled={!ready}
+                onClick={swap}
+                whileTap={{ scale: 0.97 }}
+                transition={{ type: 'spring', stiffness: 500, damping: 28 }}
+                className="-mx-1 mt-1 flex touch-manipulation flex-wrap items-baseline gap-x-2 rounded-2xl px-1 text-left select-none"
+              >
+                {face === 'rating' ? ratingBig : rollBig}
+              </motion.button>
+            ) : (
+              <div className="mt-1 flex flex-wrap items-baseline gap-x-2">{rollBig}</div>
+            )}
 
-          {shown === 'rating' && ready && (
-            <button
-              type="button"
-              aria-haspopup="dialog"
-              onClick={openSheet}
-              className="-mx-1 mt-0.5 touch-manipulation rounded-full px-1 text-left text-sm text-muted-foreground select-none"
-            >
-              {provisional ? (
-                <>
-                  {decisions > 0 && (
-                    <span className="mr-1.5 rounded-full bg-foreground/[0.06] px-2 py-0.5 text-2xs">
-                      Provisional
-                    </span>
-                  )}
-                  Rated after {left} more {left === 1 ? 'hand' : 'hands'}
-                </>
-              ) : (
-                <>
-                  <span className="font-medium text-foreground">{bandFor(value)}</span>
-                  {peak && (
-                    <span className="tabular-nums"> · Peak {peak.toLocaleString('en-GB')}</span>
-                  )}
-                </>
-              )}
-            </button>
-          )}
+            {!ready ? (
+              <p className="mt-0.5 text-sm">{'\u00a0'}</p>
+            ) : face === 'rating' ? (
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                onClick={openSheet}
+                className="-mx-1 mt-0.5 touch-manipulation rounded-full px-1 text-left text-sm text-muted-foreground select-none"
+              >
+                {provisional ? (
+                  <>
+                    {decisions > 0 && (
+                      <span className="mr-1.5 rounded-full bg-foreground/[0.06] px-2 py-0.5 text-2xs">
+                        Provisional
+                      </span>
+                    )}
+                    Rated after {left} more {left === 1 ? 'hand' : 'hands'}
+                  </>
+                ) : (
+                  <>
+                    <span className="font-medium text-foreground">{bandFor(value)}</span>
+                    {peak && (
+                      <span className="tabular-nums"> · Peak {peak.toLocaleString('en-GB')}</span>
+                    )}
+                  </>
+                )}
+              </button>
+            ) : (
+              // The Roll's own title and best, the way the rating has its band and peak.
+              <p className="mt-0.5 text-sm text-muted-foreground">
+                <span className="font-medium text-foreground">{rankFor(peakRoll).name}</span>
+                {peakRoll > roll && <span className="tabular-nums"> · Peak {money(peakRoll)}</span>}
+              </p>
+            )}
 
-          {/* the pulse — faint, unlabelled; the number above does the talking */}
-          {shown === 'rating'
-            ? ready &&
-              !provisional &&
-              rating.history.length >= 2 && (
+            {/* the pulse — faint, unlabelled, and short enough to have a shape.
+          Its slot is kept when there is no line yet, so nothing jumps. */}
+            <div className="mt-3 h-8 w-40">
+              {ready && (face === 'rating' ? !provisional : true) && (
                 <RollSparkline
-                  values={rating.history.map((p) => p.rating)}
+                  values={
+                    face === 'rating'
+                      ? rating.history.map((p) => p.rating)
+                      : rollHistory.map((p) => p.roll)
+                  }
                   accent={accent}
-                  className="mt-3 h-6 w-full opacity-60"
-                />
-              )
-            : hydrated &&
-              rollHistory.length >= 2 && (
-                <RollSparkline
-                  values={rollHistory.map((p) => p.roll)}
-                  accent={accent}
-                  className="mt-3 h-6 w-full opacity-60"
+                  className="size-full opacity-60"
                 />
               )}
-        </motion.div>
-      </AnimatePresence>
+            </div>
+          </motion.div>
+        ))}
+      </div>
 
       {/* The quiet row: whichever number is not big, and the streak, the same
           weight, both secondary. */}
       <div className="mt-2 flex flex-wrap items-center gap-x-5">
-        {rated &&
-          ready &&
-          (shown === 'rating' ? (
-            <span className="inline-flex min-h-11 flex-wrap items-center gap-x-1.5 text-sm whitespace-nowrap">
+        {/* Both stacked in one cell, like the big faces, so the streak beside
+            them never moves on a swap. */}
+        {rated && ready && (
+          <span className="grid">
+            <motion.span
+              initial={false}
+              animate={{ opacity: shown === 'rating' ? 1 : 0 }}
+              transition={{ duration: 0.16 }}
+              aria-hidden={shown !== 'rating'}
+              inert={shown !== 'rating'}
+              className="inline-flex min-h-11 flex-wrap items-center gap-x-1.5 text-sm whitespace-nowrap [grid-area:1/1]"
+            >
               <span className="font-semibold tabular-nums">{money(roll)}</span>
               <span className="text-muted-foreground">chips</span>
               {rollDelta !== 0 && <RollToday delta={rollDelta} money={money} />}
-            </span>
-          ) : (
-            <button
+            </motion.span>
+            <motion.button
               type="button"
               aria-haspopup="dialog"
               onClick={openSheet}
-              className="-ml-1 inline-flex min-h-11 touch-manipulation flex-wrap items-center gap-x-1.5 rounded-full px-1 text-left text-sm whitespace-nowrap select-none"
+              initial={false}
+              animate={{ opacity: shown === 'roll' ? 1 : 0 }}
+              transition={{ duration: 0.16 }}
+              aria-hidden={shown !== 'roll'}
+              inert={shown !== 'roll'}
+              className="-ml-1 inline-flex min-h-11 touch-manipulation flex-wrap items-center gap-x-1.5 rounded-full px-1 text-left text-sm whitespace-nowrap select-none [grid-area:1/1]"
             >
               <span className="text-muted-foreground">Pip Rating</span>
               <span className="font-semibold tabular-nums">
                 {decisions === 0 ? 'Unrated' : value.toLocaleString('en-GB')}
               </span>
               {!provisional && ratingDelta !== 0 && <RatingToday delta={ratingDelta} />}
-            </button>
-          ))}
+            </motion.button>
+          </span>
+        )}
         <StreakBadge />
       </div>
 
