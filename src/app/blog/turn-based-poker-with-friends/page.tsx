@@ -24,6 +24,15 @@ export default function TurnBasedPokerPost() {
       subtitle={formatPostDate(post.date)}
       back={{ href: '/blog', label: 'All posts' }}
     >
+      <Correction date="29 November 2026">
+        <p>
+          Since 29 November nobody is sat out and moved for. A missed move still checks or folds so
+          the hand goes on, but miss two in a row (four on the one-hour clock) and you are out of
+          the game after that hand. Only a move of your own resets the count. The line below about
+          being sat out until you next open the game was true when it went up.
+        </p>
+      </Correction>
+
       <Correction date="2 November 2026">
         <p>
           Since 2 November a room opened with a free account has up to four seats and no camera or
