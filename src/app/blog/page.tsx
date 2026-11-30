@@ -25,6 +25,16 @@ export default function BlogIndexPage() {
       title="Blog"
       subtitle="Notes from the table — what shipped, what changed, and the occasional hand worth talking about."
     >
+      <p className="mb-10 text-md leading-relaxed text-muted-foreground">
+        <Link
+          href="/blog/changelog"
+          className="font-medium text-foreground underline decoration-foreground/25 underline-offset-2 transition hover:decoration-foreground"
+        >
+          The changelog
+        </Link>{' '}
+        has every week since July: what changed, and which versions it went out in.
+      </p>
+
       <ul className="space-y-8">
         {BLOG_POSTS.map((post) => (
           <li key={post.slug}>
