@@ -81,9 +81,9 @@ export default function GradingABluffPost() {
           pot was mostly yours already. With nothing it is nearly all of it.
         </p>
         <p>
-          When someone calls, you have each put the bet in, and you win both halves as often as
-          your chance. With a chance above half, the bet makes money against checking. Below half,
-          you paid to be shown a better hand, and the number says how much.
+          When someone calls, you have each put the bet in, and you win both halves as often as your
+          chance. With a chance above half, the bet makes money against checking. Below half, you
+          paid to be shown a better hand, and the number says how much.
         </p>
         <p>
           A bet that wins the pot with a good share of it is ordinary good play. Pip saves{' '}
