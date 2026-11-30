@@ -50,13 +50,13 @@ export function StreakBadge() {
         whileTap={{ scale: 0.95 }}
         transition={{ type: 'spring', stiffness: 500, damping: 28 }}
         className={cn(
-          '-ml-1 inline-flex min-h-11 touch-manipulation items-center gap-1.5 rounded-full px-1 text-sm select-none',
+          '-ml-1 inline-flex min-h-11 touch-manipulation items-center gap-1.5 rounded-full px-1 text-left text-sm select-none',
           !lit && 'text-muted-foreground',
         )}
       >
         <Flame
           className={cn(
-            'size-4',
+            'size-4 shrink-0',
             lit ? 'text-streak' : 'text-muted-foreground',
             playedToday && 'fill-streak/30',
             atRisk && 'animate-pulse',

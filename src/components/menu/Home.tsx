@@ -7,7 +7,6 @@ import { motion } from 'framer-motion'
 import { BookOpen, Pencil, Play, Store, Target } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { PlayerAvatar } from '@/components/PlayerAvatar'
-import { CountUp } from '@/components/CountUp'
 import { PageShell } from '@/components/PageShell'
 import { AccountOffer } from '@/components/settings/AccountOffer'
 import { GettingStarted } from '@/components/menu/GettingStarted'
@@ -17,7 +16,6 @@ import { FreeReportCard } from './FreeReportCard'
 import { ProfileDialog } from '@/components/profile/ProfileDialog'
 import { hasPlaceholderName } from '@/lib/newPlayer'
 import { useProfile } from '@/store/profile'
-import type { RollPoint } from '@/store/profile'
 import { ShopDialog } from './ShopDialog'
 import { ChallengeCard } from './ChallengeCard'
 import { CategoryCard } from './CategoryCard'
@@ -26,7 +24,7 @@ import { NextUpCard } from './NextUpCard'
 import { ResumeTableCard } from './ResumeTableCard'
 import { QuickPlayCard } from './QuickPlayCard'
 import { YourGames } from './YourGames'
-import { RollSparkline } from './RollSparkline'
+import { HomeNumber } from './HomeNumber'
 import { SIDE_SHELF, RING_TABLES, THE_DAILY, tablePagePath, venueById } from '@/config/venues'
 import { CUSTOM_VENUE_ID, customVenue } from '@/config/customTable'
 import { loadTableSnapshot } from '@/store/game'
@@ -35,9 +33,6 @@ import { liveStreak } from '@/lib/streak'
 import { roomsConfigured } from '@/lib/multiplayer/client'
 import { DailyRewardSlot } from './DailyReward'
 import { LobbyPush } from './LobbyPush'
-import { RatingHero } from '@/components/rating/RatingHero'
-import { ratingEnabled } from '@/lib/rating/local'
-import { StreakBadge } from '@/components/StreakBadge'
 import { LastWeekLine } from './LastWeekLine'
 import { RegularsCard } from './RegularsCard'
 import { nextUp, quickPlay } from '@/lib/nextUp'
@@ -50,12 +45,10 @@ import { greetingFor } from '@/lib/timeOfDay'
 import { useHydrated } from '@/lib/useHydrated'
 import { useCopied } from '@/lib/useCopied'
 import { sound } from '@/lib/sound'
-import { cn } from '@/lib/utils'
 
 export function Home() {
   const router = useRouter()
-  const { name, roll, avatar, rollHistory, venueRecords, challengeWins, challengesPlayed } =
-    useProfile()
+  const { name, roll, avatar, venueRecords, challengeWins, challengesPlayed } = useProfile()
   const money = useMoney()
   const [shopOpen, setShopOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
@@ -98,8 +91,6 @@ export function Home() {
   const hour = hydrated ? new Date().getHours() : 12
   // The player's own colour — worn by the ambient backdrop and the sparkline.
   const accent = avatar ? accentFromSwatch(avatar.backgroundColor) : 'var(--color-pip)'
-  const todayDelta = hydrated ? rollToday(rollHistory, roll) : 0
-  const rated = ratingEnabled()
 
   const go = (href: string) => {
     sound.play('tap')
@@ -108,11 +99,8 @@ export function Home() {
 
   return (
     <PageShell leading="profile">
-      {/* The big number. The Pip Rating where the build has it (Will,
-          2026-11-29): the Roll is spent at every buy-in, so a headline made of
-          it only ever shrinks when you sit down; the rating is earned. The Roll
-          drops to the quiet row as the wallet. A build without the rating
-          keeps the Roll hero. On a desktop the sidebar already shows who you
+      {/* The big number: the Pip Rating or the Roll, swapped with a tap
+          (menu/HomeNumber). On a desktop the sidebar already shows who you
           are, so the bar above is nearly empty and the number moves up. */}
       <motion.div
         initial={{ opacity: 0, y: 8 }}
@@ -122,43 +110,9 @@ export function Home() {
         {/* Three levels and no more (Will, 2026-11-05): the greeting, the big
             number with its day, then one quiet row of secondary stats. */}
         <p className="text-sm text-muted-foreground">
-          {hydrated ? `${greetingFor(hour)}, ${name}` : rated ? 'Pip Rating' : 'Your Roll'}
+          {hydrated ? `${greetingFor(hour)}, ${name}` : '\u00a0'}
         </p>
-        {rated ? (
-          <RatingHero accent={accent} />
-        ) : (
-          <>
-            <div className="mt-1 flex flex-wrap items-baseline gap-x-2">
-              <CountUp
-                value={roll}
-                format={money}
-                className="text-4xl font-semibold tracking-tight tabular-nums md:text-5xl"
-              />
-              <span className="text-lg font-medium text-muted-foreground">chips</span>
-              {hydrated && todayDelta !== 0 && <RollToday delta={todayDelta} money={money} />}
-            </div>
-            {/* the pulse — faint, unlabelled; the number above does the talking */}
-            {hydrated && rollHistory.length >= 2 && (
-              <RollSparkline
-                values={rollHistory.map((p) => p.roll)}
-                accent={accent}
-                className="mt-3 h-6 w-full max-w-xs opacity-60"
-              />
-            )}
-          </>
-        )}
-        {/* The quiet row: the Roll as the wallet (with the rating on) and the
-            streak, the same weight, both secondary. */}
-        <div className="mt-2 flex flex-wrap items-center gap-x-5">
-          {rated && hydrated && (
-            <span className="inline-flex min-h-11 items-center gap-1.5 text-sm">
-              <span className="font-semibold tabular-nums">{money(roll)}</span>
-              <span className="text-muted-foreground">chips</span>
-              {todayDelta !== 0 && <RollToday delta={todayDelta} money={money} />}
-            </span>
-          )}
-          <StreakBadge />
-        </div>
+        <HomeNumber accent={accent} />
         {/* Last week's hands and days, for a player who played (lib/lastWeek). */}
         <LastWeekLine />
         <DailyRewardSlot />
@@ -443,34 +397,6 @@ function RoomCard({
       )}
     </motion.div>
   )
-}
-
-/** "+300 today" beside the Roll, green up and red down. */
-function RollToday({ delta, money }: { delta: number; money: (n: number) => string }) {
-  return (
-    <span
-      className={cn(
-        'text-sm font-medium tabular-nums',
-        delta > 0 ? 'text-emerald-500' : 'text-suit-red',
-      )}
-    >
-      {delta > 0 ? '+' : '−'}
-      {money(Math.abs(delta))} today
-    </span>
-  )
-}
-
-/** Net change in the Roll since the start of the local day, from the history. */
-function rollToday(history: RollPoint[], roll: number): number {
-  if (history.length === 0) return 0
-  const start = new Date()
-  start.setHours(0, 0, 0, 0)
-  const t0 = start.getTime()
-  for (let i = history.length - 1; i >= 0; i--) {
-    if (history[i].t < t0) return roll - history[i].roll
-  }
-  // No sample from before today — measure from the oldest we have.
-  return roll - history[0].roll
 }
 
 /**
