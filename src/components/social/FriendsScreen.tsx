@@ -37,6 +37,7 @@ import { useHydrated } from '@/lib/useHydrated'
 import { useMediaQuery } from '@/lib/useMediaQuery'
 import { cn } from '@/lib/utils'
 import { useRoom } from '@/store/room'
+import { useSlowGames, useSlowGamesLive } from '@/store/slowGames'
 import { useSocial } from '@/store/social'
 import { useSync } from '@/store/sync'
 import { BadgeMarks, challengeHref, Face, profileHref, RowButton, SectionLabel } from './parts'
@@ -660,10 +661,20 @@ function GameCard({ notice, now, index }: { notice: Notice; now: number; index: 
   )
 }
 
+/** What a row under Earlier says happened. */
+function earlierNote(n: Notice): string {
+  if (n.kind === 'challenge') return 'Challenged you to a slow game'
+  if (n.kind === 'invite') return 'Invited you to a slow game'
+  return n.kind === 'friend-accepted' ? 'Accepted your request' : 'Now friends'
+}
+
 function InboxTab() {
   const notices = useSocial((s) => s.notices)
   const [now] = useState(() => Date.now())
   const loadNotices = useSocial((s) => s.loadNotices)
+  // A slow game you already sit at is not asked again: it moves down to Earlier.
+  const slowGames = useSlowGames((s) => s.games)
+  useSlowGamesLive(true)
   // Read when you look, all of them. The badge clears as the tab opens.
   useEffect(() => {
     if (!notices?.some((n) => !n.read)) return
@@ -676,7 +687,10 @@ function InboxTab() {
     return <p className="px-1 text-sm text-muted-foreground">Nothing yet.</p>
   }
 
-  const games = notices.filter((n) => (n.kind === 'challenge' || n.kind === 'invite') && n.code)
+  const seated = new Set(slowGames.filter((g) => g.you !== null).map((g) => g.code))
+  const games = notices.filter(
+    (n) => (n.kind === 'challenge' || n.kind === 'invite') && n.code && !seated.has(n.code),
+  )
   const requests = notices.filter((n) => n.kind === 'friend-request' && n.relation === 'received')
   const rest = notices.filter((n) => !games.includes(n) && !requests.includes(n))
 
@@ -704,11 +718,7 @@ function InboxTab() {
       {rest.length > 0 && (
         <Group label="Earlier">
           {rest.map((n) => (
-            <Person
-              key={n.id}
-              person={n.from}
-              note={`${n.kind === 'friend-accepted' ? 'Accepted your request' : 'Now friends'} · ${ago(n.at, now)}`}
-            />
+            <Person key={n.id} person={n.from} note={`${earlierNote(n)} · ${ago(n.at, now)}`} />
           ))}
         </Group>
       )}
