@@ -189,6 +189,8 @@ export interface RoomPlayer {
   place: number | null
   /** Out after the hand in progress: they left under the `out` rule, or the host removed them. */
   standing?: boolean
+  /** Slow games: they left on purpose, so the game is off their Home from then on. */
+  quit?: boolean
   /** Slow games: the hours their clock stops for. */
   quiet?: Quiet
   /** A move set ahead of their turn. Seen by nobody else. */
@@ -490,6 +492,9 @@ export function disconnect(state: RoomState, userId: string, now: number): RoomS
  * whoever has been there longest, so a room is never left with nobody able to
  * start it. Once the game is on, the seat and chips stay (a sit-and-go has no
  * cashing out) and their turns are folded for them until they bust or come back.
+ *
+ * A slow game has no coming back to wait for: leaving one is always leaving
+ * for good, as under the `out` rule, whatever the room's own rule says.
  */
 export function leave(state: RoomState, userId: string, now: number): RoomState {
   const player = playerFor(state, userId)
@@ -504,9 +509,18 @@ export function leave(state: RoomState, userId: string, now: number): RoomState 
     }
     return bump({ ...state, players, hostUserId })
   }
-  const out = state.settings.leaving === 'out'
+  const slow = state.kind === 'slow'
+  const out = slow || state.settings.leaving === 'out'
   const players = state.players.map((p) =>
-    p.userId === userId ? { ...p, left: true, connected: false, standing: p.standing || out } : p,
+    p.userId === userId
+      ? {
+          ...p,
+          left: true,
+          connected: false,
+          standing: p.standing || out,
+          ...(slow ? { quit: true } : {}),
+        }
+      : p,
   )
   const next = { ...state, players }
   return state.phase === 'playing' ? retime(next, now) : bump(next)

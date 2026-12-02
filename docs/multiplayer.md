@@ -81,7 +81,10 @@ games. The plan and Will's rulings are `cto/drafts/build-slow-play.md`.
   move first. They come from **`Player`**, a third Durable Object, one per account
   (`rooms/src/player.ts`). After every change a slow room sends each player their own `SlowCard`,
   built from `viewFor`, so it only holds what they may see. `GET /slow` reads it.
-- **Leaving:** Back keeps your seat. **Leave this game** (in Table rules) stands you up.
+- **Leaving:** Back keeps your seat. **Leave this game** (the door in the bar)
+  is for good, whatever the room's leaving rule: before the deal it frees the seat; once dealt you
+  are folded through the hand and out at the next deal, as under `out`, and can only come back to
+  watch. The game is off your Home at once (`quit`; the room stops indexing you).
 
 ### Notifications
 

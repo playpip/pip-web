@@ -185,7 +185,14 @@ export class PokerRoom extends DurableObject<Env> {
         .map((ws) => (ws.deserializeAttachment() as Attachment).userId)
         .filter(Boolean),
     )
-    const seated = room.phase === 'closed' ? [] : room.players.map((p) => p.userId).filter(Boolean)
+    // Somebody who left on purpose is done with it: off their Home now, not when the hand ends.
+    const seated =
+      room.phase === 'closed'
+        ? []
+        : room.players
+            .filter((p) => !p.quit)
+            .map((p) => p.userId)
+            .filter(Boolean)
     const before = (await this.ctx.storage.get<string[]>('indexed')) ?? []
     const gone = before.filter((u) => !seated.includes(u))
     const send = (userId: string, body: unknown) =>

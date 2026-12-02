@@ -10,7 +10,6 @@
 import Link from 'next/link'
 import { motion } from 'framer-motion'
 import { Lock } from 'lucide-react'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import {
   BLIND_CHOICES,
   DEPTH_CHOICES,
@@ -36,36 +35,6 @@ import { DEFAULT_ENDING, DEFAULT_MOVE_HOURS, type SlowEnding } from '@/lib/multi
 import { sound } from '@/lib/sound'
 import { useMoney } from '@/lib/useMoney'
 import { cn } from '@/lib/utils'
-
-/** The table's rules as a dialog: read-only, for anybody at a room. */
-export function RoomRulesDialog({
-  open,
-  onOpenChange,
-  settings,
-  buyIn,
-  slow = false,
-  children,
-}: {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  settings: RoomSettings
-  buyIn: number
-  slow?: boolean
-  /** Anything under the rules: a slow game's way out. */
-  children?: React.ReactNode
-}) {
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Table rules</DialogTitle>
-        </DialogHeader>
-        <SettingsList settings={settings} buyIn={buyIn} slow={slow} />
-        {children}
-      </DialogContent>
-    </Dialog>
-  )
-}
 
 /** Live and slow rooms take different seats; switching pace starts from that pace's defaults. */
 export function settingsForPace(settings: RoomSettings, pace: Pace): RoomSettings {

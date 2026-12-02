@@ -9,6 +9,7 @@ import {
   createRoom,
   disconnect,
   join,
+  leave,
   markSeen,
   setPre,
   start,
@@ -248,6 +249,30 @@ test('a missed move checks or folds, and the next turn still gets the whole cloc
   const moved = must(act(back, sleeper, { type: 'fold' }, now + 200))
   t.is(moved.players.find((p) => p.userId === sleeper)!.missed, 0)
   t.false(viewFor(moved, sleeper).lastChance)
+})
+
+test('leaving a slow game is leaving for good, whatever the room’s leaving rule', (t) => {
+  const rng = mulberry32(5)
+  let s = must(start(slowRoom(), 'user-0', 0, rng))
+  t.is(s.settings.leaving, 'keep-seat')
+  const quitter = toActUser(s)
+  s = leave(s, quitter, 1_000)
+  const gone = s.players.find((p) => p.userId === quitter)!
+  t.true(gone.left)
+  t.true(gone.standing)
+  t.true(gone.quit)
+  // Opening it again is watching, not playing.
+  s = must(join(s, person(Number(quitter.slice(-1))), 2_000))
+  t.true(s.players.find((p) => p.userId === quitter)!.left)
+  // Their turn is folded at once, and heads-up that ends the game at the next deal.
+  let now = 2_000
+  for (let i = 0; i < 20 && s.phase === 'playing'; i++) {
+    now = s.dueAt!
+    s = tick(s, now, rng)
+  }
+  t.is(s.phase, 'finished')
+  t.is(s.players.find((p) => p.userId === quitter)!.place, 2)
+  t.is(s.players.find((p) => p.userId !== quitter)!.place, 1)
 })
 
 test('two moves missed in a row and you are out of the game', (t) => {

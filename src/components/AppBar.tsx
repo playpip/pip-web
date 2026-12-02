@@ -51,6 +51,7 @@ export function AppBar({
   chrome = true,
   account = true,
   settings = 'sheet',
+  style = true,
   nav = false,
   className,
 }: {
@@ -67,6 +68,8 @@ export function AppBar({
   account?: boolean
   /** What the gear opens. */
   settings?: 'sheet' | 'page' | 'none'
+  /** The Style button. Off at a multiplayer table on a phone, where the bar is short of room; the sidebar has it. */
+  style?: boolean
   /**
    * A menu screen with the sidebar (PageShell): Style, Settings and the profile
    * live in the sidebar, so the bar keeps only pip, the Friends count and, for
@@ -208,16 +211,18 @@ export function AppBar({
           {chrome && !nav && (
             <>
               {account && <AccountBarButton />}
-              <button
-                onClick={() => {
-                  sound.play('tap')
-                  setStyleOpen(true)
-                }}
-                className="rounded-full p-1.5 text-muted-foreground transition @[20rem]:p-2 hover:bg-foreground/5 hover:text-foreground"
-                aria-label="Style"
-              >
-                <Palette className="size-4" />
-              </button>
+              {style && (
+                <button
+                  onClick={() => {
+                    sound.play('tap')
+                    setStyleOpen(true)
+                  }}
+                  className="rounded-full p-1.5 text-muted-foreground transition @[20rem]:p-2 hover:bg-foreground/5 hover:text-foreground"
+                  aria-label="Style"
+                >
+                  <Palette className="size-4" />
+                </button>
+              )}
               {settings !== 'none' && (
                 <button
                   onClick={() => {
