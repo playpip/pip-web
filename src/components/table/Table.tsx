@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation'
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
 import { HelpCircle, History } from 'lucide-react'
 import { AppBar, AppBarAction } from '@/components/AppBar'
-import { TableRating } from '@/components/rating/TableRating'
 import { AwardChip } from '@/components/AwardChip'
 import { ActionBar } from './ActionBar'
 import { TableKeysDialog, useTableKeyboard, useTableKeys } from './keys'
@@ -521,7 +520,7 @@ export function Table() {
                   </div>
                   <div className="flex items-stretch">
                     <HeroPanel
-                      rating={<TableRating />}
+                      rating
                       hero={hero}
                       avatar={heroMeta.avatar}
                       hand={hand}
@@ -552,7 +551,7 @@ export function Table() {
                     />
                   </div>
                   <HeroPanel
-                    rating={<TableRating />}
+                    rating
                     hero={hero}
                     avatar={heroMeta.avatar}
                     hand={hand}
@@ -579,7 +578,7 @@ export function Table() {
                 />
                 <div className="flex w-44">
                   <HeroPanel
-                    rating={<TableRating />}
+                    rating
                     hero={hero}
                     avatar={heroMeta.avatar}
                     hand={hand}
