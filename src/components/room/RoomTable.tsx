@@ -13,6 +13,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
 import { HelpCircle, History, LogOut, WifiOff } from 'lucide-react'
 import { AppBar, AppBarAction } from '@/components/AppBar'
+import { TableRating } from '@/components/rating/TableRating'
 import { ActionBar } from '@/components/table/ActionBar'
 import { ActionRow } from '@/components/table/ActionRow'
 import { HandsHelpDialog } from '@/components/table/HandsHelpDialog'
@@ -413,6 +414,7 @@ export function RoomTable({
               </div>
               <div className={cn('flex', isMobile ? 'flex-1 basis-0' : 'w-44')}>
                 <HeroPanel
+                  rating={<TableRating />}
                   hero={hero}
                   avatar={me.avatar}
                   hand={hand}

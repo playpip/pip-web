@@ -212,6 +212,20 @@ it, the way the rating has its band and peak. The sparkline is short (10rem, las
 The rating sheet opens from the band line under the big rating, or from the rating in the
 quiet row when the Roll is big. A build without `NEXT_PUBLIC_RATING` has only the Roll.
 
+## At the table
+
+Your rating is in your own panel at every live table, solo and multiplayer, under the stack:
+"Rating 1,412" (`rating/TableRating`, Will 2026-12-03: "see their rating update per hand like
+you can on chess.com when you do puzzles"). When a hand moves it, the number counts to its new
+value and the move sits beside it for six seconds, green "▲2" or red "▼14".
+
+- It watches the rating in the profile store and nothing else. A solo hand is rated on the
+  device as it finishes, so the move lands with the result. A room hand is rated by the server,
+  so its move lands when the number is read back, about 20 seconds later.
+- A hand with no rated decision, or one that rounds to no change, shows no move.
+- Nothing is shown before the first rated decision, in the review, in lessons or in a build
+  without `NEXT_PUBLIC_RATING`.
+
 ## The scale, v2
 
 Shipped 2026-11-05 (Will: "Some people will never reach 2000 in chess"). Three changes, one

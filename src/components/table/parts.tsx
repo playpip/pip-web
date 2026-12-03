@@ -409,6 +409,7 @@ export function HeroPanel({
   result = null,
   corners,
   face,
+  rating,
 }: {
   hero: Player
   avatar: AvatarSpec
@@ -440,6 +441,8 @@ export function HeroPanel({
   corners?: { left?: React.ReactNode; right?: React.ReactNode; bottomLeft?: React.ReactNode }
   /** Drawn in place of your avatar: your own camera, at a multiplayer table. */
   face?: React.ReactNode
+  /** The live tables only: your Pip Rating, moving as hands are rated (rating/TableRating). */
+  rating?: React.ReactNode
 }) {
   const money = useMoney()
   const label = useHandLabel(hero, hand)
@@ -501,6 +504,7 @@ export function HeroPanel({
                   {formatWinPct(equity)} {oddsLabel}
                 </span>
               )}
+              {rating}
             </motion.div>
           ) : (
             <motion.div
