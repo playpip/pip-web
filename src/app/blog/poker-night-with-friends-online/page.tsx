@@ -18,6 +18,15 @@ export default function PokerNightPost() {
       subtitle={formatPostDate(post.date)}
       back={{ href: '/blog', label: 'All posts' }}
     >
+      <Correction date="27 November 2026">
+        <p>
+          Since 27 November every game is kept on the account of each person who played it, result
+          included, so there is now a record of who won last week. The room itself is still cleared
+          half an hour after the game ends. The line below about having to remember was true when it
+          went up.
+        </p>
+      </Correction>
+
       <Correction date="23 November 2026">
         <p>
           Quick match, which this post and the note under this one mention, ended on 23 November. In
