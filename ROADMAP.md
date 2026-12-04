@@ -8,12 +8,16 @@ and dates aren't listed on purpose. If something here matters to you,
 
 - Single-player Texas Hold'em against a cast of AI regulars
 - The ten-venue ladder, plus side tables (turbo, deep, heads-up, bounty) with the membership
-- The Daily Deal — one free date-seeded tournament a day, identical for everyone; a play streak
+- The Daily Deal — one free date-seeded tournament a day, identical for everyone
+- A streak for days played, with a reward to claim each day and items the streak unlocks,
+  the Regulars' Table among them
 - Hand permalinks — share any hand as a URL that replays step by step
 - The Chip Shop — earned cosmetics (style, never edge) + collectible award chips
 - The Kitchen Table freeroll — win your way back when you're broke
 - Ambient help — live equity, hand strength, opponent reads, last-hand review
-- Light/dark themes, sound, desktop + mobile, installable PWA
+- Sound, desktop + mobile, installable PWA, and an iPhone app on the App Store
+- One dark look, with the felt behind every screen; every screen holds at 200% text
+- Keyboard shortcuts at the table
 - Local-first: your profile lives in your browser (versioned, exportable), with an
   optional account if you want it on more than one device
 - Written guides at `/learn`, with every figure on them computed rather than typed
@@ -27,34 +31,53 @@ and dates aren't listed on purpose. If something here matters to you,
 - **Build your own table** — seats, stakes, depth, speed, bounty and who sits down. Invite
   the high rollers to a cheap table and they bring their own game with them; the prize is
   the same, and nobody you invite can build you an easier one
-- **Member rooms** — four more tables and three regulars you only meet in them
+- **Deep Stack** — three times the chips and a slow clock, at five prices, with three
+  regulars you only meet there
+- **Bigger tables** — six, seven or eight seats from The Riverboat up, and a choice of how
+  many sit down at a cash table
 - **Multiplayer** — open a room of up to eight, send your friends the code, and play at a
   real table with your camera in your seat and your mic on. Friends join free with an
-  account. Or quick match at any ladder stake, with AI players, tagged as AI, filling any
-  empty chair. A free account hosts one room a week of up to four seats, without camera or
-  voice
+  account. Or open your table to anyone, and players sit down from the open tables list.
+  Or make it a slow game, with an hour to a day for each move. The host can seat regulars
+  from the cast, tagged as AI, in any empty chair. A free account hosts one room a week of
+  up to four seats, without camera or voice
+- **Friends and profiles** — add friends, challenge them to a table, and a public profile
+  for every account, with the games you have played on it
+- **The Pip Rating** — a public rating of how close your decisions are to the best play,
+  with a leaderboard. It moves hand by hand at the table, and multiplayer hands count
+- **Session review** — the hands of a sitting played back, single player or multiplayer
 - **A report on your own play** — leaks and strengths drawn from every hand you have
   played, each one showing the sample it came from
 - **Watching a tournament out after you bust**, with every hand face up
 - **Quick games** — short rounds with a score, at the top of the side tables: Poker
   Solitaire, Ten Hands and Mystery Card (Hold'em where one of your two cards stays face
-  down, to you too, until the river), with the membership
+  down, to you too, until the river), with the membership. Poker Solitaire also has a
+  Puzzle and a Daily puzzle, every one solvable
+- **Reminders you switch on** — an opt-in email, and push when somebody passes you on the
+  leaderboard, your streak is about to end, or a table opens
+- **A weekly changelog** on the blog, back to the first version
+- **Every painting drawn by code** — the venue and menu art comes from one generator in
+  one style (`pnpm art`), so the set stays consistent as rooms are added
 
 ## Considering next
 
 Roughly in order of interest, honestly uncertain:
 
-- **A reason to come back** — Pip has no way to pull you back once you close the tab.
-  A free Daily, a streak for days played and an opt-in reminder email are the first answer.
-  Still to explore: push reminders in the iOS app. Retention is the honest weak spot.
-- **More table life** — more table-talk and deeper career reads. Three new regulars and
-  the play report have landed; the talk is still thinner than it should be.
-- **Depth in the AI** — it plays real poker (equity, pot odds, position, bluffs) but a
-  strong player will out-read it. Making it tougher and more varied over time. **Omaha
-  sharpens this**: its opponents read genuine Omaha equity but their personalities were
-  tuned against two cards, so that table is the one most in need of a pass.
-- **Learning** — a stronger path for people picking up Hold'em (the tutorial, the guides
-  and the drills are the seed).
+- **A reason to come back** — this was the honest weak spot, and most of the first answer
+  has landed: a free Daily, a streak with daily rewards, the Pip Rating, friends, and
+  opt-in email and push. What is not known yet is how much of it works. Measuring that
+  comes before building more of it.
+- **People to play against** — open tables replaced quick match because the queue was
+  never full enough at once. A table that fills quickly, at more hours of the day, is the
+  thing multiplayer still lacks.
+- **More table life** — more table-talk and deeper career reads. The regulars have distinct
+  styles, habits and a nightly form now; the talk is still thinner than it should be.
+- **Depth in the AI** — the harder tables read weighted ranges and re-raises, remember how
+  you play and open by position, and Omaha's opponents read genuine Omaha ranges. A strong
+  player will still out-read it. Tougher and more varied over time.
+- **Learning** — Lessons with Webb is five levels deep and the drills keep a rating. Next
+  is tying the report, the rating and the lessons together, so what you are told to work
+  on leads straight to the thing that teaches it.
 
 ## How Pip pays for itself
 
@@ -77,12 +100,15 @@ not Hold'em (Pot-Limit Omaha, Short Deck, Omaha Hi-Lo, Five-Card Draw, blackjack
 "Which five play?", "Count your outs", "Pot odds" and "Who gets there?" plus the play-it-out
 mode; the practice packs "Calling the river", "Open or fold", "Bet or check" and "Shove or
 fold"; the interactive lessons with
-Webb from Level 2 up; four member rooms with three regulars of their own; build-your-own-table;
+Webb from Level 2 up; Deep Stack at five prices, with three regulars of its own; build-your-own-table;
 a report that reads your play across every hand you have ever played; watching a
-tournament out after you bust; the session review; four member card backs; the quick
+tournament out after you bust; the session review; the breakdown of your Pip Rating (the
+number and the leaderboard are free); building your avatar feature by feature; the members'
+shelf in the Chip Shop; double daily rewards; the quick
 games (Poker Solitaire, Ten Hands and Mystery Card), with one free round of each a day for everybody; and
-multiplayer — opening a room for your friends, and quick match. Joining a member's room
-needs only a free account.
+multiplayer — opening a room for your friends or to anyone, as often as you like, with
+camera and voice and up to eight seats. Joining a room needs only a free account, and any
+account can host one room a week of up to four seats.
 
 **One member game a day is free without joining** (2026-10-07): any one poker table on the
 side tables shelf, Omaha and Short Deck included. Lessons are not in it.
@@ -114,7 +140,7 @@ dealt.
 
 **All of it is built, and the till is open.** The membership check is live and everything
 listed above sits behind it. `/membership` tells you the price, and checkout, billing and
-cancelling run through Stripe. We built the thing before we built the till, on purpose,
+cancelling run through Stripe, by the month, by the year, or once for life. We built the thing before we built the till, on purpose,
 because a half-built product with a working payment button is how people get taken — so
 nothing went on sale until everything above was real.
 
@@ -128,7 +154,10 @@ If any of this ever stops being true, this section is where you'd catch us. It h
 being true four times: the first version said the membership wasn't built; the correction
 said one drill was behind it when it was already two; it described the membership as mostly
 unbuilt on the day most of it shipped; and it still called the side tables free after they
-moved and said there was no way to pay after there was one. This is the fourth fix.
+moved and said there was no way to pay after there was one. The fifth (2026-12-04) was
+staleness rather than a broken promise: it still sold quick match after open tables
+replaced it, named four member rooms that had become Deep Stack, and left out what had
+been added since.
 
 One near-miss worth recording, because a correction log that only lists the times we were
 wrong is not much of a log. When member rooms were ruled ranked, this section briefly
