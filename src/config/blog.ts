@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { STREAK_TABLE_DAY } from '@/lib/dailyReward'
 import { ANCHOR_LOSS, ANCHOR_RATING, STEP } from '@/lib/rating/maths'
 import { MEMBERSHIP_PRICE } from './membership'
 import { contentAlternates, contentSocial } from './site'
@@ -19,6 +20,12 @@ export interface BlogPost {
 
 /** Newest first — the index renders this order as-is. */
 export const BLOG_POSTS: BlogPost[] = [
+  {
+    slug: 'the-regulars-table',
+    title: 'The one table on Pip you cannot buy a seat at',
+    description: `Play a hand or claim your daily chips ${STREAK_TABLE_DAY} days in a row and the Regulars’ Table opens, with Maud, who plays nowhere else. What a streak hands over, what happens when you miss a day, and why none of it is for sale.`,
+    date: '2026-12-14',
+  },
   {
     slug: 'grading-a-bluff',
     title: 'Why a bluff that works can outgrade a value bet',
