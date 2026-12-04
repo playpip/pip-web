@@ -264,6 +264,14 @@ const VENUE_IMAGES: Record<string, string> = {
   'deepstack-5000': '/venues/deepstack.jpg',
   'deepstack-15000': '/venues/deepstack.jpg',
   'deepstack-40000': '/venues/deepstack.jpg',
+  // The same for the other games' stakes.
+  'shortdeck-1000': '/venues/shortdeck.jpg',
+  'shortdeck-5000': '/venues/shortdeck.jpg',
+  'shortdeck-20000': '/venues/shortdeck.jpg',
+  'hilo-2000': '/venues/hilo.jpg',
+  'hilo-10000': '/venues/hilo.jpg',
+  'draw-1000': '/venues/draw.jpg',
+  'draw-5000': '/venues/draw.jpg',
 }
 
 // --- ambience — venues that are barely alive ---------------------------------
