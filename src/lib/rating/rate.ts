@@ -30,13 +30,30 @@ export function rateHand(decisions: readonly RatedDecision[]): void {
   if (!timer) timer = setTimeout(() => void sendRating(), SEND_AFTER_MS)
 }
 
+/** How long after a room hand finishes to ask: enough for the room server's write to land. */
+const READ_AFTER_MS = 3_000
+let quickTimer: ReturnType<typeof setTimeout> | null = null
+
 /**
- * A multiplayer hand finished: the room server has rated it into the inbox
- * `submit-rating` counts, so ask for the number a little later. One request
- * for a run of hands, as with the solo queue.
+ * A multiplayer hand was rated by the room server into the inbox
+ * `submit-rating` counts, so ask for the number. `quick` when a hand has just
+ * finished in front of the player, or they have just opened a table that may
+ * have finished hands without them (a slow game): the move should land at the
+ * table, with the result. Otherwise a little later, one request for a run of
+ * hands as with the solo queue, which also catches a write the quick read
+ * was too early for.
  */
-export function readRatingSoon(): void {
+export function readRatingSoon(quick = false): void {
   if (!ratingEnabled() || useSync.getState().status !== 'signed-in') return
+  if (quick) {
+    if (!quickTimer) {
+      quickTimer = setTimeout(() => {
+        quickTimer = null
+        void sendRating()
+      }, READ_AFTER_MS)
+    }
+    return
+  }
   if (!timer) timer = setTimeout(() => void sendRating(), SEND_AFTER_MS)
 }
 

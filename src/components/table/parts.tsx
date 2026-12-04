@@ -18,6 +18,7 @@
 import { createContext, useContext, useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { PlayerAvatar } from '@/components/PlayerAvatar'
+import { TableRating } from '@/components/rating/TableRating'
 import { DealtCard, PlayingCard, type CardSize } from '@/components/PlayingCard'
 import type { CardBackDesign } from '@/config/cardBacks'
 import { MysteryCard } from './MysteryCard'
@@ -409,6 +410,7 @@ export function HeroPanel({
   result = null,
   corners,
   face,
+  rating,
 }: {
   hero: Player
   avatar: AvatarSpec
@@ -440,6 +442,8 @@ export function HeroPanel({
   corners?: { left?: React.ReactNode; right?: React.ReactNode; bottomLeft?: React.ReactNode }
   /** Drawn in place of your avatar: your own camera, at a multiplayer table. */
   face?: React.ReactNode
+  /** The live tables only: your Pip Rating, moving as hands are rated (rating/TableRating). */
+  rating?: boolean
 }) {
   const money = useMoney()
   const label = useHandLabel(hero, hand)
@@ -501,6 +505,7 @@ export function HeroPanel({
                   {formatWinPct(equity)} {oddsLabel}
                 </span>
               )}
+              {rating && <TableRating />}
             </motion.div>
           ) : (
             <motion.div

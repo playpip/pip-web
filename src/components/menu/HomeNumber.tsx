@@ -26,8 +26,13 @@ import { type RollPoint, useProfile } from '@/store/profile'
 import { useSync } from '@/store/sync'
 import { RollSparkline } from './RollSparkline'
 
-/** Read the account's row once a tab, so a second device shows the board's number. */
-let readOnce = false
+/**
+ * Read the account's row when Home opens, so a second device, or a slow game
+ * that finished a hand while you were away, shows the board's number. At most
+ * once a minute.
+ */
+const READ_GAP_MS = 60_000
+let lastRead = 0
 
 const BIG = 'text-4xl font-semibold tracking-tight md:text-5xl'
 
@@ -46,8 +51,8 @@ export function HomeNumber({ accent }: { accent: string }) {
 
   const rated = ratingEnabled()
   useEffect(() => {
-    if (!rated || !signedIn || readOnce) return
-    readOnce = true
+    if (!rated || !signedIn || Date.now() - lastRead < READ_GAP_MS) return
+    lastRead = Date.now()
     void sendRating()
   }, [rated, signedIn])
 

@@ -413,6 +413,7 @@ export function RoomTable({
               </div>
               <div className={cn('flex', isMobile ? 'flex-1 basis-0' : 'w-44')}>
                 <HeroPanel
+                  rating
                   hero={hero}
                   avatar={me.avatar}
                   hand={hand}

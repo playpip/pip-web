@@ -368,9 +368,10 @@ const SCENES: Record<string, Scene> = {
   'ring-high': (c) => chipStacks(c, [8, 10, 6, 9], 74),
 }
 
-// Generated art, once it exists, covers the SVG fallback. Add an entry here and
-// drop a square image at public/menu/<id>.jpg — see MENU_PROMPTS.md. Until then
-// the geometric scene above stands in (and a failed load falls back to it too).
+// The painting covers the SVG fallback. Paintings come from the art generator
+// (`pnpm art`, scripts/art — see docs/venues.md → Venue art): add a scene there,
+// then an entry here. Until then the geometric scene above stands in (and a
+// failed load falls back to it too).
 const CATEGORY_IMAGES: Record<string, string> = {
   daily: '/menu/daily.jpg',
   rail: '/menu/rail.jpg',
@@ -378,6 +379,16 @@ const CATEGORY_IMAGES: Record<string, string> = {
   side: '/menu/side.jpg',
   custom: '/menu/custom.jpg',
   multiplayer: '/menu/multiplayer.jpg',
+  solitaire: '/menu/solitaire.jpg',
+  'ten-hands': '/menu/ten-hands.jpg',
+  mystery: '/menu/mystery.jpg',
+  'ring-micro': '/menu/ring-micro.jpg',
+  'ring-small': '/menu/ring-small.jpg',
+  'ring-low': '/menu/ring-low.jpg',
+  'ring-club': '/menu/ring-club.jpg',
+  'ring-mid': '/menu/ring-mid.jpg',
+  'ring-big': '/menu/ring-big.jpg',
+  'ring-high': '/menu/ring-high.jpg',
 }
 
 export function CategoryArt({

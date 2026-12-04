@@ -1,6 +1,6 @@
 {
   "name": "clean-poker",
-  "version": "1.57.2",
+  "version": "1.59.0",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@11.0.9",
@@ -45,6 +45,7 @@
     "persona-stats": "tsx scripts/persona-stats.ts",
     "win-read": "tsx scripts/win-read.ts",
     "cash-sim": "tsx scripts/cash-sim.ts",
+    "art": "tsx scripts/art/render.ts",
     "build:ios": "cd mobile && npx eas-cli@latest build --platform ios --profile production --auto-submit"
   },
   "dependencies": {
@@ -78,6 +79,7 @@
     "@types/react-dom": "^19",
     "ava": "^8.0.1",
     "knip": "^6.42.1",
+    "sharp": "^0.35.5",
     "tailwindcss": "^4",
     "tsx": "^4.23.0",
     "turndown": "^7.2.4",

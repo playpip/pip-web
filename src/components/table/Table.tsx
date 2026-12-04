@@ -520,6 +520,7 @@ export function Table() {
                   </div>
                   <div className="flex items-stretch">
                     <HeroPanel
+                      rating
                       hero={hero}
                       avatar={heroMeta.avatar}
                       hand={hand}
@@ -550,6 +551,7 @@ export function Table() {
                     />
                   </div>
                   <HeroPanel
+                    rating
                     hero={hero}
                     avatar={heroMeta.avatar}
                     hand={hand}
@@ -576,6 +578,7 @@ export function Table() {
                 />
                 <div className="flex w-44">
                   <HeroPanel
+                    rating
                     hero={hero}
                     avatar={heroMeta.avatar}
                     hand={hand}

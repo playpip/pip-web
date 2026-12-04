@@ -296,29 +296,42 @@ without anybody editing a test. It costs about a second a table.
 
 ## Venue art
 
-Art is **flat, geometric, dark-background** illustration, one per venue, tinted to fit.
-We use **AI-generated square images** with a hand-coded SVG scene as automatic fallback.
+Every painting is **drawn by code**, in one house style, by the art generator in
+`scripts/art/`. Nothing is AI-generated or hand-exported, so the set cannot drift: the same
+code paints the same pixels.
 
-- **Files:** `public/venues/<id>.jpg` (e.g. `garage.jpg`).
-- **Registration:** add `"<id>": "/venues/<id>.jpg"` to `VENUE_IMAGES` in
-  `components/menu/VenueArt.tsx`. Missing/failed images fall back to the SVG scene in
-  the same file (`SCENES[id]`).
-- **Rendering:** `VenueArt` renders the SVG underneath and the image on top
-  (`object-cover`), inside a `#0A0A0A` frame. Tier chip + champion/lock badges are
-  overlaid by the tile, not by `VenueArt`.
+```bash
+pnpm art                     # paint everything into public/venues and public/menu
+pnpm art garage pub          # paint only these
+pnpm art --out /tmp/x --sheet  # paint somewhere else, with a contact sheet, to look first
+```
 
-### Generating new art
+- **`scripts/art/kit.ts` is the style.** A 1000×1000 scene on near-black (`#0A0A0A`), one
+  palette derived from the venue's one accent (five tones sinking into the dark, two rising
+  to paper), one warm light source cutting a cone through the room, flat shapes in two or
+  three tones, a vignette and film grain. It also holds the shared props: pendant lamps,
+  chip stacks, cards, tables, chairs, windows, skylines. Change the look here and re-run;
+  every painting moves together.
+- **`scripts/art/scenes/*.ts` is the content.** One function per painting that only says
+  what is in the room. `scenes/index.ts` lists them with their accent and output folder.
+- **`scripts/art/render.ts`** rasterises each scene to a 1280px JPEG.
+- **Files:** `public/venues/<id>.jpg`, and `public/menu/<id>.jpg` for the home tiles.
+- **Registration:** `VENUE_IMAGES` in `components/menu/VenueArt.tsx` (`CATEGORY_IMAGES` in
+  `CategoryArt.tsx` for tiles). Missing or failed images fall back to the SVG scene in the
+  same file.
+- **Rendering:** `VenueArt` renders the image `object-cover` inside a `#0A0A0A` frame. Tier
+  chip and champion/lock badges are overlaid by the tile, not by `VenueArt`.
 
-Prompts live in the repo root [`VENUE_PROMPTS.md`](../VENUE_PROMPTS.md) — one ready-to-paste
-block per venue with the subject + accent filled in, plus a shared negative prompt.
+### Adding a painting
 
-Guidelines that keep the set coherent:
-- **Square (1:1)**, ≥1024px. Same negative prompt + a fixed seed/style reference for all.
-- Flat minimalist vector, dark near-black background, one dominant accent colour.
-- No text, no logos, no people. Keep the subject centred (the desktop banner crops to
-  the centre; the mobile thumb shows the whole square).
-- Recraft (exports SVG, consistent style) or Midjourney (`--style raw` + shared `--sref`)
-  work well.
+1. Write a scene function in `scripts/art/scenes/` using the kit. Reach for the kit's props
+   before drawing your own, and never pick a colour outside `k.c` (the palette).
+2. Register it in `scenes/index.ts` with the venue's `accent` from `config/venues.ts`.
+3. `pnpm art <id> --out <dir> --sheet`, look at it beside its neighbours, then `pnpm art <id>`.
+4. Add the id to `VENUE_IMAGES` / `CATEGORY_IMAGES`.
 
-Don't universally add poker imagery to the prompts — the venues should read as *places*;
-the app already supplies the poker context.
+Rules that keep the set coherent:
+- **One accent, one light.** The lamp is the only warm thing in the room.
+- **No text, no logos, no people, no faces.** Cards show pips, never letters.
+- Keep the subject centred: tiles crop to 16:10 from the middle, banners crop tighter.
+- Venues read as *places*; don't put poker in every one. The app supplies the poker.
