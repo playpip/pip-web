@@ -184,6 +184,13 @@ export const useRoom = create<RoomStore>((set, get) => {
         sound.play(cue as Cue)
       }
     }
+    // A hand has just finished in front of you, or you have just opened the
+    // table (a slow game finishes hands while you are away): the room server
+    // has rated it, so read the number now and it moves at the table.
+    const finishedNow =
+      !!view.hand?.result &&
+      (!prev?.hand?.result || prev.code !== view.code || prev.handIndex !== view.handIndex)
+    if (finishedNow || !prev || prev.code !== view.code) readRatingSoon(true)
     // Whether players come back counts a room hand like a ladder one (lib/returning).
     if (roomHandToCount(prev, view)) {
       notePlayedThisWeek()

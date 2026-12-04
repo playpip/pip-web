@@ -132,7 +132,11 @@ person's copy from what their seat saw (`lib/multiplayer/games.ts`), runs the sa
 with an empty queue (`decideSubmission`'s `served`): first, outside the client's rate and
 timing checks, because the server saw them dealt and they finish at their own pace beside the
 device's hands. They still go through the shape checks and the 60-point limit. The device asks
-again about 20 seconds after a room deals (`readRatingSoon`), and adopts what comes back.
+three seconds after a hand finishes in front of the player, and three seconds after they open
+a table (a slow game finishes hands while they are away), so the move lands at the table
+(`readRatingSoon(true)`, Will 2026-12-04: a slow table "didn't move from 1086"). It asks again
+about 20 seconds after a room deals, which catches a write the first read was too early for,
+and adopts what comes back. Home reads the row each time it opens, at most once a minute.
 
 A hand in which the server moved for you because your time ran out (`RoomPlayer.movedFor`) is
 kept in your games but not rated (Will, 2026-11-29): a check or fold you never chose is not a
@@ -221,7 +225,8 @@ value and the move sits beside it for six seconds, green "▲2" or red "▼14".
 
 - It watches the rating in the profile store and nothing else. A solo hand is rated on the
   device as it finishes, so the move lands with the result. A room hand is rated by the server,
-  so its move lands when the number is read back, about 20 seconds later.
+  so its move lands when the number is read back, about three seconds after the hand finishes.
+  A slow-game hand that finished while you were away moves it just after you open the table.
 - A hand with no rated decision, or one that rounds to no change, shows no move.
 - Nothing is shown before the first rated decision, in the review, in lessons or in a build
   without `NEXT_PUBLIC_RATING`.
