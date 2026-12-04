@@ -24,7 +24,7 @@ export const BLOG_POSTS: BlogPost[] = [
     slug: 'the-regulars-table',
     title: 'The one table on Pip you cannot buy a seat at',
     description: `Play a hand or claim your daily chips ${STREAK_TABLE_DAY} days in a row and the Regulars’ Table opens, with Maud, who plays nowhere else. What a streak hands over, what happens when you miss a day, and why none of it is for sale.`,
-    date: '2026-12-14',
+    date: '2026-12-04',
   },
   {
     slug: 'grading-a-bluff',
