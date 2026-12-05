@@ -3,11 +3,10 @@
 // anything new — the only additions are a table that survives a phone, and the
 // structured data that gets a rankings table pulled into a rich result.
 
-import Link from 'next/link'
-import { LegalPage } from '@/components/marketing/LegalPage'
 import { PlayCta } from '@/components/marketing/PlayCta'
 import { ACCOUNT_OFFER } from '@/config/account'
 import { type GuideArt, guideArtUrl, guideBySlug, relatedGuides } from '@/config/learn'
+import { GuideAnchor, LearnFrame, SiteOnly } from './place'
 
 const SITE = 'https://playpip.io'
 
@@ -82,7 +81,7 @@ export function GuidePage({ slug, children }: { slug: string; children: React.Re
   }
 
   return (
-    <LegalPage title={guide.title} back={{ href: '/learn', label: 'Learn poker' }}>
+    <LearnFrame title={guide.title}>
       {/* Stripped from the Markdown mirrors by gen-llms.mjs, which drops <script>. */}
       <script
         type="application/ld+json"
@@ -90,7 +89,13 @@ export function GuidePage({ slug, children }: { slug: string; children: React.Re
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
-      {guide.hero && <Art art={guide.hero} eager className="mb-8" />}
+      {/* The hero is a title card for a visitor from a search. Inside the app
+          the page already has its title and its place on the shelf. */}
+      {guide.hero && (
+        <SiteOnly>
+          <Art art={guide.hero} eager className="mb-8" />
+        </SiteOnly>
+      )}
 
       {children}
 
@@ -100,18 +105,18 @@ export function GuidePage({ slug, children }: { slug: string; children: React.Re
           <ul className="mt-3 space-y-2">
             {siblings.map((sibling) => (
               <li key={sibling.slug}>
-                <Link
-                  href={`/learn/${sibling.slug}`}
+                <GuideAnchor
+                  slug={sibling.slug}
                   className="text-md text-muted-foreground underline decoration-foreground/20 underline-offset-2 transition hover:text-foreground hover:decoration-foreground"
                 >
                   {sibling.title}
-                </Link>
+                </GuideAnchor>
               </li>
             ))}
           </ul>
         </section>
       )}
-    </LegalPage>
+    </LearnFrame>
   )
 }
 
@@ -124,12 +129,12 @@ export function GuidePage({ slug, children }: { slug: string; children: React.Re
 export function GuideLink({ slug, children }: { slug: string; children: React.ReactNode }) {
   if (!guideBySlug(slug)) return <>{children}</>
   return (
-    <Link
-      href={`/learn/${slug}`}
+    <GuideAnchor
+      slug={slug}
       className="font-medium text-foreground underline decoration-foreground/25 underline-offset-2 transition hover:decoration-foreground"
     >
       {children}
-    </Link>
+    </GuideAnchor>
   )
 }
 
@@ -170,7 +175,9 @@ export function TryIt({ children }: { children: React.ReactNode }) {
     <section className="mt-12 rounded-2xl border border-foreground/10 bg-foreground/[0.03] p-6">
       <div className="space-y-3 text-md leading-relaxed text-muted-foreground">
         {children}
-        <p>{ACCOUNT_OFFER}</p>
+        <SiteOnly>
+          <p>{ACCOUNT_OFFER}</p>
+        </SiteOnly>
       </div>
       <div className="mt-5">
         <PlayCta />

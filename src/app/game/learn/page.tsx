@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { ArrowRight, Calculator, Target } from 'lucide-react'
 import { CourseShelf } from '@/components/learn/CourseShelf'
 import { PageShell } from '@/components/PageShell'
+import { InApp } from '@/components/learn/place'
 import { PlayerAvatar } from '@/components/PlayerAvatar'
 import { characterById } from '@/config/cast'
 import { sound } from '@/lib/sound'
@@ -56,12 +57,18 @@ export default function Page() {
           </div>
         </header>
         <div className="grid grid-cols-1 items-start gap-8 @5xl:grid-cols-[minmax(0,1fr)_19rem]">
-          <CourseShelf />
+          <InApp>
+            <CourseShelf />
+          </InApp>
           <section className="grid gap-4 @2xl:grid-cols-2 @5xl:sticky @5xl:top-6 @5xl:grid-cols-1">
             <DoCard href="/game/drills" icon={Target} title="Drills">
               One question at a time, dealt fresh and marked by the engine.
             </DoCard>
-            <DoCard href="/poker-odds-calculator" icon={Calculator} title="Poker odds calculator">
+            <DoCard
+              href="/game/learn/poker-odds-calculator"
+              icon={Calculator}
+              title="Poker odds calculator"
+            >
               Your two cards, the board if there is one, and how many people you are against.
             </DoCard>
           </section>

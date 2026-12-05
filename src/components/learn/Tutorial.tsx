@@ -43,9 +43,15 @@ function useFromLearn(): boolean {
   )
 }
 
-export function Tutorial() {
+/**
+ * `inApp`: the tour as step one of the app's shelf (`/game/learn/tour`), inside
+ * the app's shell. The shell's Back is the way out, so the bar of its own goes.
+ */
+export function Tutorial({ inApp = false }: { inApp?: boolean }) {
   const router = useRouter()
-  const fromLearn = useFromLearn()
+  const fromSite = useFromLearn()
+  const fromLearn = inApp || fromSite
+  const home = inApp ? '/game/learn' : '/learn'
   const [[page, dir], setPage] = useState<[number, number]>([0, 0])
   const lesson = LESSONS[page]
   const last = page === LESSONS.length - 1
@@ -73,7 +79,7 @@ export function Tutorial() {
   // go back to).
   const leave = () => {
     sound.play('tap')
-    if (fromLearn) router.push('/learn')
+    if (fromLearn) router.push(home)
     else if (window.history.length <= 1) router.push('/game')
     else router.back()
   }
@@ -83,9 +89,15 @@ export function Tutorial() {
       {/* `data-screen`: one screen between the notch and the home bar in the
           app and the installed PWA (globals.css), which already clears the
           home bar, so the dots below don't add it again. */}
-      <div data-screen className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col overflow-x-clip">
+      <div
+        data-screen={inApp ? undefined : true}
+        className={cn(
+          'mx-auto flex w-full max-w-3xl flex-col overflow-x-clip',
+          inApp ? 'flex-1' : 'min-h-dvh',
+        )}
+      >
         {/* top bar — wordmark and a quiet Skip on every page */}
-        <div className="flex items-center justify-between px-6 py-5">
+        <div className={cn('items-center justify-between px-6 py-5', inApp ? 'hidden' : 'flex')}>
           <Link
             href="/"
             className="text-xl font-semibold lowercase tracking-tight text-muted-foreground transition hover:text-foreground"
@@ -143,14 +155,14 @@ export function Tutorial() {
                 {fromLearn ? (
                   <div className="flex flex-col items-center gap-3">
                     <Link
-                      href={drillHref('whats-your-hand', 'learn')}
+                      href={drillHref('whats-your-hand', inApp ? 'app' : 'learn')}
                       onClick={() => sound.play('call')}
                       className="rounded-2xl bg-primary px-7 py-3.5 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 active:scale-[0.98]"
                     >
                       Next: What have you got?
                     </Link>
                     <Link
-                      href="/learn"
+                      href={home}
                       onClick={() => sound.play('tap')}
                       className="px-3 py-1.5 text-sm font-medium text-muted-foreground transition hover:text-foreground"
                     >

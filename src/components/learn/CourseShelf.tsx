@@ -14,6 +14,7 @@ import {
   membershipForLesson,
 } from '@/config/lessons'
 import { sound } from '@/lib/sound'
+import { guideHref, useInApp } from './place'
 import { useHydrated } from '@/lib/useHydrated'
 import { cn } from '@/lib/utils'
 import { useEntitlement, useMembership } from '@/store/entitlement'
@@ -165,7 +166,11 @@ const itemKey = (item: CourseItem) =>
           `${item.kind}:${item.id}`
 
 /** What a row on the shelf says and where it goes, before the membership is asked. */
-function rowFor(item: Exclude<CourseItem, { kind: 'planned' }>): {
+function rowFor(
+  item: Exclude<CourseItem, { kind: 'planned' }>,
+  /** On the app's shelf: every row opens inside the app and comes back to it. */
+  inApp: boolean,
+): {
   label: string
   title: string
   blurb: string
@@ -182,7 +187,7 @@ function rowFor(item: Exclude<CourseItem, { kind: 'planned' }>): {
       label: answer ? 'Quick answer' : 'Guide',
       title: guide.title,
       blurb: guide.description,
-      href: `/learn/${guide.slug}`,
+      href: guideHref(guide.slug, inApp),
       icon: answer ? CircleHelp : FileText,
       paid: false,
       drill: null,
@@ -193,7 +198,7 @@ function rowFor(item: Exclude<CourseItem, { kind: 'planned' }>): {
       label: 'Tour',
       title: 'Learn poker in three minutes',
       blurb: 'The order of play and what beats what, in eight short pages.',
-      href: '/tutorial?from=learn',
+      href: inApp ? '/game/learn/tour' : '/tutorial?from=learn',
       icon: BookOpen,
       paid: false,
       drill: null,
@@ -216,7 +221,7 @@ function rowFor(item: Exclude<CourseItem, { kind: 'planned' }>): {
     label: 'Practice',
     title: kind.title,
     blurb: kind.blurb,
-    href: drillHref(kind.id, 'learn'),
+    href: drillHref(kind.id, inApp ? 'app' : 'learn'),
     icon: Target,
     paid: Boolean(kind.membersOnly),
     drill: kind,
@@ -227,7 +232,7 @@ function Item({ item }: { item: Exclude<CourseItem, { kind: 'planned' }> }) {
   const hydrated = useHydrated()
   const member = useEntitlement()
   const settled = useMembership((state) => state.checked)
-  const row = rowFor(item)
+  const row = rowFor(item, useInApp())
   const known = hydrated && (!row.paid || settled)
   const open =
     item.kind === 'tour'

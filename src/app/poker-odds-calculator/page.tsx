@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Lead } from '@/components/learn/Guide'
-import { LegalPage, Section } from '@/components/marketing/LegalPage'
+import { LearnFrame } from '@/components/learn/place'
+import { Section } from '@/components/marketing/LegalPage'
 import { OddsCalculator } from '@/components/marketing/OddsCalculator'
 import { SITE_URL, contentAlternates, contentSocial, APP_BANNER } from '@/config/site'
 
@@ -59,7 +60,7 @@ const link =
 
 export default function PokerOddsCalculatorPage() {
   return (
-    <LegalPage title={TITLE}>
+    <LearnFrame title={TITLE} siteBack={false}>
       {/* Stripped from the Markdown mirror by gen-llms.mjs, which drops <script>. */}
       <script
         type="application/ld+json"
@@ -142,6 +143,6 @@ export default function PokerOddsCalculatorPage() {
           .
         </p>
       </Section>
-    </LegalPage>
+    </LearnFrame>
   )
 }

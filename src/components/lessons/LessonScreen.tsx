@@ -83,7 +83,7 @@ export function LessonScreen({ lesson }: { lesson: Lesson }) {
           leading="back"
           backLabel="Learn"
           showWordmark={false}
-          onBack={() => router.push('/learn')}
+          onBack={() => router.push('/game/learn')}
           title={
             <span className="flex flex-col items-center">
               <span className="text-sm font-medium text-muted-foreground">{lesson.title}</span>
@@ -288,7 +288,7 @@ function Beats({ lesson, allowed }: { lesson: Lesson; allowed: boolean }) {
                 label="Back to the shelf"
                 onClick={() => {
                   sound.play('tap')
-                  router.push('/learn')
+                  router.push('/game/learn')
                 }}
               />
             )}
@@ -303,7 +303,7 @@ function Beats({ lesson, allowed }: { lesson: Lesson; allowed: boolean }) {
               {practice && (
                 <button
                   type="button"
-                  onClick={() => router.push('/learn')}
+                  onClick={() => router.push('/game/learn')}
                   className="px-2 py-2 font-medium text-muted-foreground transition hover:text-foreground"
                 >
                   Back to the shelf

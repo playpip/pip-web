@@ -301,7 +301,7 @@ export function Home() {
               verb="Open"
               icon={BookOpen}
               face={webb && <PlayerAvatar spec={webb.avatar} size={44} />}
-              href="/learn"
+              href="/game/learn"
               delay={0.34}
             />
             <RoomCard
