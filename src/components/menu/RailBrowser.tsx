@@ -33,7 +33,7 @@ export function RailBrowser() {
       {/* Columns by the room in rem, so a bigger text size drops to one card
           a row rather than squeezing the names (see Home's tile row). */}
       <div className="@container">
-        <div className="grid grid-cols-1 gap-3 @[19rem]:grid-cols-2 @[59rem]:grid-cols-4 md:gap-4">
+        <div className="grid grid-cols-1 gap-3 @[19rem]:grid-cols-2 @[37rem]:grid-cols-3 @[59rem]:grid-cols-4 md:gap-4">
           {RING_TABLES.map((room, i) => (
             <RailCard
               key={room.id}

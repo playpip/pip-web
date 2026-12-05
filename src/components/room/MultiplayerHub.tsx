@@ -44,7 +44,6 @@ import {
 import { AccountDialog } from '@/components/settings/AccountDialog'
 import { PageShell } from '@/components/PageShell'
 import { Splash } from '@/components/Splash'
-import { CategoryArt } from '@/components/menu/CategoryArt'
 import { VenueArt } from '@/components/menu/VenueArt'
 import { membershipFor } from '@/config/membership'
 import { VENUES, type Venue } from '@/config/venues'
@@ -279,172 +278,171 @@ export function MultiplayerHub() {
     </motion.button>
   )
 
+  const freeNote = !member && !limit && freeLeft !== undefined && !problem && (
+    <p className="-mt-1 text-center text-sm text-muted-foreground">
+      {freeLine(picked, kindLeft(picked))}
+    </p>
+  )
+  const problemNote = problem && !limit && (
+    <p className="text-center text-sm text-suit-red">{problem}</p>
+  )
+
   return (
     <PageShell leading="back">
-      <div className="mx-auto flex w-full max-w-xl flex-col gap-5 pb-10 pt-2 md:pt-6">
-        {/* The picture: the stake's venue once you are choosing a table,
-            the multiplayer table until then. */}
-        <div className="relative aspect-[16/9] w-full overflow-hidden rounded-3xl border border-foreground/10 shadow-2xl shadow-black/40">
-          <AnimatePresence initial={false}>
-            <motion.div
-              key={choosing ? stake.id : 'multiplayer'}
-              initial={{ opacity: 0, scale: 1.04 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.45, ease: 'easeOut' }}
-              className="absolute inset-0"
-            >
-              {choosing ? (
-                <VenueArt
-                  id={stake.id}
-                  accent={stake.accent}
-                  className="absolute inset-0 size-full"
-                />
-              ) : (
-                <CategoryArt
-                  id="multiplayer"
-                  accent="#F0B44C"
-                  className="absolute inset-0 size-full"
-                />
-              )}
-            </motion.div>
-          </AnimatePresence>
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
-          <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-5 md:p-6">
-            <div className="min-w-0">
-              {choosing && (
-                <p className="text-2xs font-medium uppercase tracking-[0.2em] text-white/70">
-                  Multiplayer
-                </p>
-              )}
-              <h1 className="mt-1 truncate text-3xl font-semibold tracking-tight text-white md:text-4xl">
-                {choosing ? stake.name : 'Multiplayer'}
-              </h1>
-            </div>
-            {choosing && (
-              <p className="shrink-0 text-right text-sm tabular-nums text-white/80">
-                {free ? 'For fun' : `${money(stake.buyIn)} buy-in`}
-              </p>
-            )}
-          </div>
-        </div>
+      {/* No picture across the top: the page opens on what there is to play.
+          Columns by the room in rem (`@container`), so the sidebar and a
+          bigger text size both count. Your games and the open tables on the
+          left; opening a table and joining by code on the right. */}
+      <div className="@container flex w-full flex-col pb-10">
+        <header className="mb-6 px-1">
+          <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">
+            {!creating
+              ? 'Multiplayer'
+              : rival && invited.includes(rival.handle)
+                ? `Challenge ${rival.name}`
+                : 'Open a table'}
+          </h1>
+        </header>
 
-        {/* Two pages in one: somebody signed in gets the whole form, with the
-            free one of each marked for anybody without the membership and what
-            the membership adds under it; somebody signed out is asked to sign
-            in and shown nothing they could not use. */}
-        {signedIn && <YourGames />}
-        {signedIn && <FriendsLink />}
-
+        {/* Somebody signed out is asked to sign in and shown nothing they
+            could not use. */}
         {!signedIn ? (
-          <GuestPanel
-            onSignUp={() => {
-              sound.play('tap')
-              setAccountMode('signup')
-              setAccountOpen(true)
-            }}
-            onSignIn={() => {
-              sound.play('tap')
-              setAccountMode('signin')
-              setAccountOpen(true)
-            }}
-          />
-        ) : (
-          <>
-            {creating ? (
-              <motion.div
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.25, ease: 'easeOut' }}
-                className="flex flex-col gap-5"
-              >
-                <div className="divide-y divide-foreground/[0.07] overflow-hidden rounded-2xl bg-foreground/[0.04]">
-                  <div className="flex flex-col gap-2 px-4 py-3">
-                    <span className="text-sm font-medium">Who can join</span>
-                    <WhoChoice
-                      value={who}
-                      onChange={(w) => {
-                        sound.play('tap')
-                        setWho(w)
-                      }}
-                    />
-                  </div>
-                  {socialEnabled() && (
-                    <div className="flex flex-col gap-2 px-4 py-3">
-                      <span className="text-sm font-medium">Invite friends</span>
-                      <div className="flex flex-wrap items-center gap-2">
-                        {invitedFriends.map((f) => (
-                          <span
-                            key={f.handle}
-                            className="inline-flex min-h-10 items-center gap-2 rounded-full bg-foreground/[0.06] py-1 pr-1 pl-1"
-                          >
-                            <Face avatar={f.avatar} ring={f.ring} size={28} />
-                            <span className="max-w-[9rem] truncate text-sm font-medium">
-                              {f.name}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                sound.play('tap')
-                                setInvited((p) => p.filter((h) => h !== f.handle))
-                              }}
-                              aria-label={`Don’t invite ${f.name}`}
-                              className="grid size-8 place-items-center rounded-full text-muted-foreground transition hover:bg-foreground/[0.08] hover:text-foreground"
-                            >
-                              <X className="size-3.5" />
-                            </button>
-                          </span>
-                        ))}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            sound.play('tap')
-                            setPicking(true)
-                          }}
-                          className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-foreground/[0.06] px-4 text-sm font-medium transition hover:bg-foreground/[0.12]"
-                        >
-                          <Plus className="size-4" />
-                          {invited.length > 0 ? 'More' : 'Pick friends'}
-                        </button>
-                      </div>
-                    </div>
-                  )}
+          <div className="w-full max-w-xl">
+            <GuestPanel
+              onSignUp={() => {
+                sound.play('tap')
+                setAccountMode('signup')
+                setAccountOpen(true)
+              }}
+              onSignIn={() => {
+                sound.play('tap')
+                setAccountMode('signin')
+                setAccountOpen(true)
+              }}
+            />
+          </div>
+        ) : choosing ? (
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.25, ease: 'easeOut' }}
+            className="grid grid-cols-1 items-start gap-5 @4xl:grid-cols-[minmax(0,1fr)_22rem] @4xl:gap-8"
+          >
+            {/* The stake's venue: a thumbnail over the form, a card beside it
+                once there is room. */}
+            <aside className="@4xl:sticky @4xl:top-6 @4xl:order-last">
+              <div className="flex items-center gap-4 overflow-hidden rounded-3xl border border-foreground/10 bg-foreground/[0.03] @4xl:flex-col @4xl:items-stretch @4xl:gap-0">
+                <div className="relative aspect-[4/3] w-28 shrink-0 overflow-hidden @4xl:aspect-[16/10] @4xl:w-full">
+                  <AnimatePresence initial={false}>
+                    <motion.div
+                      key={stake.id}
+                      initial={{ opacity: 0, scale: 1.04 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.45, ease: 'easeOut' }}
+                      className="absolute inset-0"
+                    >
+                      <VenueArt
+                        id={stake.id}
+                        accent={stake.accent}
+                        className="absolute inset-0 size-full"
+                      />
+                    </motion.div>
+                  </AnimatePresence>
                 </div>
-                <SettingsList
-                  settings={rules}
-                  seatCap={seatCap}
-                  buyIn={stake.buyIn}
-                  onChange={(patch) => setSettings((s) => ({ ...s, ...patch }))}
-                  stakes={stakePicker}
-                  slow={slow}
-                  onPace={(pace) => {
-                    setSlow(pace === 'slow')
-                    setSettings((s) => settingsForPace(s, pace))
-                  }}
-                />
-                {limit ? <LimitCard kind={limit} /> : primary}
-                <button
-                  onClick={() => {
-                    sound.play('tap')
-                    setCreating(false)
-                    if (challenging) router.replace('/game/multiplayer')
-                  }}
-                  className="-mt-2 text-sm text-muted-foreground transition hover:text-foreground"
-                >
-                  Cancel
-                </button>
-              </motion.div>
-            ) : (
-              <>
-                <OpenTables />
-
-                <JoinBox
-                  onComplete={(code) => {
-                    sound.play('call')
-                    router.push(`/game/room?code=${code}`)
-                  }}
-                />
-
+                <div className="min-w-0 py-3 pr-4 @4xl:p-5">
+                  <p className="truncate text-lg font-semibold tracking-tight">{stake.name}</p>
+                  <p className="text-sm text-muted-foreground tabular-nums">
+                    {free ? 'For fun' : `${money(stake.buyIn)} buy-in`}
+                  </p>
+                </div>
+              </div>
+            </aside>
+            <div className="flex min-w-0 flex-col gap-5">
+              <div className="divide-y divide-foreground/[0.07] overflow-hidden rounded-2xl bg-foreground/[0.04]">
+                <div className="flex flex-col gap-2 px-4 py-3">
+                  <span className="text-sm font-medium">Who can join</span>
+                  <WhoChoice
+                    value={who}
+                    onChange={(w) => {
+                      sound.play('tap')
+                      setWho(w)
+                    }}
+                  />
+                </div>
+                {socialEnabled() && (
+                  <div className="flex flex-col gap-2 px-4 py-3">
+                    <span className="text-sm font-medium">Invite friends</span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {invitedFriends.map((f) => (
+                        <span
+                          key={f.handle}
+                          className="inline-flex min-h-10 items-center gap-2 rounded-full bg-foreground/[0.06] py-1 pr-1 pl-1"
+                        >
+                          <Face avatar={f.avatar} ring={f.ring} size={28} />
+                          <span className="max-w-[9rem] truncate text-sm font-medium">
+                            {f.name}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              sound.play('tap')
+                              setInvited((p) => p.filter((h) => h !== f.handle))
+                            }}
+                            aria-label={`Don’t invite ${f.name}`}
+                            className="grid size-8 place-items-center rounded-full text-muted-foreground transition hover:bg-foreground/[0.08] hover:text-foreground"
+                          >
+                            <X className="size-3.5" />
+                          </button>
+                        </span>
+                      ))}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          sound.play('tap')
+                          setPicking(true)
+                        }}
+                        className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-foreground/[0.06] px-4 text-sm font-medium transition hover:bg-foreground/[0.12]"
+                      >
+                        <Plus className="size-4" />
+                        {invited.length > 0 ? 'More' : 'Pick friends'}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+              <SettingsList
+                settings={rules}
+                seatCap={seatCap}
+                buyIn={stake.buyIn}
+                onChange={(patch) => setSettings((s) => ({ ...s, ...patch }))}
+                stakes={stakePicker}
+                slow={slow}
+                onPace={(pace) => {
+                  setSlow(pace === 'slow')
+                  setSettings((s) => settingsForPace(s, pace))
+                }}
+              />
+              {limit ? <LimitCard kind={limit} /> : primary}
+              {freeNote}
+              {problemNote}
+              <button
+                onClick={() => {
+                  sound.play('tap')
+                  setCreating(false)
+                  if (challenging) router.replace('/game/multiplayer')
+                }}
+                className="-mt-2 text-sm text-muted-foreground transition hover:text-foreground"
+              >
+                Cancel
+              </button>
+            </div>
+          </motion.div>
+        ) : (
+          <div className="grid grid-cols-1 items-start gap-6 @4xl:grid-cols-[minmax(0,1fr)_22rem] @4xl:gap-x-8">
+            <YourGames className="@4xl:col-start-1" />
+            <aside className="flex flex-col gap-4 @4xl:sticky @4xl:top-6 @4xl:col-start-2 @4xl:row-span-2 @4xl:row-start-1">
+              <div className="flex flex-col gap-4 rounded-3xl border border-foreground/10 bg-foreground/[0.03] p-5">
                 <motion.button
                   whileTap={{ scale: 0.98 }}
                   onClick={() => {
@@ -455,19 +453,25 @@ export function MultiplayerHub() {
                 >
                   Open a table
                 </motion.button>
-                {limit && <LimitCard kind={limit} />}
-              </>
-            )}
-            {!member && !limit && freeLeft !== undefined && !problem && (
-              <p className="-mt-2 text-center text-sm text-muted-foreground">
-                {freeLine(picked, kindLeft(picked))}
-              </p>
-            )}
-            {!member && !limit && <HostPanel />}
-          </>
+                {freeNote}
+                <div className="h-px bg-foreground/[0.07]" />
+                <JoinBox
+                  onComplete={(code) => {
+                    sound.play('call')
+                    router.push(`/game/room?code=${code}`)
+                  }}
+                />
+              </div>
+              {limit && <LimitCard kind={limit} />}
+              {problemNote}
+              <FriendsLink />
+              {!member && !limit && <HostPanel />}
+            </aside>
+            <div className="min-w-0 @4xl:col-start-1">
+              <OpenTables />
+            </div>
+          </div>
         )}
-
-        {problem && !limit && <p className="-mt-2 text-center text-sm text-suit-red">{problem}</p>}
       </div>
       <AccountDialog open={accountOpen} mode={accountMode} onOpenChange={setAccountOpen} />
       <FriendPickerDialog
@@ -548,7 +552,7 @@ function HostPanel() {
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, ease: 'easeOut', delay: 0.05 }}
-      className="relative isolate mt-2 overflow-hidden rounded-3xl border border-foreground/10 bg-foreground/[0.03] p-6"
+      className="relative isolate overflow-hidden rounded-3xl border border-foreground/10 bg-foreground/[0.03] p-6"
     >
       <Glow />
       <span className="inline-flex items-center gap-1.5 text-2xs font-medium uppercase tracking-wider text-muted-foreground">
@@ -592,7 +596,7 @@ function Glow() {
 function WhoChoice({ value, onChange }: { value: Who; onChange: (who: Who) => void }) {
   const options: { id: Who; label: string; icon: React.ReactNode }[] = [
     { id: 'anyone', label: 'Anyone', icon: <Globe className="size-4" /> },
-    { id: 'friends', label: 'Friends with the code', icon: <Users className="size-4" /> },
+    { id: 'friends', label: 'With a code', icon: <Users className="size-4" /> },
   ]
   return (
     <div className="grid grid-cols-2 rounded-xl bg-foreground/[0.05] p-0.5">

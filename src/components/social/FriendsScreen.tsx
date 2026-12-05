@@ -77,7 +77,7 @@ export function FriendsScreen() {
   })
   const [editing, setEditing] = useState(false)
   // A wide screen shows the friend you pick beside the list.
-  const wide = useMediaQuery('(min-width: 1280px)')
+  const wide = useMediaQuery('(min-width: 1152px)')
   const [picked, setPicked] = useState<string | null>(null)
 
   const body = () => {
@@ -130,20 +130,22 @@ export function FriendsScreen() {
     )
   }
 
-  const side = wide && tab === 'friends' && me && picked
+  // Beside the list on a wide screen: the friend you picked, and until you
+  // pick one, your own profile, so the page is never half empty.
+  const side = wide && me ? (tab === 'friends' && picked) || me.handle : null
 
   return (
     <PageShell leading="back" backLabel="Back" onBack={() => router.push('/game')}>
       <div
         className={cn(
-          'mx-auto grid w-full gap-8',
-          side ? 'max-w-5xl grid-cols-[minmax(0,24rem)_minmax(0,1fr)]' : 'max-w-xl',
+          'grid w-full gap-8',
+          side ? 'grid-cols-[minmax(0,26rem)_minmax(0,1fr)]' : 'max-w-2xl',
         )}
       >
         <div className="flex min-w-0 flex-col gap-5">
           <header className="flex items-center justify-between gap-3">
-            <h1 className="text-3xl font-semibold tracking-tight">Friends</h1>
-            {me && (
+            <h1 className="px-1 text-3xl font-semibold tracking-tight md:text-4xl">Friends</h1>
+            {me && !side && (
               <Link
                 href={profileHref(me.handle)}
                 onClick={() => sound.play('tap')}
@@ -157,8 +159,8 @@ export function FriendsScreen() {
           {body()}
         </div>
         {side && (
-          <div className="sticky top-6 self-start">
-            <PlayerView key={picked} handle={picked} onGone={() => setPicked(null)} />
+          <div className="sticky top-6 w-full max-w-2xl self-start">
+            <PlayerView key={side} handle={side} onGone={() => setPicked(null)} />
           </div>
         )}
       </div>

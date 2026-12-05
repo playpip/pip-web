@@ -162,7 +162,7 @@ function Screen({
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35, ease: 'easeOut' }}
-        className="mx-auto flex w-full max-w-md flex-col gap-5 md:max-w-xl"
+        className="@container flex w-full flex-col gap-5"
       >
         {children}
       </motion.div>
@@ -193,13 +193,15 @@ function TableCard({
       style={{
         backgroundImage: `radial-gradient(120% 60% at 0% 100%, ${accent}14, transparent 60%)`,
       }}
-      className="overflow-hidden rounded-3xl border border-foreground/10 bg-foreground/[0.03] shadow-xl shadow-black/30"
+      // The picture over the facts in a narrow column; side by side once the
+      // page's column has room for both (the `@container` is on Screen).
+      className="overflow-hidden rounded-3xl border border-foreground/10 bg-foreground/[0.03] shadow-xl shadow-black/30 @3xl:grid @3xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]"
     >
-      <div className="relative aspect-[2/1] w-full overflow-hidden">
+      <div className="relative aspect-[2/1] w-full overflow-hidden @3xl:aspect-auto @3xl:min-h-[30rem]">
         {art}
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
       </div>
-      <div className="flex flex-col gap-5 p-5 md:p-6">
+      <div className="flex flex-col gap-5 p-5 md:p-6 @3xl:justify-center @3xl:p-8">
         <div>
           {kicker && (
             <span className="mb-0.5 block text-sm font-medium" style={{ color: accent }}>

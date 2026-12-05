@@ -15,7 +15,7 @@ import type { Badge } from '@/lib/social/badges'
 import { handlesFor, socialEnabled } from '@/lib/social/api'
 import { trackOnce } from '@/lib/analytics'
 import { devSignedIn } from '@/lib/multiplayer/client'
-import { bandFor, isProvisional, ratingOf, weekStartOf } from '@/lib/rating'
+import { bandFor, isProvisional, RATING_BANDS, ratingOf, weekStartOf } from '@/lib/rating'
 import { ratingEnabled } from '@/lib/rating/local'
 import { sendRating } from '@/lib/rating/rate'
 import { type Board, type BoardRow, readBoard, watchBoard } from '@/lib/rating/remote'
@@ -102,52 +102,63 @@ export function LeaderboardScreen() {
 
   return (
     <PageShell leading="back" backLabel="Back" onBack={() => router.push('/game')}>
-      <div className="mx-auto flex w-full max-w-xl flex-col gap-5">
-        <header>
-          <h1 className="text-2xl font-semibold tracking-tight">Leaderboard</h1>
-          <p className="mt-1 text-sm text-muted-foreground">By Pip Rating. Updated live.</p>
+      {/* The page's own column, measured in rem (`@container`) so the sidebar
+          and a bigger text size both count: the board on the left, where you
+          stand on the right once there is room for both. */}
+      <div className="@container flex w-full flex-col">
+        <header className="mb-6 px-1">
+          <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">Leaderboard</h1>
+          <p className="mt-1.5 text-muted-foreground">By Pip Rating. Updated live.</p>
         </header>
 
         {!ratingEnabled() ? (
           <p className="text-sm text-muted-foreground">The leaderboard is not open yet.</p>
         ) : (
-          <>
-            {hydrated && ready && !signedIn && <GuestCard />}
-            <Tabs tab={tab} onPick={setTab} />
-            {failed && !board ? (
-              <p className="text-sm text-muted-foreground">The leaderboard could not be reached.</p>
-            ) : !board ? (
-              <Rows rows={null} />
-            ) : tab === 'top' ? (
-              board.top.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  Nobody is on the board yet. Call or fold in a hand of Hold’em while signed in and
-                  you’ll be the first.
-                </p>
-              ) : (
-                <Rows rows={board.top} people={people} />
-              )
-            ) : tab === 'climbers' ? (
-              board.climbers.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Nobody has climbed yet this week.</p>
-              ) : (
-                <Rows rows={board.climbers} climb people={people} />
-              )
-            ) : board.around ? (
-              <Rows
-                rows={board.around.rows}
-                firstPlace={board.around.firstPlace}
-                you={board.around.place}
-                people={people}
-              />
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                {signedIn
-                  ? 'You are not on the leaderboard yet. Play a few hands, or check you are not hidden in your rating.'
-                  : 'Make an account to join the leaderboard.'}
-              </p>
+          <div className="grid grid-cols-1 items-start gap-5 @4xl:grid-cols-[minmax(0,1fr)_20rem] @4xl:gap-8">
+            {hydrated && ready && (
+              <aside className="@4xl:sticky @4xl:top-6 @4xl:order-last">
+                {signedIn ? <YouCard place={board?.around?.place} /> : <GuestCard />}
+              </aside>
             )}
-          </>
+            <div className="flex min-w-0 flex-col gap-5">
+              <Tabs tab={tab} onPick={setTab} />
+              {failed && !board ? (
+                <p className="text-sm text-muted-foreground">
+                  The leaderboard could not be reached.
+                </p>
+              ) : !board ? (
+                <Rows rows={null} />
+              ) : tab === 'top' ? (
+                board.top.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">
+                    Nobody is on the board yet. Call or fold in a hand of Hold’em while signed in
+                    and you’ll be the first.
+                  </p>
+                ) : (
+                  <Rows rows={board.top} people={people} />
+                )
+              ) : tab === 'climbers' ? (
+                board.climbers.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">Nobody has climbed yet this week.</p>
+                ) : (
+                  <Rows rows={board.climbers} climb people={people} />
+                )
+              ) : board.around ? (
+                <Rows
+                  rows={board.around.rows}
+                  firstPlace={board.around.firstPlace}
+                  you={board.around.place}
+                  people={people}
+                />
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  {signedIn
+                    ? 'You are not on the leaderboard yet. Play a few hands, or check you are not hidden in your rating.'
+                    : 'Make an account to join the leaderboard.'}
+                </p>
+              )}
+            </div>
+          </div>
         )}
       </div>
     </PageShell>
@@ -191,12 +202,67 @@ function Tabs({ tab, onPick }: { tab: Tab; onPick: (tab: Tab) => void }) {
   )
 }
 
+/** Where you stand: your number, its band, your place, and how far the next band is. */
+function YouCard({ place }: { place?: number }) {
+  const rating = useProfile((s) => s.rating)
+  const value = ratingOf(rating.core)
+  const provisional = isProvisional(rating.core.decisions)
+  const at = [...RATING_BANDS].reverse().find((b) => value >= b.min) ?? RATING_BANDS[0]
+  const next = RATING_BANDS.find((b) => b.min > value)
+  const filled = next ? (value - at.min) / (next.min - at.min) : 1
+  return (
+    <div className="flex flex-col gap-4 rounded-3xl border border-foreground/10 bg-foreground/[0.03] p-5">
+      <div className="flex items-end justify-between gap-3">
+        <div>
+          <p className="text-xs text-muted-foreground">Your Pip Rating</p>
+          <p className="text-4xl font-semibold tracking-tight tabular-nums">
+            {value.toLocaleString('en-GB')}
+          </p>
+        </div>
+        {place !== undefined && (
+          <div className="text-right">
+            <p className="text-xs text-muted-foreground">Place</p>
+            <p className="text-2xl font-semibold tracking-tight tabular-nums">
+              {place.toLocaleString('en-GB')}
+            </p>
+          </div>
+        )}
+      </div>
+      <div>
+        <div className="flex items-baseline justify-between gap-3 text-sm">
+          <span className="font-medium">{provisional ? 'Provisional' : at.name}</span>
+          {next && !provisional && (
+            <span className="text-muted-foreground tabular-nums">
+              {(next.min - value).toLocaleString('en-GB')} to {next.name}
+            </span>
+          )}
+        </div>
+        {!provisional && (
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-foreground/[0.08]">
+            <motion.div
+              initial={{ width: 0 }}
+              animate={{ width: `${Math.round(filled * 100)}%` }}
+              transition={{ duration: 0.6, ease: 'easeOut' }}
+              className="h-full rounded-full bg-pip"
+            />
+          </div>
+        )}
+      </div>
+      {!provisional && rating.peak !== null && rating.peak > value && (
+        <p className="text-sm text-muted-foreground tabular-nums">
+          Peak {rating.peak.toLocaleString('en-GB')}
+        </p>
+      )}
+    </div>
+  )
+}
+
 /** A guest's own number, on this device only. */
 function GuestCard() {
   const rating = useProfile((s) => s.rating)
   const value = ratingOf(rating.core)
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-foreground/10 bg-foreground/[0.03] p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+    <div className="flex flex-col gap-3 rounded-2xl border border-foreground/10 bg-foreground/[0.03] p-4 @2xl:flex-row @2xl:items-center @2xl:justify-between @2xl:gap-4 @4xl:flex-col @4xl:items-stretch">
       <div>
         <p className="text-xs text-muted-foreground">Your Pip Rating, on this device</p>
         <p className="text-2xl font-semibold tabular-nums">
@@ -208,7 +274,7 @@ function GuestCard() {
       </div>
       <Link
         href="/game?account=new"
-        className="rounded-xl border border-foreground/15 px-3 py-2.5 text-center text-sm font-medium transition hover:bg-foreground/[0.06] sm:shrink-0"
+        className="rounded-xl border border-foreground/15 px-3 py-2.5 text-center text-sm font-medium transition hover:bg-foreground/[0.06] @2xl:shrink-0"
       >
         Make an account to join the leaderboard
       </Link>

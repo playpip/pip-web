@@ -46,7 +46,7 @@ export function PlayerScreen() {
 
   return (
     <PageShell leading="back" backLabel="Back" onBack={() => router.back()}>
-      <div className="mx-auto flex w-full max-w-xl flex-col gap-5">{body()}</div>
+      <div className="flex w-full flex-col gap-5">{body()}</div>
     </PageShell>
   )
 }

@@ -53,7 +53,7 @@ const RANK_VENUE: Record<string, string> = {
 function Backdrop({ rank }: { rank: string | undefined }) {
   const venue = rank ? VENUES.find((v) => v.id === RANK_VENUE[rank]) : undefined
   return (
-    <div className="relative h-36 overflow-hidden sm:h-44">
+    <div className="relative h-36 overflow-hidden sm:h-44 @3xl:h-60">
       {venue ? (
         <VenueArt id={venue.id} accent={venue.accent} className="absolute inset-0 size-full" />
       ) : (
@@ -157,139 +157,146 @@ function Card({
   })()
 
   return (
-    <article className="overflow-hidden rounded-[2rem] border border-foreground/10 bg-card shadow-2xl shadow-black/40">
+    // Measured by its own width (`@container`): stacked in a narrow column or
+    // beside the friends list, and on a wide page the player on the left with
+    // what they show, their chips and their games on the right.
+    <article className="@container overflow-hidden rounded-[2rem] border border-foreground/10 bg-card shadow-2xl shadow-black/40">
       <Backdrop rank={player.shown.includes('rank') ? player.card.rank : undefined} />
 
-      <div className="relative -mt-16 flex flex-col items-center gap-3 px-6 pb-6 text-center">
-        <motion.div
-          initial={{ scale: 0.85, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ type: 'spring', stiffness: 380, damping: 26 }}
-          className="rounded-full ring-4 ring-card"
-        >
-          <Face avatar={player.avatar} ring={player.ring} size={112} />
-        </motion.div>
-        <div className="min-w-0 max-w-full">
-          <h1 className="break-words text-3xl font-semibold tracking-tight">{player.name}</h1>
-          {player.badges.length > 0 && (
-            <span className="mt-2 block">
-              <BadgeChips badges={player.badges} />
-            </span>
-          )}
-          <p className="mt-0.5 break-all text-sm text-muted-foreground">
-            @{player.handle}
-            {player.relation === 'friends' && player.friendsSince && (
-              <>
-                {' · Friends since '}
-                {new Date(player.friendsSince).toLocaleDateString('en-GB', {
-                  month: 'long',
-                  year: 'numeric',
-                })}
-              </>
-            )}
-          </p>
-        </div>
-        {player.bio && (
-          <p className="max-w-md whitespace-pre-line break-words text-[0.9375rem] leading-relaxed text-foreground/85">
-            {player.bio}
-          </p>
-        )}
-
-        <div className="mt-2 flex w-full max-w-sm items-center gap-2">
-          <motion.button
-            type="button"
-            whileTap={primary.run ? { scale: 0.97 } : undefined}
-            disabled={busy || !primary.run}
-            onClick={() => {
-              if (!primary.run) return
-              sound.play('tap')
-              primary.run()
-            }}
-            className={cn(
-              'flex min-h-12 flex-1 items-center justify-center gap-2 rounded-2xl px-4 font-semibold transition disabled:opacity-60',
-              primary.quiet || !primary.run
-                ? 'bg-foreground/[0.08] text-foreground hover:bg-foreground/[0.12]'
-                : 'bg-primary text-primary-foreground shadow-lg shadow-black/30 hover:bg-primary/90',
-            )}
+      <div className="@3xl:grid @3xl:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
+        <div className="relative -mt-16 flex flex-col items-center gap-3 px-6 pb-6 text-center">
+          <motion.div
+            initial={{ scale: 0.85, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ type: 'spring', stiffness: 380, damping: 26 }}
+            className="rounded-full ring-4 ring-card"
           >
-            {busy ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : player.relation === 'sent' ? (
-              <Check className="size-4" />
-            ) : null}
-            {primary.label}
-          </motion.button>
-          {!self && (
-            <button
+            <Face avatar={player.avatar} ring={player.ring} size={112} />
+          </motion.div>
+          <div className="min-w-0 max-w-full">
+            <h1 className="break-words text-3xl font-semibold tracking-tight">{player.name}</h1>
+            {player.badges.length > 0 && (
+              <span className="mt-2 block">
+                <BadgeChips badges={player.badges} />
+              </span>
+            )}
+            <p className="mt-0.5 break-all text-sm text-muted-foreground">
+              @{player.handle}
+              {player.relation === 'friends' && player.friendsSince && (
+                <>
+                  {' · Friends since '}
+                  {new Date(player.friendsSince).toLocaleDateString('en-GB', {
+                    month: 'long',
+                    year: 'numeric',
+                  })}
+                </>
+              )}
+            </p>
+          </div>
+          {player.bio && (
+            <p className="max-w-md whitespace-pre-line break-words text-[0.9375rem] leading-relaxed text-foreground/85">
+              {player.bio}
+            </p>
+          )}
+
+          <div className="mt-2 flex w-full max-w-sm items-center gap-2">
+            <motion.button
               type="button"
-              aria-label="More"
+              whileTap={primary.run ? { scale: 0.97 } : undefined}
+              disabled={busy || !primary.run}
               onClick={() => {
+                if (!primary.run) return
                 sound.play('tap')
-                setMore(true)
+                primary.run()
               }}
-              className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-foreground/[0.08] text-foreground transition hover:bg-foreground/[0.12] active:scale-95"
+              className={cn(
+                'flex min-h-12 flex-1 items-center justify-center gap-2 rounded-2xl px-4 font-semibold transition disabled:opacity-60',
+                primary.quiet || !primary.run
+                  ? 'bg-foreground/[0.08] text-foreground hover:bg-foreground/[0.12]'
+                  : 'bg-primary text-primary-foreground shadow-lg shadow-black/30 hover:bg-primary/90',
+              )}
             >
-              <MoreHorizontal className="size-5" />
-            </button>
+              {busy ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : player.relation === 'sent' ? (
+                <Check className="size-4" />
+              ) : null}
+              {primary.label}
+            </motion.button>
+            {!self && (
+              <button
+                type="button"
+                aria-label="More"
+                onClick={() => {
+                  sound.play('tap')
+                  setMore(true)
+                }}
+                className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-foreground/[0.08] text-foreground transition hover:bg-foreground/[0.12] active:scale-95"
+              >
+                <MoreHorizontal className="size-5" />
+              </button>
+            )}
+          </div>
+          <AnimatePresence>
+            {problem && (
+              <motion.p
+                initial={{ opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                className="text-sm text-destructive"
+              >
+                {problem}
+              </motion.p>
+            )}
+          </AnimatePresence>
+        </div>
+
+        <div className="min-w-0 @3xl:border-l @3xl:border-foreground/[0.08]">
+          {tiles.length > 0 ? (
+            // Cells grow to fill each row, so a short last row has no empty gaps; the
+            // hairlines are each cell's own top and left edges.
+            <dl className="-ml-px flex flex-wrap overflow-hidden border-t border-foreground/[0.08] @3xl:border-t-0">
+              {tiles.map((t, i) => (
+                <motion.div
+                  key={t.label}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.08 + i * 0.04, duration: 0.3 }}
+                  className="-mt-px flex flex-1 basis-[8.5rem] flex-col items-center justify-center border-t border-l border-foreground/[0.08] px-3 py-5 text-center"
+                >
+                  <dd className="text-2xl font-semibold tracking-tight tabular-nums">{t.value}</dd>
+                  <dt className="mt-1 text-xs text-muted-foreground">
+                    {t.label}
+                    {t.detail && <span className="text-muted-foreground/70"> · {t.detail}</span>}
+                  </dt>
+                </motion.div>
+              ))}
+            </dl>
+          ) : (
+            <p className="border-t border-foreground/[0.08] px-6 py-5 text-center text-sm text-muted-foreground @3xl:border-t-0">
+              {self ? 'You’re not showing anything yet.' : 'Nothing shown.'}
+            </p>
+          )}
+
+          {self && <OwnChips />}
+
+          {(self || player.shown.includes('games')) && (
+            <section className="flex flex-col gap-3 border-t border-foreground/[0.08] px-4 py-5 sm:px-6">
+              <div className="flex items-baseline justify-between px-1">
+                <h2 className="text-base font-semibold tracking-tight">Games</h2>
+                <Link
+                  href={gamesHref(player.handle)}
+                  onClick={() => sound.play('tap')}
+                  className="text-sm text-muted-foreground underline-offset-4 transition hover:text-foreground hover:underline"
+                >
+                  All games
+                </Link>
+              </div>
+              <GameList handle={player.handle} limit={5} empty="No games yet." />
+            </section>
           )}
         </div>
-        <AnimatePresence>
-          {problem && (
-            <motion.p
-              initial={{ opacity: 0, y: -4 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              className="text-sm text-destructive"
-            >
-              {problem}
-            </motion.p>
-          )}
-        </AnimatePresence>
       </div>
-
-      {tiles.length > 0 ? (
-        // Cells grow to fill each row, so a short last row has no empty gaps; the
-        // hairlines are each cell's own top and left edges.
-        <dl className="-ml-px flex flex-wrap overflow-hidden border-t border-foreground/[0.08]">
-          {tiles.map((t, i) => (
-            <motion.div
-              key={t.label}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.08 + i * 0.04, duration: 0.3 }}
-              className="-mt-px flex flex-1 basis-[8.5rem] flex-col items-center justify-center border-t border-l border-foreground/[0.08] px-3 py-5 text-center"
-            >
-              <dd className="text-2xl font-semibold tracking-tight tabular-nums">{t.value}</dd>
-              <dt className="mt-1 text-xs text-muted-foreground">
-                {t.label}
-                {t.detail && <span className="text-muted-foreground/70"> · {t.detail}</span>}
-              </dt>
-            </motion.div>
-          ))}
-        </dl>
-      ) : (
-        <p className="border-t border-foreground/[0.08] px-6 py-5 text-center text-sm text-muted-foreground">
-          {self ? 'You’re not showing anything yet.' : 'Nothing shown.'}
-        </p>
-      )}
-
-      {self && <OwnChips />}
-
-      {(self || player.shown.includes('games')) && (
-        <section className="flex flex-col gap-3 border-t border-foreground/[0.08] px-4 py-5 sm:px-6">
-          <div className="flex items-baseline justify-between px-1">
-            <h2 className="text-base font-semibold tracking-tight">Games</h2>
-            <Link
-              href={gamesHref(player.handle)}
-              onClick={() => sound.play('tap')}
-              className="text-sm text-muted-foreground underline-offset-4 transition hover:text-foreground hover:underline"
-            >
-              All games
-            </Link>
-          </div>
-          <GameList handle={player.handle} limit={5} empty="No games yet." />
-        </section>
-      )}
 
       <Sheet open={more} onOpenChange={setMore}>
         <SheetContent title={player.name} onClose={() => setMore(false)}>

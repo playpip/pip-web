@@ -46,7 +46,7 @@ export function GamesScreen() {
 
   return (
     <PageShell leading="back" backLabel="Back" onBack={() => router.back()}>
-      <div className="mx-auto flex w-full max-w-xl flex-col gap-5">
+      <div className="flex w-full flex-col gap-6">
         <div className="px-1">
           <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">
             {handle ? 'Games' : 'Game history'}
