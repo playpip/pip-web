@@ -19,6 +19,17 @@ test('slugs are unique and the registry is newest-first', (t) => {
   t.deepEqual(dates, sorted)
 })
 
+// A post goes live the day it merges, so its date is that day or earlier. One
+// dated ten days ahead went out on 4 Dec and led the blog, the feed and the
+// sitemap with a day that had not happened. Time only moves forward, so a pass
+// here stays a pass.
+test('no post is dated after today', (t) => {
+  const today = new Date().toISOString().slice(0, 10)
+  for (const post of BLOG_POSTS) {
+    t.true(post.date <= today, `${post.slug} is dated ${post.date}, after ${today}`)
+  }
+})
+
 // The changelog lives under /blog but is not a post: it has its own registry
 // (src/config/changelog.ts) and grows a week at a time instead of carrying a date.
 const NOT_POSTS = new Set(['changelog'])
