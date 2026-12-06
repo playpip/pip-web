@@ -61,6 +61,8 @@ import { FLAIRS } from '@/config/flairs'
 import { Flair } from '@/components/Flair'
 import type { Card } from '@/lib/poker/cards'
 import { useMoney } from '@/lib/useMoney'
+import { loanDaysLeft, ownedNow } from '@/lib/loans'
+import { dailyDateKey } from '@/lib/daily'
 import { sound } from '@/lib/sound'
 import { cn } from '@/lib/utils'
 import { useEntitlement } from '@/store/entitlement'
@@ -221,14 +223,15 @@ function Style() {
 
   const ctx: ShopContext = useMemo(
     () => ({
-      owned: new Set(profile.owned),
+      // What is on loan counts as owned while the loan runs (lib/loans).
+      owned: new Set(ownedNow(profile.owned, profile.loans, dailyDateKey())),
       member,
       wonVenues: new Set(
         Object.keys(profile.venueRecords).filter((id) => profile.venueRecords[id].won > 0),
       ),
       roll: profile.roll,
     }),
-    [profile.owned, profile.venueRecords, profile.roll, member],
+    [profile.owned, profile.loans, profile.venueRecords, profile.roll, member],
   )
 
   const equipped: Look = {
@@ -518,13 +521,20 @@ function TileTag({ option, equipped }: { option: Option; equipped: boolean }) {
   const money = useMoney()
   const base = 'flex h-4 max-w-full items-center gap-1 text-2xs tabular-nums'
   const lock = option.lock
+  // A taster, to somebody who does not have it some other way (lib/loans).
+  const loans = useProfile((s) => s.loans)
+  const owned = useProfile((s) => s.owned)
+  const left =
+    option.id && !owned.includes(option.id) ? loanDaysLeft(loans, option.id, dailyDateKey()) : 0
   if (!lock) {
     return equipped ? (
       <span className={cn(base, 'font-semibold text-primary')}>
         <Check className="size-3" strokeWidth={3} /> In use
       </span>
     ) : (
-      <span className={cn(base, 'text-muted-foreground')}>Yours</span>
+      <span className={cn(base, 'text-muted-foreground')}>
+        {left > 0 ? (left === 1 ? 'Last day' : `${left} days left`) : 'Yours'}
+      </span>
     )
   }
   if (lock.by === 'streak') {

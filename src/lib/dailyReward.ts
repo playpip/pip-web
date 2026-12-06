@@ -75,7 +75,24 @@ export interface StreakUnlock {
   venue: Venue | null
   /** A painting to put behind your profile (config/backdrops). */
   backdrop: Backdrop | null
+  /** A taster: `item` is lent for this many days (lib/loans), not given. */
+  loanDays?: number
 }
+
+/** What a taster's id is in `MILESTONES`: never held in `owned`. */
+export function tasterId(itemId: string): string {
+  return `taster-${itemId}`
+}
+
+/**
+ * Tasters: a members' item lent for a few days (lib/loans). It counts as yours
+ * while the loan runs and comes off when it ends.
+ */
+export const TASTERS: readonly { day: number; itemId: string; days: number }[] = [
+  { day: 12, itemId: 'ring-gilt', days: 3 },
+  { day: 35, itemId: 'back-lockin', days: 3 },
+  { day: 70, itemId: 'finish-smoke', days: 5 },
+]
 
 const NOUNS: Record<ShopItem['kind'], string> = {
   ring: 'ring',
@@ -112,6 +129,24 @@ export const MILESTONES: readonly StreakUnlock[] = [
     venue: null,
     backdrop: b,
   })),
+  // Tasters: something that comes with the membership, lent for a few days.
+  ...TASTERS.flatMap((taster) => {
+    const item = SHOP_ITEMS.find((entry) => entry.id === taster.itemId)
+    if (!item) return []
+    const noun = NOUNS[item.kind]
+    return [
+      {
+        day: taster.day,
+        id: tasterId(item.id),
+        name: `${item.name}${noun ? ` ${noun}` : ''}, for ${taster.days} days`,
+        blurb: 'A taster. It comes with the membership.',
+        item,
+        venue: null,
+        backdrop: null,
+        loanDays: taster.days,
+      },
+    ]
+  }),
   ...ALL_VENUES.filter((venue) => venue.streakUnlock).map((venue) => ({
     day: STREAK_TABLE_DAY,
     id: venue.streakUnlock as string,

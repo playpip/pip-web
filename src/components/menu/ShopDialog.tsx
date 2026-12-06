@@ -60,6 +60,8 @@ import type { Card } from '@/lib/poker/cards'
 import { useMoney } from '@/lib/useMoney'
 import { track } from '@/lib/analytics'
 import { markShopSeen } from '@/lib/shopWant'
+import { loanDaysLeft, ownedNow } from '@/lib/loans'
+import { dailyDateKey } from '@/lib/daily'
 import { sound, type Cue } from '@/lib/sound'
 import { cn } from '@/lib/utils'
 
@@ -172,14 +174,15 @@ function Shop({ initial }: { initial?: string }) {
 
   const ctx = useMemo(
     () => ({
-      owned: new Set(profile.owned),
+      // What is on loan counts as owned while the loan runs (lib/loans).
+      owned: new Set(ownedNow(profile.owned, profile.loans, dailyDateKey())),
       member,
       wonVenues: new Set(
         Object.keys(profile.venueRecords).filter((id) => profile.venueRecords[id].won > 0),
       ),
       roll: profile.roll,
     }),
-    [profile.owned, profile.venueRecords, profile.roll, member],
+    [profile.owned, profile.loans, profile.venueRecords, profile.roll, member],
   )
 
   // A visit: counted, and everything this Roll covers has now been seen
@@ -375,6 +378,8 @@ function TileStatus({
   equipped: boolean
 }) {
   const money = useMoney()
+  const loans = useProfile((s) => s.loans)
+  const owned = useProfile((s) => s.owned)
   const base = 'flex h-4 items-center gap-1 text-2xs tabular-nums'
   if (status === 'usable') {
     if (equipped) {
@@ -384,16 +389,22 @@ function TileStatus({
         </span>
       )
     }
+    // A taster, to somebody who does not have it some other way.
+    const left = loanDaysLeft(loans, item.id, dailyDateKey())
     const label =
-      item.kind === 'souvenir'
-        ? 'On your shelf'
-        : item.kind === 'backdrop'
-          ? 'Yours'
-          : item.price > 0
-            ? 'Owned'
-            : item.membersOnly
-              ? 'Included'
-              : 'Free'
+      left > 0 && !owned.includes(item.id)
+        ? left === 1
+          ? 'Last day'
+          : `${left} days left`
+        : item.kind === 'souvenir'
+          ? 'On your shelf'
+          : item.kind === 'backdrop'
+            ? 'Yours'
+            : item.price > 0
+              ? 'Owned'
+              : item.membersOnly
+                ? 'Included'
+                : 'Free'
     return <span className={cn(base, 'text-muted-foreground')}>{label}</span>
   }
   if (status === 'streak') {

@@ -14,6 +14,8 @@ import { characterById } from '@/config/cast'
 import { SHOP_KIND_LABELS, type ShopContext } from '@/config/shop'
 import { inReach, readShopSeenRoll, saving } from '@/lib/shopWant'
 import { useHydrated } from '@/lib/useHydrated'
+import { ownedNow } from '@/lib/loans'
+import { dailyDateKey } from '@/lib/daily'
 import { useMoney } from '@/lib/useMoney'
 import { sound } from '@/lib/sound'
 import { useEntitlement } from '@/store/entitlement'
@@ -26,16 +28,17 @@ export function ShopWant({ onOpen }: { onOpen: (itemId: string) => void }) {
   const member = useEntitlement()
   const roll = useProfile((s) => s.roll)
   const owned = useProfile((s) => s.owned)
+  const loans = useProfile((s) => s.loans)
   const venueRecords = useProfile((s) => s.venueRecords)
   const savingFor = useProfile((s) => s.savingFor)
   const ctx: ShopContext = useMemo(
     () => ({
-      owned: new Set(owned),
+      owned: new Set(ownedNow(owned, loans, dailyDateKey())),
       member,
       wonVenues: new Set(Object.keys(venueRecords).filter((id) => venueRecords[id].won > 0)),
       roll,
     }),
-    [owned, venueRecords, roll, member],
+    [owned, loans, venueRecords, roll, member],
   )
   if (!hydrated) return null
 

@@ -27,14 +27,17 @@ a retention feature, and the one place Pip hands out chips for turning up.
   |---|---|
   | 3, 5, 10, 25, 50, 180 | **Bonus day**: 1, 1.5, 3, 5, 10, 20 extra buy-ins on top (`BONUS_DAYS`) |
   | 7 | **Pick one of three**: Ember ring, The Campfire background, The Lighthouse background |
+  | 12 | **Taster:** the Gilt ring, for 3 days |
   | 14 | Kindling card back |
   | 18 | The Harbour background |
   | 21 | **The Regulars' Table** (`REGULARS_TABLE`), and **Maud**, a regular who only sits there |
   | 28, 56 | The pick again: what is left of day 7's three |
   | 30 | Hearth dealer button |
+  | 35 | **Taster:** the Lock-In card back, for 3 days |
   | 40 | The Night Train background |
   | 45 | Ember flair |
   | 60 | Embers table finish |
+  | 70 | **Taster:** the Smoke table finish, for 5 days |
   | 75 | The Observatory background |
   | 90 | Northern Lights background |
   | 100 | The Hundred (souvenir) |
@@ -54,6 +57,13 @@ a retention feature, and the one place Pip hands out chips for turning up.
   a choice. The two not chosen come round on day 28 and day 56, so the choice is the order and
   nothing is lost. The last one left is simply that day's unlock. `claimDailyReward` takes the
   chosen id; with none it takes the first on offer.
+- **Tasters** (`TASTERS`, `lib/loans.ts`) lend something that comes with the membership for a
+  few days. The claim records the loan in `profile.loans` (item id and the last day it is yours,
+  `PERSIST_VERSION` 35) and never puts it in `owned`. While the loan runs the item counts as
+  owned in the shop and Style, where its tile reads "3 days left". When it ends, `endLoans`
+  (run on open by `AppBoot`) puts the loan away and takes the item off if it is still on, unless
+  the player has since bought it or become a member. Two devices keep the later end
+  (`mergeLoans`).
 - **Bonus days** pay their extra on the same claim. Members double it with the rest.
 - **Backgrounds** are paintings to put behind a profile (`config/backdrops.ts`, drawn by
   `scripts/art/scenes/backdrops.ts`). An earned one is `backdrop-<id>` in `owned`; the profile's

@@ -593,7 +593,11 @@ function Unwrapped({ unlock }: { unlock: StreakUnlock }) {
         <span className="block text-xs font-semibold text-streak">New</span>
         <span className="block truncate font-semibold">{unlock.name}</span>
         <span className="block truncate text-xs text-muted-foreground">
-          {unlock.backdrop ? 'Choose it from Background on your profile.' : unlock.blurb}
+          {unlock.backdrop
+            ? 'Choose it from Background on your profile.'
+            : unlock.loanDays
+              ? `Yours for ${unlock.loanDays} days. It comes with the membership.`
+              : unlock.blurb}
         </span>
       </span>
       {unlock.venue && (

@@ -67,14 +67,14 @@ test('roundNice gives chip counts a person would say', (t) => {
 test('streak unlocks fall on their days and nowhere else', (t) => {
   t.deepEqual(
     [...new Set(MILESTONES.map((m) => m.day))],
-    [7, 14, 18, 21, 30, 40, 45, 60, 75, 90, 100, 120, 150, 200, 220, 250, 300, 365],
+    [7, 12, 14, 18, 21, 30, 35, 40, 45, 60, 70, 75, 90, 100, 120, 150, 200, 220, 250, 300, 365],
   )
   t.is(rewardFor(14, 100, false).unlock?.id, 'back-kindling')
   t.is(rewardFor(18, 100, false).unlock?.backdrop?.id, 'harbour')
   t.is(rewardFor(21, 100, false).unlock?.venue?.id, 'regulars')
   t.is(rewardFor(6, 100, false).unlock, null)
   t.is(rewardFor(22, 100, false).unlock, null)
-  t.is(nextMilestone(7)?.day, 14)
+  t.is(nextMilestone(7)?.day, 12)
   t.is(nextMilestone(365), null)
 })
 
@@ -123,10 +123,10 @@ test('coming up is the next three days that hand something over', (t) => {
       [7, 'pick'],
     ],
   )
-  // Past the pick, with the ring taken: the bonus, the card back, the harbour.
+  // Past the pick, with the ring taken: the bonus, the taster, the card back.
   t.deepEqual(
     comingUp(7, ['ring-ember'], 3).map((c) => c.day),
-    [10, 14, 18],
+    [10, 12, 14],
   )
   // Something already owned is not promised again.
   t.false(comingUp(7, ['ring-ember', 'back-kindling'], 5).some((c) => c.day === 14))
@@ -149,8 +149,9 @@ test('past the first week the top rate holds; a broken streak starts again', (t)
 
 test('streak items are never for sale and only open once earned', (t) => {
   const none = new Set<string>()
-  for (const { item } of MILESTONES) {
-    if (!item) continue
+  for (const { item, loanDays } of MILESTONES) {
+    // A taster lends a members' item rather than giving a streak one (tests/loans).
+    if (!item || loanDays) continue
     t.is(item.price, 0)
     if (item.kind === 'back') {
       t.false(cardBackUnlocked(cardBackById(item.id), none, none, true))

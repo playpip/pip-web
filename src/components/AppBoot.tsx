@@ -6,6 +6,7 @@ import { useProfile } from '@/store/profile'
 import { useSocial } from '@/store/social'
 import { useSync } from '@/store/sync'
 import { soundPackById } from '@/config/cosmetics'
+import { dailyDateKey } from '@/lib/daily'
 import { haptics } from '@/lib/haptics'
 import { inApp } from '@/lib/nativeApp'
 import { sound } from '@/lib/sound'
@@ -69,5 +70,13 @@ export function AppBoot() {
 
     return () => sound.onPlay(null)
   }, [])
+
+  // Tasters that have run out come off (lib/loans). Checked on open and when
+  // the membership is known: a member keeps what the membership includes.
+  const member = useMembership((state) => state.member)
+  useEffect(() => {
+    const { endLoans, owned } = useProfile.getState()
+    endLoans(dailyDateKey(), (id) => member || owned.includes(id))
+  }, [member])
   return null
 }
