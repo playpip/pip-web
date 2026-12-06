@@ -1,12 +1,16 @@
 import test from 'ava'
 import {
+  BONUS_DAYS,
   LADDER,
   MILESTONES,
+  PICK_POOL,
   claimDay,
   claimable,
+  comingUp,
   ladderDay,
   mergeRewards,
   nextMilestone,
+  pickChoices,
   rewardFor,
   roundNice,
   yourTable,
@@ -62,15 +66,79 @@ test('roundNice gives chip counts a person would say', (t) => {
 
 test('streak unlocks fall on their days and nowhere else', (t) => {
   t.deepEqual(
-    MILESTONES.map((m) => m.day),
-    [7, 14, 21, 30, 60, 100, 150, 200, 365],
+    [...new Set(MILESTONES.map((m) => m.day))],
+    [7, 14, 18, 21, 30, 40, 60, 75, 90, 100, 120, 150, 200, 250, 300, 365],
   )
-  t.is(rewardFor(7, 100, false).unlock?.id, 'ring-ember')
+  t.is(rewardFor(14, 100, false).unlock?.id, 'back-kindling')
+  t.is(rewardFor(18, 100, false).unlock?.backdrop?.id, 'harbour')
   t.is(rewardFor(21, 100, false).unlock?.venue?.id, 'regulars')
   t.is(rewardFor(6, 100, false).unlock, null)
   t.is(rewardFor(22, 100, false).unlock, null)
   t.is(nextMilestone(7)?.day, 14)
   t.is(nextMilestone(365), null)
+})
+
+test('day 7 is a pick of three, and the rest come round on the later pick days', (t) => {
+  const pool = PICK_POOL.map((m) => m.id)
+  t.deepEqual(pool.sort(), ['backdrop-campfire', 'backdrop-lighthouse', 'ring-ember'])
+  // Three to choose from, and nothing handed over until one is chosen.
+  const first = rewardFor(7, 100, false, [])
+  t.is(first.choices.length, 3)
+  t.is(first.unlock, null)
+  // The next pick day offers the two that are left.
+  const second = rewardFor(28, 100, false, ['ring-ember'])
+  t.deepEqual(second.choices.map((c) => c.id).sort(), ['backdrop-campfire', 'backdrop-lighthouse'])
+  // The last one needs no choosing: it is simply the day's unlock.
+  const third = rewardFor(56, 100, false, ['ring-ember', 'backdrop-campfire'])
+  t.deepEqual(third.choices, [])
+  t.is(third.unlock?.id, 'backdrop-lighthouse')
+  // With all three, a pick day is an ordinary day.
+  const done = rewardFor(28, 100, false, pool)
+  t.deepEqual(done.choices, [])
+  t.is(done.unlock, null)
+  // And a day that is not a pick day never offers the pool.
+  t.deepEqual(pickChoices(8, []), [])
+})
+
+test('a bonus day pays its extra on top, doubled for a member with the rest', (t) => {
+  const plain = rewardFor(4, 100, false)
+  t.is(plain.bonus, 0)
+  const bonus = rewardFor(3, 100, false)
+  t.is(bonus.bonus, 100)
+  t.is(bonus.chips, 150 + 100)
+  t.is(bonus.baseChips, bonus.chips)
+  const member = rewardFor(3, 100, true)
+  t.is(member.bonus, 200)
+  t.is(member.chips, 500)
+  for (const day of Object.keys(BONUS_DAYS)) t.true(rewardFor(Number(day), 100, false).bonus > 0)
+})
+
+test('coming up is the next three days that hand something over', (t) => {
+  const next = comingUp(1, [], 3)
+  t.deepEqual(
+    next.map((c) => [c.day, c.kind]),
+    [
+      [3, 'bonus'],
+      [5, 'bonus'],
+      [7, 'pick'],
+    ],
+  )
+  // Past the pick, with the ring taken: the bonus, the card back, the harbour.
+  t.deepEqual(
+    comingUp(7, ['ring-ember'], 3).map((c) => c.day),
+    [10, 14, 18],
+  )
+  // Something already owned is not promised again.
+  t.false(comingUp(7, ['ring-ember', 'back-kindling'], 5).some((c) => c.day === 14))
+  t.deepEqual(comingUp(365, [], 3), [])
+})
+
+test('every streak background is a painting in the build', (t) => {
+  for (const m of MILESTONES) {
+    if (!m.backdrop) continue
+    t.is(m.id, `backdrop-${m.backdrop.id}`)
+    t.truthy(m.backdrop.streakDay)
+  }
 })
 
 test('past the first week the top rate holds; a broken streak starts again', (t) => {

@@ -17,8 +17,16 @@
 // **Members get double the chips**, every day, item days included. A streak
 // item is the same item for everybody.
 //
+// **The streak hands things over as it goes** (`MILESTONES`): rings, backs,
+// a table, and paintings to put behind your profile (config/backdrops). Since
+// 2026-12-06 it also has **bonus days**, which pay extra buy-ins on top of the
+// ladder (`BONUS_DAYS`), and **pick days** (`PICK_DAYS`): day 7 offers three
+// things and you choose one. The other two come round again on the later pick
+// days, so the choice is the order, and nothing is lost by it.
+//
 // Pure: every function takes the day key it is asked about.
 
+import { BACKDROPS, type Backdrop, backdropOwnedId } from '@/config/backdrops'
 import { SHOP_ITEMS, type ShopItem } from '@/config/shop'
 import { ALL_VENUES, VENUES, type Venue } from '@/config/venues'
 import { daysBetween, recordPlay, type PlayStreak } from '@/lib/streak'
@@ -37,6 +45,22 @@ export const STREAK_TABLE_DAY = 21
 /** Members get this many times the chips. */
 export const MEMBER_MULTIPLIER = 2
 
+/** Days that pay extra, in buy-ins at your table, on top of the day's own reward. */
+export const BONUS_DAYS: Readonly<Record<number, number>> = {
+  3: 1,
+  5: 1.5,
+  10: 3,
+  25: 5,
+  50: 10,
+  180: 20,
+}
+
+/**
+ * The days you choose. Everything in `MILESTONES` dated to the first of them
+ * is the pool; each pick day offers what is left of it.
+ */
+export const PICK_DAYS: readonly number[] = [7, 28, 56]
+
 /**
  * One thing a streak day hands over: a shop item, or a table (with the regular
  * who sits at it). Held in `profile.owned` under `id` once earned.
@@ -49,6 +73,8 @@ export interface StreakUnlock {
   blurb: string
   item: ShopItem | null
   venue: Venue | null
+  /** A painting to put behind your profile (config/backdrops). */
+  backdrop: Backdrop | null
 }
 
 const NOUNS: Record<ShopItem['kind'], string> = {
@@ -70,6 +96,16 @@ export const MILESTONES: readonly StreakUnlock[] = [
     blurb: item.blurb,
     item,
     venue: null,
+    backdrop: null,
+  })),
+  ...BACKDROPS.filter((b) => b.streakDay !== undefined).map((b) => ({
+    day: b.streakDay as number,
+    id: backdropOwnedId(b.id),
+    name: `${b.name} background`,
+    blurb: b.blurb ?? '',
+    item: null,
+    venue: null,
+    backdrop: b,
   })),
   ...ALL_VENUES.filter((venue) => venue.streakUnlock).map((venue) => ({
     day: STREAK_TABLE_DAY,
@@ -78,8 +114,18 @@ export const MILESTONES: readonly StreakUnlock[] = [
     blurb: 'A new table, and Maud, who only plays there.',
     item: null,
     venue,
+    backdrop: null,
   })),
 ].sort((a, b) => a.day - b.day)
+
+/** What the pick days choose between. */
+export const PICK_POOL: readonly StreakUnlock[] = MILESTONES.filter((m) => m.day === PICK_DAYS[0])
+
+/** What a pick day still has to offer this player. */
+export function pickChoices(streakDay: number, owned: readonly string[] = []): StreakUnlock[] {
+  if (!PICK_DAYS.includes(streakDay)) return []
+  return PICK_POOL.filter((m) => !owned.includes(m.id))
+}
 
 /**
  * The table at your level: the lowest ladder rung you have not won, or the top
@@ -113,27 +159,91 @@ export interface Reward {
   ladderDay: number
   /** The rung of the ladder it pays: the streak day, held at 7 past the first week. */
   rate: number
-  /** What a non-member gets. */
+  /** What a non-member gets, a bonus included. */
   baseChips: number
-  /** What this player gets. */
+  /** What this player gets, a bonus included. */
   chips: number
-  /** What the streak hands over today, or null. */
+  /** The part of `chips` that is a bonus day's extra, or 0. */
+  bonus: number
+  /** What the streak hands over today, or null. On a pick day with a choice, null. */
   unlock: StreakUnlock | null
+  /** A pick day with more than one thing left: choose one of these. Else empty. */
+  choices: StreakUnlock[]
 }
 
-/** The reward on this streak day, for a player whose table has this buy-in. */
-export function rewardFor(streakDay: number, buyIn: number, member: boolean): Reward {
+/**
+ * The reward on this streak day, for a player whose table has this buy-in.
+ * `owned` decides what a pick day still offers; without it, the whole pool.
+ */
+export function rewardFor(
+  streakDay: number,
+  buyIn: number,
+  member: boolean,
+  owned: readonly string[] = [],
+): Reward {
   const day = ladderDay(streakDay)
   const rate = Math.min(Math.max(1, streakDay), LADDER.length)
-  const baseChips = roundNice(buyIn * LADDER[rate - 1])
+  const times = member ? MEMBER_MULTIPLIER : 1
+  const baseBonus = BONUS_DAYS[streakDay] ? roundNice(buyIn * BONUS_DAYS[streakDay]) : 0
+  const baseChips = roundNice(buyIn * LADDER[rate - 1]) + baseBonus
+  const left = pickChoices(streakDay, owned)
+  const pickDay = PICK_DAYS.includes(streakDay)
   return {
     streakDay,
     ladderDay: day,
     rate,
     baseChips,
-    chips: member ? baseChips * MEMBER_MULTIPLIER : baseChips,
-    unlock: MILESTONES.find((m) => m.day === streakDay) ?? null,
+    chips: baseChips * times,
+    bonus: baseBonus * times,
+    // The last thing in the pool needs no choosing.
+    unlock: pickDay
+      ? left.length === 1
+        ? left[0]
+        : null
+      : (MILESTONES.find((m) => m.day === streakDay) ?? null),
+    choices: left.length > 1 ? left : [],
   }
+}
+
+/** A day worth looking forward to: something handed over, a choice, or extra chips. */
+export interface Coming {
+  day: number
+  kind: 'unlock' | 'pick' | 'bonus'
+  /** The thing, for an unlock. */
+  unlock: StreakUnlock | null
+  /** What a pick still offers. */
+  choices: StreakUnlock[]
+  /** A bonus day's extra, in buy-ins. */
+  buyIns: number
+}
+
+/** The next `n` days after `streakDay` that hand something over, soonest first. */
+export function comingUp(streakDay: number, owned: readonly string[] = [], n = 3): Coming[] {
+  const days = new Set<number>([
+    ...MILESTONES.map((m) => m.day),
+    ...PICK_DAYS,
+    ...Object.keys(BONUS_DAYS).map(Number),
+  ])
+  const out: Coming[] = []
+  for (const day of [...days].sort((a, b) => a - b)) {
+    if (day <= streakDay) continue
+    if (PICK_DAYS.includes(day)) {
+      const choices = pickChoices(day, owned)
+      if (choices.length > 1) out.push({ day, kind: 'pick', unlock: null, choices, buyIns: 0 })
+      else if (choices.length === 1)
+        out.push({ day, kind: 'unlock', unlock: choices[0], choices: [], buyIns: 0 })
+    } else {
+      const unlock = MILESTONES.find((m) => m.day === day) ?? null
+      if (unlock) {
+        if (!owned.includes(unlock.id))
+          out.push({ day, kind: 'unlock', unlock, choices: [], buyIns: 0 })
+      } else {
+        out.push({ day, kind: 'bonus', unlock: null, choices: [], buyIns: BONUS_DAYS[day] })
+      }
+    }
+    if (out.length >= n) break
+  }
+  return out
 }
 
 /** Has today's reward still to be claimed? */
@@ -153,6 +263,24 @@ export function claimDay(streak: PlayStreak, today: string): number {
 export function nextMilestone(streakDay: number): StreakUnlock | null {
   return MILESTONES.find((m) => m.day > streakDay) ?? null
 }
+
+/** Every day the streak sheet gives its own row: an unlock, a pick or a bonus. */
+export function isNotableDay(streakDay: number): boolean {
+  return (
+    PICK_DAYS.includes(streakDay) ||
+    streakDay in BONUS_DAYS ||
+    MILESTONES.some((m) => m.day === streakDay)
+  )
+}
+
+/** Those days, in order, once each. */
+export const NOTABLE_DAYS: readonly number[] = [
+  ...new Set([
+    ...MILESTONES.map((m) => m.day),
+    ...PICK_DAYS,
+    ...Object.keys(BONUS_DAYS).map(Number),
+  ]),
+].sort((a, b) => a - b)
 
 /**
  * Two devices' records, combined. The later claim wins, so a claim on either

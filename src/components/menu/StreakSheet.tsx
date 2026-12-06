@@ -16,13 +16,17 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
-import { Check, Flame } from 'lucide-react'
+import { Check, Flame, Gift } from 'lucide-react'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
 import { trackOnce } from '@/lib/analytics'
 import {
   LADDER,
-  MILESTONES,
+  BONUS_DAYS,
+  NOTABLE_DAYS,
+  PICK_DAYS,
+  pickChoices,
   claimDay,
+  isNotableDay,
   claimable,
   rewardFor,
   yourTable,
@@ -72,13 +76,21 @@ type Row =
  * pay something different, so they each get a row; from day 7 the chips hold,
  * so plain days had between unlocks are one row.
  */
-function timeline(todayDay: number, buyIn: number, member: boolean, today: string): Row[] {
+function timeline(
+  todayDay: number,
+  buyIn: number,
+  member: boolean,
+  today: string,
+  owned: readonly string[],
+): Row[] {
   const rows: Row[] = []
   const day = (d: number, when: When) =>
     rows.push({
       kind: 'day',
       when,
-      reward: rewardFor(d, buyIn, member),
+      // A pick day still to come offers what is left; one already had is just
+      // "your pick", since nothing records which it was.
+      reward: rewardFor(d, buyIn, member, when === 'had' ? [] : owned),
       key: addDays(today, d - todayDay),
       offset: d - todayDay,
     })
@@ -88,7 +100,7 @@ function timeline(todayDay: number, buyIn: number, member: boolean, today: strin
     rows.push({ kind: 'run', when, from, to, chips: rewardFor(from, buyIn, member).chips })
   }
   const flat = LADDER.length
-  const isUnlock = (d: number) => MILESTONES.some((m) => m.day === d)
+  const isUnlock = isNotableDay
 
   // Had: day 1 up to yesterday.
   let start = 1
@@ -107,7 +119,12 @@ function timeline(todayDay: number, buyIn: number, member: boolean, today: strin
   // the chips have held for a while, so the days between need no rows.
   const near = todayDay + AHEAD
   for (let d = todayDay + 1; d <= near; d++) day(d, 'coming')
-  for (const m of MILESTONES) if (m.day > near) day(m.day, 'coming')
+  for (const d of NOTABLE_DAYS) {
+    if (d <= near) continue
+    // A pick day with nothing left to choose is an ordinary day.
+    if (PICK_DAYS.includes(d) && !(d in BONUS_DAYS) && pickChoices(d, owned).length === 0) continue
+    day(d, 'coming')
+  }
   return rows
 }
 
@@ -192,7 +209,7 @@ function Body({ onHero }: { onHero: (gone: boolean) => void }) {
   const run = liveStreak(streak, today)
   const todayDay = claimDay(streak, today)
   const claimed = !claimable(record, today)
-  const rows = timeline(todayDay, buyIn, member, today)
+  const rows = timeline(todayDay, buyIn, member, today, owned)
 
   return (
     <MotionConfig reducedMotion="user">
@@ -280,6 +297,14 @@ function TimelineRow({
   const had = when === 'had'
 
   const tomorrow = row.kind === 'day' && row.offset === 1
+  // A day you choose on, and a day that pays extra (lib/dailyReward).
+  const pick =
+    row.kind === 'day' &&
+    !unlock &&
+    PICK_DAYS.includes(row.reward.streakDay) &&
+    (had || row.reward.choices.length > 0)
+  const bonus = row.kind === 'day' && row.reward.bonus > 0
+  const special = pick ? (had ? 'Your pick' : 'Pick one') : bonus ? 'Bonus day' : null
   const title =
     row.kind === 'run'
       ? `Days ${row.from} to ${row.to}`
@@ -287,23 +312,26 @@ function TimelineRow({
         ? 'Today'
         : unlock
           ? unlock.name
-          : tomorrow
-            ? 'Tomorrow'
-            : `Day ${row.reward.streakDay}`
+          : special
+            ? special
+            : tomorrow
+              ? 'Tomorrow'
+              : `Day ${row.reward.streakDay}`
 
   const sub =
     row.kind === 'run'
       ? `${row.to - row.from + 1} days`
       : [
-          isToday || unlock || tomorrow ? `Day ${row.reward.streakDay}` : null,
+          isToday || unlock || special || tomorrow ? `Day ${row.reward.streakDay}` : null,
           isToday && unlock ? unlock.name : null,
+          isToday && special ? special : null,
           isToday
             ? claimed
               ? 'Claimed'
               : 'Not claimed yet'
             : had
               ? dateLabel(row.key)
-              : unlock && tomorrow
+              : (unlock || special) && tomorrow
                 ? 'Tomorrow'
                 : tomorrow
                   ? null
@@ -432,6 +460,25 @@ function Node({ row, owned, claimed }: { row: Row; owned: boolean; claimed: bool
             <Check className="size-2.5" strokeWidth={4} aria-hidden />
           </span>
         )}
+      </span>
+    )
+  }
+
+  if (
+    row.kind === 'day' &&
+    when !== 'today' &&
+    !unlock &&
+    PICK_DAYS.includes(row.reward.streakDay) &&
+    (when === 'had' || row.reward.choices.length > 0)
+  ) {
+    return (
+      <span
+        className={cn(
+          'grid size-12 place-items-center rounded-xl text-streak',
+          when === 'coming' ? 'bg-popover ring-1 ring-foreground/[0.1]' : 'bg-black/25',
+        )}
+      >
+        <Gift className="size-5" aria-hidden />
       </span>
     )
   }

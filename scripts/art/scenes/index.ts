@@ -3,6 +3,7 @@
 // its room's colour and no other.
 
 import type { SceneFn } from '../kit'
+import * as backdrops from './backdrops'
 import * as games from './games'
 import * as high from './highstakes'
 import * as ladder from './ladder'
@@ -13,7 +14,7 @@ import * as side from './side'
 export interface Art {
   /** File name under public/<dir>/, and the id the app maps it by. */
   id: string
-  dir: 'venues' | 'menu'
+  dir: 'venues' | 'menu' | 'backdrops'
   accent: string
   scene: SceneFn
 }
@@ -28,6 +29,14 @@ const tile = (id: string, accent: string, scene: SceneFn): Art => ({
 const venue = (id: string, accent: string, scene: SceneFn): Art => ({
   id,
   dir: 'venues',
+  accent,
+  scene,
+})
+
+/** A profile background (src/config/backdrops.ts): a place, not a venue. */
+const backdrop = (id: string, accent: string, scene: SceneFn): Art => ({
+  id,
+  dir: 'backdrops',
   accent,
   scene,
 })
@@ -74,4 +83,19 @@ export const ART: Art[] = [
   tile('ring-mid', '#E0A458', ring(4)),
   tile('ring-big', '#FF7A45', ring(5)),
   tile('ring-high', '#D9534F', ring(6)),
+  // Profile backgrounds.
+  backdrop('lighthouse', '#5AA9E6', backdrops.lighthouse),
+  backdrop('cabin', '#E0A458', backdrops.cabin),
+  backdrop('night-train', '#D9534F', backdrops.nightTrain),
+  backdrop('pier', '#E06D8C', backdrops.pier),
+  backdrop('aurora', '#4FB4A6', backdrops.aurora),
+  backdrop('motel', '#FF7A45', backdrops.motel),
+  backdrop('observatory', '#8F6FE8', backdrops.observatory),
+  backdrop('harbour', '#17A2B8', backdrops.harbour),
+  backdrop('bridge', '#F0B44C', backdrops.bridge),
+  backdrop('rooftop', '#C049D4', backdrops.rooftop),
+  backdrop('campfire', '#E8692F', backdrops.campfire),
+  backdrop('glasshouse', '#64B98C', backdrops.glasshouse),
+  backdrop('balloons', '#7C8CF0', backdrops.balloons),
+  backdrop('picture-house', '#F0574E', backdrops.pictureHouse),
 ]

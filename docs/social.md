@@ -143,7 +143,8 @@ From `pip-web/`:
 
 A player chooses the painting behind their profile: any of the game's own
 paintings, the venues and the rooms off the lobby (`src/config/backdrops.ts`).
-All of them are free. On your own profile the painting has a **Background**
+Those are free; a further set of places is earned by a streak (docs/daily-reward.md) and
+shows in the picker with its day until then. On your own profile the painting has a **Background**
 button, which opens a roomy picker (`components/social/BackdropDialog.tsx`) with
 the top of your profile as others will see it.
 

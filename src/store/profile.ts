@@ -409,7 +409,8 @@ export interface ProfileState {
    * into the Roll and hands over a streak item if one is due. Returns what was
    * given, or null if today's was already claimed.
    */
-  claimDailyReward: (today: string, member: boolean) => Reward | null
+  /** `pick` is the id chosen on a pick day (lib/dailyReward); ignored otherwise. */
+  claimDailyReward: (today: string, member: boolean, pick?: string) => Reward | null
   /** Fold one reviewed hand into the career table of priced decisions. */
   recordReviewHand: (hand: ReviewHand) => void
   /** One hand's rated decisions into the Pip Rating. */
@@ -704,11 +705,15 @@ export const useProfile = create<ProfileState>()(
         if (next !== bests) set({ quickBests: next })
         return before
       },
-      claimDailyReward: (today, member) => {
+      claimDailyReward: (today, member, pick) => {
         const s = get()
         if (!claimable(s.dailyReward, today)) return null
         const streak = recordPlay(s.streak ?? emptyStreak(), today)
-        const reward = rewardFor(streak.current, yourTable(s.venueRecords).buyIn, member)
+        const due = rewardFor(streak.current, yourTable(s.venueRecords).buyIn, member, s.owned)
+        // A pick day: the one chosen, or the first on offer if none was.
+        const chosen =
+          due.choices.length > 0 ? (due.choices.find((c) => c.id === pick) ?? due.choices[0]) : null
+        const reward = chosen ? { ...due, unlock: chosen, choices: [] } : due
         const gift = reward.unlock && !s.owned.includes(reward.unlock.id) ? reward.unlock.id : null
         // A gift, not winnings: the Roll goes up and the peak (rank) does not.
         set({

@@ -1,9 +1,11 @@
 // The paintings a profile can sit in front of (docs/social.md → "Background").
 //
-// Every one of these is free: they are the game's own paintings, the venues and
-// the rooms off the lobby, and choosing one says something about where you
-// play. A profile with none chosen keeps the old rule: the venue that matches
-// its rank when the rank is shown, the multiplayer table when it is not.
+// The game's own paintings, the venues and the rooms off the lobby, are free:
+// choosing one says something about where you play. The places at the end are
+// not venues (scripts/art/scenes/backdrops.ts) and are earned by a streak
+// (`streakDay`, lib/dailyReward), never sold. A profile with none chosen keeps
+// the old rule: the venue that matches its rank when the rank is shown, the
+// multiplayer table when it is not.
 //
 // The id is what `player_profiles.backdrop` stores, so an id is never renamed
 // or reused. A removed painting falls back to that old rule.
@@ -13,6 +15,10 @@ export interface Backdrop {
   name: string
   /** The painting, a square JPEG under /public. */
   src: string
+  /** Earned on this day of a streak by the daily reward. Absent: free. */
+  streakDay?: number
+  /** One dry line, for the reward that hands it over. */
+  blurb?: string
 }
 
 const venue = (id: string, name: string): Backdrop => ({ id, name, src: `/venues/${id}.jpg` })
@@ -20,6 +26,14 @@ const room = (id: string, name: string): Backdrop => ({
   id: `room-${id}`,
   name,
   src: `/menu/${id}.jpg`,
+})
+
+const place = (id: string, name: string, streakDay: number, blurb: string): Backdrop => ({
+  id,
+  name,
+  src: `/backdrops/${id}.jpg`,
+  streakDay,
+  blurb,
 })
 
 export const BACKDROPS: readonly Backdrop[] = [
@@ -66,9 +80,29 @@ export const BACKDROPS: readonly Backdrop[] = [
   room('solitaire', 'Poker Solitaire'),
   room('ten-hands', 'Ten Hands'),
   room('mystery', 'Mystery Card'),
+  // Places, earned by a streak. The first two are in the day 7 pick.
+  place('campfire', 'The Campfire', 7, 'A fire, a tent, and more stars than you can count.'),
+  place('lighthouse', 'The Lighthouse', 7, 'Somebody has to stay up.'),
+  place('harbour', 'The Harbour', 18, 'Boats in, lamps on.'),
+  place('night-train', 'The Night Train', 40, 'Every window lit, nobody asleep.'),
+  place('observatory', 'The Observatory', 75, 'Seventy-five nights of looking up.'),
+  place('aurora', 'Northern Lights', 90, 'Ninety days in. The sky noticed.'),
+  place('bridge', 'The Bridge', 120, 'Strung with lights from one side to the other.'),
+  place('balloons', 'The Balloons', 250, 'Up, quietly, at dusk.'),
+  place('picture-house', 'The Picture House', 300, 'Your name is not on the marquee. It could be.'),
 ]
 
 const byId = new Map(BACKDROPS.map((b) => [b.id, b]))
+
+/** What `profile.owned` holds for an earned painting. */
+export function backdropOwnedId(id: string): string {
+  return `backdrop-${id}`
+}
+
+/** Can this player put it behind their profile? Free ones always; the rest once earned. */
+export function backdropUnlocked(b: Backdrop, owned: ReadonlySet<string>): boolean {
+  return b.streakDay === undefined || owned.has(backdropOwnedId(b.id))
+}
 
 /** The painting an id names, or undefined: none chosen, or one Pip no longer has. */
 export function backdropById(id: string | null | undefined): Backdrop | undefined {

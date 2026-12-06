@@ -20,32 +20,52 @@ a retention feature, and the one place Pip hands out chips for turning up.
   buy-ins, so a long streak is always worth more than starting one.
 - **Miss a day and it goes back to day 1.** Earned items stay yours.
 - **Members get double the chips**, every day. Streak items are the same for everybody.
-- **What the streak hands over** (`MILESTONES`), never sold, held in `owned` once earned:
+- **What the streak hands over** (`MILESTONES`), never sold, held in `owned` once earned.
+  Extended on 2026-12-06 (Will: "more and varying streak rewards"):
 
-  | Day | Unlock |
+  | Day | What |
   |---|---|
-  | 7 | Ember ring |
+  | 3, 5, 10, 25, 50, 180 | **Bonus day**: 1, 1.5, 3, 5, 10, 20 extra buy-ins on top (`BONUS_DAYS`) |
+  | 7 | **Pick one of three**: Ember ring, The Campfire background, The Lighthouse background |
   | 14 | Kindling card back |
+  | 18 | The Harbour background |
   | 21 | **The Regulars' Table** (`REGULARS_TABLE`), and **Maud**, a regular who only sits there |
+  | 28, 56 | The pick again: what is left of day 7's three |
   | 30 | Hearth dealer button |
+  | 40 | The Night Train background |
   | 60 | Embers table finish |
+  | 75 | The Observatory background |
+  | 90 | Northern Lights background |
   | 100 | The Hundred (souvenir) |
+  | 120 | The Bridge background |
   | 150 | Crackle sound pack |
   | 200 | Phoenix card back |
+  | 250 | The Balloons background |
+  | 300 | The Picture House background |
   | 365 | The Year (souvenir) |
 
   Items carry `streakDay` in their config and live on the shop's Streak tab. The table carries
   `streakUnlock`; `refuseSitDown` answers `streak-locked` without it (after the money check), and
   its lobby card (`RegularsCard`) appears only once earned. Its painting is
   `public/venues/regulars.jpg`.
+- **Pick days** (`PICK_DAYS`, `pickChoices`). Day 7 offers three things and the claim waits for
+  a choice. The two not chosen come round on day 28 and day 56, so the choice is the order and
+  nothing is lost. The last one left is simply that day's unlock. `claimDailyReward` takes the
+  chosen id; with none it takes the first on offer.
+- **Bonus days** pay their extra on the same claim. Members double it with the rest.
+- **Backgrounds** are paintings to put behind a profile (`config/backdrops.ts`, drawn by
+  `scripts/art/scenes/backdrops.ts`). An earned one is `backdrop-<id>` in `owned`; the profile's
+  Background picker shows the rest with their day and lets them be looked at, not saved.
 - **A gift, not winnings:** the Roll goes up and the peak (rank) does not.
 
 ## Where it shows
 
 - **A card under the streak flame**, waiting to be tapped. Never a pop-up. Once claimed, it goes,
   and the flame stays.
-- **The claim dialog**: the week's ladder, the next streak item, the claim, a burst of chips, and
-  the item turned over if one is due.
+- **The claim dialog**: the week's ladder, then **Coming up**, the next three days that hand
+  something over (`comingUp`: an item, a pick, or a bonus), the claim, a burst of chips, and the
+  item turned over if one is due. On a pick day the three choices take Coming up's place and the
+  button reads "Pick one to claim" until one is chosen.
 - **The streak sheet** (2026-11-04, Will: "I just want to see what i've had and what's coming up
   so I can see rewards i'm gonna get as well as my current streak"). The flame under the Roll
   (`StreakBadge`) is always on Home, claimed or not, and opens a bottom sheet

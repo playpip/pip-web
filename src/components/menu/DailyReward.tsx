@@ -12,15 +12,16 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
-import { Check, Flame } from 'lucide-react'
+import { Check, Flame, Gift } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { CountUp } from '@/components/CountUp'
 import { membershipFor } from '@/config/membership'
 import { Burst, Coin, DoubleBadge, RewardArt, Sheen } from './RewardArt'
 import {
-  MILESTONES,
+  type Coming,
   claimDay,
   claimable,
+  comingUp,
   rewardFor,
   yourTable,
   type Reward,
@@ -73,8 +74,14 @@ function useToday(): Reward {
   const streak = useProfile((s) => s.streak)
   const venueRecords = useProfile((s) => s.venueRecords)
   const member = useEntitlement()
+  const owned = useProfile((s) => s.owned)
   const today = dailyDateKey()
-  return rewardFor(claimDay(streak ?? emptyStreak(), today), yourTable(venueRecords).buyIn, member)
+  return rewardFor(
+    claimDay(streak ?? emptyStreak(), today),
+    yourTable(venueRecords).buyIn,
+    member,
+    owned,
+  )
 }
 
 // --- the card -------------------------------------------------------------------
@@ -107,7 +114,15 @@ function RewardCard({ onOpen }: { onOpen: () => void }) {
         >
           <Sheen />
           <span className="relative hidden size-14 shrink-0 place-items-center rounded-2xl bg-black/15 @[20rem]:grid">
-            {reward.unlock ? (
+            {reward.choices.length > 0 ? (
+              <motion.span
+                animate={{ rotate: [0, -6, 6, 0] }}
+                transition={{ duration: 1.6, repeat: Infinity, repeatDelay: 1.4 }}
+                className="grid place-items-center text-streak"
+              >
+                <Gift className="size-7" />
+              </motion.span>
+            ) : reward.unlock ? (
               <motion.span
                 animate={{ rotate: [0, -6, 6, 0] }}
                 transition={{ duration: 1.6, repeat: Infinity, repeatDelay: 1.4 }}
@@ -133,9 +148,17 @@ function RewardCard({ onOpen }: { onOpen: () => void }) {
               </span>
               {member && <DoubleBadge />}
             </span>
-            {reward.unlock ? (
+            {reward.choices.length > 0 ? (
+              <span className="block truncate text-xs text-muted-foreground">
+                + your pick of {reward.choices.length}
+              </span>
+            ) : reward.unlock ? (
               <span className="block truncate text-xs text-muted-foreground">
                 + {reward.unlock.name}
+              </span>
+            ) : reward.bonus > 0 ? (
+              <span className="block truncate text-xs text-muted-foreground">
+                Bonus day · {money(reward.bonus)} extra
               </span>
             ) : (
               <WeekDots day={reward.ladderDay} />
@@ -216,8 +239,12 @@ function Claim({ onDone }: { onDone: () => void }) {
     () => Array.from({ length: 7 }, (_, i) => rewardFor(weekStart + i, buyIn, member)),
     [weekStart, buyIn, member],
   )
-  const milestone = MILESTONES.find((m) => m.day >= n) ?? null
-  const previous = [...MILESTONES].reverse().find((m) => m.day < (milestone?.day ?? 0))?.day ?? 0
+  const owned = useProfile((s) => s.owned)
+  // What is coming after today: the next three days worth looking forward to.
+  const coming = useMemo(() => comingUp(n, owned, 3), [n, owned])
+  // A pick day: the one chosen, before the claim.
+  const [pick, setPick] = useState<string | null>(null)
+  const mustPick = !claimed && today.choices.length > 0
 
   // On a phone the week scrolls sideways; start it with today in the middle.
   const todayTile = useRef<HTMLDivElement>(null)
@@ -226,7 +253,7 @@ function Claim({ onDone }: { onDone: () => void }) {
   }, [])
 
   const claim = () => {
-    const result = claimDailyReward(dailyDateKey(), member)
+    const result = claimDailyReward(dailyDateKey(), member, pick ?? undefined)
     if (!result) return onDone()
     sound.play('win')
     for (let i = 0; i < 5; i++) setTimeout(() => sound.play('bet'), 220 + i * 70)
@@ -305,6 +332,8 @@ function Claim({ onDone }: { onDone: () => void }) {
                 >
                   {day.unlock ? (
                     <RewardArt unlock={day.unlock} box={40} />
+                  ) : day.choices.length > 0 ? (
+                    <Gift className="size-6 text-streak" aria-label="Your pick" />
                   ) : (
                     <Coin size={18 + day.rate * 3} />
                   )}
@@ -348,6 +377,11 @@ function Claim({ onDone }: { onDone: () => void }) {
                 <span className="text-base font-medium text-muted-foreground">chips</span>
               </p>
               {member && <p className="mt-1 text-xs text-pip">Doubled for members</p>}
+              {claimed.bonus > 0 && (
+                <p className="mt-1 text-xs text-streak">
+                  Bonus day: {money(claimed.bonus)} of that is extra
+                </p>
+              )}
               {claimed.unlock && <Unwrapped unlock={claimed.unlock} />}
             </motion.div>
           ) : (
@@ -357,7 +391,11 @@ function Claim({ onDone }: { onDone: () => void }) {
               exit={{ opacity: 0, scale: 0.95 }}
               transition={{ duration: 0.12 }}
             >
-              {milestone && <MilestoneRow unlock={milestone} from={previous} at={n} />}
+              {mustPick ? (
+                <PickOne choices={today.choices} picked={pick} onPick={setPick} />
+              ) : (
+                <ComingUp today={today} coming={coming} buyIn={buyIn} member={member} />
+              )}
             </motion.div>
           )}
         </AnimatePresence>
@@ -379,11 +417,16 @@ function Claim({ onDone }: { onDone: () => void }) {
             <motion.button
               type="button"
               onClick={claim}
+              disabled={mustPick && pick === null}
               whileTap={{ scale: 0.97 }}
-              className="relative h-14 w-full overflow-hidden rounded-2xl bg-primary text-lg font-semibold text-primary-foreground shadow-lg shadow-black/30"
+              className="relative h-14 w-full overflow-hidden rounded-2xl bg-primary text-lg font-semibold text-primary-foreground shadow-lg shadow-black/30 disabled:bg-foreground/[0.08] disabled:text-muted-foreground disabled:shadow-none"
             >
-              <Sheen />
-              <span className="relative">Claim {money(reward.chips)} chips</span>
+              {!(mustPick && pick === null) && <Sheen />}
+              <span className="relative">
+                {mustPick && pick === null
+                  ? 'Pick one to claim'
+                  : `Claim ${money(reward.chips)} chips`}
+              </span>
             </motion.button>
           )}
           {!member && !claimed && (
@@ -403,32 +446,116 @@ function Claim({ onDone }: { onDone: () => void }) {
   )
 }
 
-/** The next thing the streak hands over, and how far there is to go. */
-function MilestoneRow({ unlock, from, at }: { unlock: StreakUnlock; from: number; at: number }) {
-  const day = unlock.day
-  const left = day - at
-  const progress = Math.min(1, Math.max(0, (at - from) / (day - from)))
+/** A pick day: the things on offer, one to choose. The rest come round again. */
+function PickOne({
+  choices,
+  picked,
+  onPick,
+}: {
+  choices: StreakUnlock[]
+  picked: string | null
+  onPick: (id: string) => void
+}) {
   return (
-    <div className="flex items-center gap-3 rounded-2xl bg-foreground/[0.04] p-3 text-left">
-      <span className="grid size-14 shrink-0 place-items-center rounded-xl bg-black/20">
-        <RewardArt unlock={unlock} box={44} />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-semibold">{unlock.name}</span>
-        <span className="block text-xs text-muted-foreground">
-          {left === 0
-            ? 'Yours when you claim today'
-            : `Day ${day} · ${left} more ${left === 1 ? 'day' : 'days'}`}
-        </span>
-        <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-foreground/10">
-          <motion.span
-            className="block h-full rounded-full bg-streak"
-            initial={{ width: 0 }}
-            animate={{ width: `${Math.max(6, progress * 100)}%` }}
-            transition={{ ...SPRING, delay: 0.2 }}
-          />
-        </span>
-      </span>
+    <div className="text-left">
+      <p className="mb-2 text-center text-sm font-semibold">Pick one</p>
+      <div className="grid grid-cols-3 gap-2">
+        {choices.map((choice) => (
+          <button
+            key={choice.id}
+            type="button"
+            aria-pressed={picked === choice.id}
+            onClick={() => {
+              sound.play('tap')
+              onPick(choice.id)
+            }}
+            className={cn(
+              'flex min-w-0 flex-col items-center gap-2 rounded-2xl px-1.5 pt-3 pb-2.5 text-center transition active:scale-[0.97]',
+              picked === choice.id
+                ? 'bg-streak/15 ring-2 ring-streak'
+                : 'bg-foreground/[0.04] hover:bg-foreground/[0.08]',
+            )}
+          >
+            <span className="grid size-14 place-items-center">
+              <RewardArt unlock={choice} box={52} />
+            </span>
+            <span className="line-clamp-2 min-h-[2lh] text-xs leading-tight font-medium">
+              {choice.name}
+            </span>
+          </button>
+        ))}
+      </div>
+      <p className="mt-2 text-center text-xs text-muted-foreground">
+        The others come round again later in your streak.
+      </p>
+    </div>
+  )
+}
+
+/** Today's item if there is one, then the next three days worth looking forward to. */
+function ComingUp({
+  today,
+  coming,
+  buyIn,
+  member,
+}: {
+  today: Reward
+  coming: Coming[]
+  buyIn: number
+  member: boolean
+}) {
+  const money = useMoney()
+  if (!today.unlock && coming.length === 0) return null
+  return (
+    <div className="flex flex-col gap-2 text-left">
+      {today.unlock && (
+        <div className="flex items-center gap-3 rounded-2xl border border-streak/30 bg-streak/[0.08] p-3">
+          <span className="grid size-14 shrink-0 place-items-center rounded-xl bg-black/20">
+            <RewardArt unlock={today.unlock} box={44} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-semibold">{today.unlock.name}</span>
+            <span className="block text-xs text-muted-foreground">Yours when you claim today</span>
+          </span>
+        </div>
+      )}
+      {coming.length > 0 && (
+        <div className="rounded-2xl bg-foreground/[0.04] p-2">
+          <p className="px-1.5 pt-1 pb-1.5 text-2xs font-medium tracking-wider text-muted-foreground uppercase">
+            Coming up
+          </p>
+          <ul className="flex flex-col">
+            {coming.map((c) => {
+              const left = c.day - today.streakDay
+              return (
+                <li key={c.day} className="flex items-center gap-3 rounded-xl px-1.5 py-1.5">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-black/20">
+                    {c.unlock ? (
+                      <RewardArt unlock={c.unlock} box={32} />
+                    ) : c.kind === 'pick' ? (
+                      <Gift className="size-5 text-streak" aria-hidden />
+                    ) : (
+                      <Coin size={24} />
+                    )}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium">
+                      {c.unlock
+                        ? c.unlock.name
+                        : c.kind === 'pick'
+                          ? `Your pick of ${c.choices.length}`
+                          : `Bonus day · ${money(rewardFor(c.day, buyIn, member).bonus)} extra`}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                    {left === 1 ? 'Tomorrow' : `Day ${c.day} · ${left} days`}
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      )}
     </div>
   )
 }
@@ -464,7 +591,9 @@ function Unwrapped({ unlock }: { unlock: StreakUnlock }) {
       <span className="min-w-0 flex-1">
         <span className="block text-xs font-semibold text-streak">New</span>
         <span className="block truncate font-semibold">{unlock.name}</span>
-        <span className="block truncate text-xs text-muted-foreground">{unlock.blurb}</span>
+        <span className="block truncate text-xs text-muted-foreground">
+          {unlock.backdrop ? 'Choose it from Background on your profile.' : unlock.blurb}
+        </span>
       </span>
       {unlock.venue && (
         <button

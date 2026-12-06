@@ -104,6 +104,17 @@ export function RewardArt({ unlock, box }: { unlock: StreakUnlock; box: number }
       </span>
     )
   }
+  if (unlock.backdrop) {
+    // The painting, cropped to the box from its middle.
+    return (
+      <img
+        src={unlock.backdrop.src}
+        alt=""
+        className="block rounded-lg object-cover"
+        style={{ width: box, height: box }}
+      />
+    )
+  }
   if (!item) return null
   switch (item.kind) {
     case 'ring': {

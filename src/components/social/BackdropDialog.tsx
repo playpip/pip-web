@@ -2,10 +2,11 @@
 
 // Choosing the painting behind your profile (config/backdrops). A roomy picker
 // (ui/picker): the top of your profile as others will see it, over a grid of
-// every painting. All of them are free.
+// every painting. The game's own are free; the places at the end are earned
+// by a streak, and can be looked at before they are.
 
-import { useState } from 'react'
-import { Check, Loader2, Wand2, XIcon } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { Check, Flame, Loader2, Wand2, XIcon } from 'lucide-react'
 import {
   Dialog,
   DialogClose,
@@ -14,7 +15,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { ROOMY_DIALOG } from '@/components/ui/picker'
-import { BACKDROPS, backdropById } from '@/config/backdrops'
+import { BACKDROPS, backdropById, backdropUnlocked } from '@/config/backdrops'
+import { useProfile } from '@/store/profile'
 import { type Player, setProfileBackdrop } from '@/lib/social/api'
 import { sound } from '@/lib/sound'
 import { cn } from '@/lib/utils'
@@ -70,6 +72,10 @@ function Picker({
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   const painting = backdropById(picked)
+  const ownedIds = useProfile((s) => s.owned)
+  const owned = useMemo(() => new Set(ownedIds), [ownedIds])
+  // Looked at, not yet earned: shown in the preview, not saveable.
+  const locked = painting !== undefined && !backdropUnlocked(painting, owned)
 
   const save = async () => {
     sound.play('tap')
@@ -161,6 +167,7 @@ function Picker({
                 name={b.name}
                 selected={picked === b.id}
                 current={saved === b.id}
+                streakDay={backdropUnlocked(b, owned) ? undefined : b.streakDay}
                 onSelect={() => pick(b.id)}
               >
                 <img
@@ -179,12 +186,16 @@ function Picker({
           {problem && <p className="text-center text-sm text-destructive">{problem}</p>}
           <button
             type="button"
-            disabled={busy || picked === saved}
+            disabled={busy || picked === saved || locked}
             onClick={() => void save()}
             className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-[0.9375rem] font-semibold text-primary-foreground transition hover:bg-primary/90 active:scale-[0.98] disabled:bg-foreground/[0.05] disabled:text-muted-foreground disabled:active:scale-100"
           >
             {busy ? (
               <Loader2 className="size-4 animate-spin" />
+            ) : locked ? (
+              <>
+                <Flame className="size-4 text-streak" /> Keep a {painting?.streakDay}-day streak
+              </>
             ) : picked === saved ? (
               <>
                 <Check className="size-4" /> In use
@@ -203,6 +214,7 @@ function Tile({
   name,
   selected,
   current,
+  streakDay,
   onSelect,
   children,
 }: {
@@ -210,6 +222,8 @@ function Tile({
   selected: boolean
   /** The one saved on the profile now. */
   current: boolean
+  /** Not earned yet: the streak day that hands it over. */
+  streakDay?: number
   onSelect: () => void
   children: React.ReactNode
 }) {
@@ -231,7 +245,15 @@ function Tile({
           </span>
         )}
       </span>
-      <span className="truncate px-1 pb-0.5 text-xs font-medium">{name}</span>
+      <span className="flex items-center gap-1.5 px-1 pb-0.5 text-xs font-medium">
+        <span className="min-w-0 flex-1 truncate">{name}</span>
+        {streakDay !== undefined && (
+          <span className="flex shrink-0 items-center gap-0.5 text-2xs text-streak tabular-nums">
+            <Flame className="size-2.5" />
+            Day {streakDay}
+          </span>
+        )}
+      </span>
     </button>
   )
 }

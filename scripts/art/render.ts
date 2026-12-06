@@ -87,7 +87,8 @@ async function main() {
   const outDir = outAt >= 0 ? path.resolve(args[outAt + 1]) : undefined
   const wantSheet = args.includes('--sheet')
   const wantSvg = args.includes('--svg')
-  const ids = args.filter((a, i) => !a.startsWith('--') && i !== outAt + 1)
+  // Without --out, `outAt + 1` is 0, which used to drop the first id named.
+  const ids = args.filter((a, i) => !a.startsWith('--') && (outAt < 0 || i !== outAt + 1))
 
   const unknown = ids.filter((id) => !ART.some((a) => a.id === id))
   if (unknown.length) throw new Error(`No such painting: ${unknown.join(', ')}`)
