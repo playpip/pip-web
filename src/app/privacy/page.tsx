@@ -224,13 +224,14 @@ export default function PrivacyPage() {
           , a privacy-first, cookieless analytics tool. It records page views and a few milestones:
           someone made a profile, someone played their first hand, someone created an account, two
           devices disagreed about a Roll, someone claimed a daily reward, someone opened their
-          streak rewards, someone tried to sign in, and whether a sign-in reached our servers at
-          all. Those last two are there because a sign-in that fails on a bad network looks exactly
-          like nobody wanting an account, and we would rather know the difference. We count the
-          tries so we know whether the failures are rare. To see whether people come back, your
-          device remembers which week it last played a hand in, and we count that a device played a
-          hand in a new week and whether it had also played the week before. No date or number is
-          sent, only those two. For the membership we count four steps: someone opened the
+          streak rewards, someone opened the shop, someone picked an item to save up for, someone
+          bought an item with chips, someone tried to sign in, and whether a sign-in reached our
+          servers at all. Those last two are there because a sign-in that fails on a bad network
+          looks exactly like nobody wanting an account, and we would rather know the difference. We
+          count the tries so we know whether the failures are rare. To see whether people come back,
+          your device remembers which week it last played a hand in, and we count that a device
+          played a hand in a new week and whether it had also played the week before. No date or
+          number is sent, only those two. For the membership we count four steps: someone opened the
           membership page, someone went to pay, someone came back from paying, and a membership
           started. Paying needs an account, so we also count whether they were signed out when they
           opened it, and whether they tapped to create an account from it. We count whether they

@@ -70,6 +70,9 @@ const DESCRIBED_ON_PRIVACY: Record<string, string> = {
   'streak-sheet-opened': 'someone opened their streak rewards',
   'rating-sheet-opened': 'someone opened their rating',
   'leaderboard-opened': 'someone opened the leaderboard',
+  'shop-open': 'someone opened the shop',
+  'shop-save': 'someone picked an item to save up for',
+  'shop-buy': 'someone bought an item with chips',
 }
 
 /** `track('x')` and `trackOnce('x')`, single or double quoted, literals only. */
