@@ -79,7 +79,7 @@ with the grader more than a person would; real players will sit lower than their
 ladder's regulars do not rate in ladder order (their difficulty is partly aggression, which
 this does not grade), which is why the bands are not named after venues.
 
-**Bands** (`RATING_BANDS`): Learning (under 800), Steady (800), Solid (1200), Strong (1600),
+**Bands** (`RATING_BANDS`): Novice (under 800; "Learning" until 2026-12-06, which was too long for the ladder), Steady (800), Solid (1200), Strong (1600),
 Expert (2000), Master (2400). None reuses a Roll title from `config/ranks.ts`.
 
 ## What counts
@@ -215,6 +215,31 @@ it, the way the rating has its band and peak. The sparkline is short (10rem, las
 
 The rating sheet opens from the band line under the big rating, or from the rating in the
 quiet row when the Roll is big. A build without `NEXT_PUBLIC_RATING` has only the Roll.
+
+## Where else it shows
+
+Added 2026-12-05 (Will: "explain it and make it as clear as possible during onboarding, and
+things to make people look at it and covet it. Like chess.com").
+
+- **The band ladder** (`rating/BandLadder`): the six bands as one row, the ones you have
+  passed filled and yours part filled. On the welcome flow's save step, in the rating sheet
+  and on the leaderboard's "Your Pip Rating" card.
+- **Welcome flow, save step** (`onboarding/WelcomeFlow` → `FirstRating`): the number the
+  first game started, the ladder, and one line on what moves it, above the account card. Kept
+  short so the account button stays in sight. "Your Pip Rating on the leaderboard" is one of
+  the account's reasons (`SavePlayer`).
+- **Sidebar** (`nav/Sidebar` → `Who`): the rating and its band at the end of your row. The
+  Roll's rank is no longer there: beside an unlabelled number it read as the rating's band.
+  On a phone the line under your name in the nav bar is "Rating 1,163" (`AppBar`).
+- **Home**: the band line also says how far the next band is, "Solid · 197 to Strong".
+- **End of a tournament** (`table/RunRecap` → `RatingLine`): the rating now and the run's
+  move, "▲12". The game store notes the rating as the run starts (`RunTally.ratingAtStart`)
+  and the line shows only when the run had a rated decision.
+- **Leaderboard**: "Your Pip Rating" card with your place, band, points to the next band and
+  the ladder; "How it's graded" opens the rating sheet.
+
+Not built yet: other players' ratings at a multiplayer seat and in the friends list (needs
+the room server and `my_friends` to carry them), and the share card.
 
 ## At the table
 

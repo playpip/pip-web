@@ -28,6 +28,7 @@ import { sound } from '@/lib/sound'
 import { useEntitlement } from '@/store/entitlement'
 import { useProfile } from '@/store/profile'
 import { useSync } from '@/store/sync'
+import { BandLadder } from './BandLadder'
 import { RatingHistory } from './RatingHistory'
 
 const KIND_LABELS: Record<RatingKind, string> = {
@@ -104,6 +105,8 @@ function Body() {
                 : `${decisions.toLocaleString('en-GB')} decisions`}
         </p>
       </div>
+
+      <BandLadder rating={value} provisional={provisional} />
 
       <div className="rounded-2xl bg-foreground/[0.03] p-4 text-sm leading-relaxed text-muted-foreground">
         Your rating comes from your decisions at a Hold’em table: every call and fold facing a bet,

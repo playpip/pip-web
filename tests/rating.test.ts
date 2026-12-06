@@ -404,7 +404,7 @@ test('bands are plain names that do not reuse the Roll titles', async (t) => {
   for (const band of RATING_BANDS) t.false(titles.has(band.name), band.name)
   t.is(bandFor(1000), 'Steady')
   t.is(bandFor(2600), 'Master')
-  t.is(bandFor(100), 'Learning')
+  t.is(bandFor(100), 'Novice')
 })
 
 // --- on the device ---------------------------------------------------------------

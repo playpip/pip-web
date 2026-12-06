@@ -15,7 +15,7 @@ import { rankFor } from '@/config/ranks'
 import { RatingSheet } from '@/components/rating/RatingSheet'
 import { dailyDateKey } from '@/lib/daily'
 import { type HomeNumber as Shown, readHomeNumber, saveHomeNumber } from '@/lib/homeNumber'
-import { PROVISIONAL_DECISIONS, bandFor, isProvisional, ratingOf } from '@/lib/rating'
+import { PROVISIONAL_DECISIONS, bandFor, bandProgress, isProvisional, ratingOf } from '@/lib/rating'
 import { ratingEnabled, ratingToday } from '@/lib/rating/local'
 import { sendRating } from '@/lib/rating/rate'
 import { useHydrated } from '@/lib/useHydrated'
@@ -66,6 +66,7 @@ export function HomeNumber({ accent }: { accent: string }) {
   const provisional = isProvisional(decisions)
   const left = PROVISIONAL_DECISIONS - decisions
   const peak = rating.peak && rating.peak > value ? rating.peak : null
+  const { next: nextBand, toNext } = bandProgress(value)
 
   const faces: Shown[] = rated ? ['rating', 'roll'] : ['roll']
 
@@ -168,6 +169,12 @@ export function HomeNumber({ accent }: { accent: string }) {
                 ) : (
                   <>
                     <span className="font-medium text-foreground">{bandFor(value)}</span>
+                    {nextBand && (
+                      <span className="tabular-nums">
+                        {' · '}
+                        {toNext.toLocaleString('en-GB')} to {nextBand.name}
+                      </span>
+                    )}
                     {peak && (
                       <span className="tabular-nums"> · Peak {peak.toLocaleString('en-GB')}</span>
                     )}

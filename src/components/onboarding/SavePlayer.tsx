@@ -47,9 +47,10 @@ function markSaveOffered(): void {
 const primary =
   'flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-lg font-semibold text-primary-foreground transition enabled:hover:bg-primary/90 enabled:active:scale-[0.98] disabled:opacity-30'
 
-/** Why an account, in three lines. */
+/** Why an account, in four lines. */
 const ACCOUNT_REASONS = [
   'Your Roll and your player on every device',
+  'Your Pip Rating on the leaderboard',
   'Keep your streak, with a reminder if you want one',
   'Needed for the membership, if you ever join',
 ]

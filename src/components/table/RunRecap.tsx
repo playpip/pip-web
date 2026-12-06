@@ -35,6 +35,7 @@ import { heldBack, reportTeaser } from '@/lib/review/teaser'
 import { FREE_REPORT_COPY, freeReportState } from '@/lib/membership/freeReport'
 import { dailyDateKey } from '@/lib/daily'
 import { cn } from '@/lib/utils'
+import { bandFor, isProvisional } from '@/lib/rating'
 import { AccountOffer } from '@/components/settings/AccountOffer'
 import { membershipFor } from '@/config/membership'
 import { useGame } from '@/store/game'
@@ -62,6 +63,7 @@ export function RunRecap({
           </div>
         ))}
       </div>
+      {recap.rating && <RatingLine from={recap.rating.from} to={recap.rating.to} />}
       {recap.lines.length > 0 && (
         <div className="mt-4 flex flex-col gap-2 border-t border-white/10 pt-4">
           {recap.lines.map((line) => (
@@ -73,6 +75,33 @@ export function RunRecap({
       )}
       {!member && <ReportLine />}
       {accountOffer && <AccountOffer variant="overlay" />}
+    </div>
+  )
+}
+
+/** What the run did to your Pip Rating: the number now, and the move. */
+function RatingLine({ from, to }: { from: number; to: number }) {
+  const move = to - from
+  const provisional = useProfile((s) => isProvisional(s.rating.core.decisions))
+  return (
+    <div className="mt-4 flex items-center justify-between gap-3 border-t border-white/10 pt-4">
+      <div className="text-left">
+        <div className="text-2xs uppercase tracking-wider text-white/40">Pip Rating</div>
+        <div className="mt-0.5 text-xs text-white/60">
+          {provisional ? 'Provisional' : bandFor(to)}
+        </div>
+      </div>
+      <div className="flex items-baseline gap-2 tabular-nums">
+        <span className="text-xl font-semibold text-white">{to.toLocaleString('en-GB')}</span>
+        {move !== 0 && (
+          <span
+            className={cn('text-sm font-semibold', move > 0 ? 'text-emerald-400' : 'text-suit-red')}
+          >
+            {move > 0 ? '▲' : '▼'}
+            {Math.abs(move)}
+          </span>
+        )}
+      </div>
     </div>
   )
 }

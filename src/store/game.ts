@@ -22,6 +22,8 @@ import {
   reviewableVenue,
   type Venue,
 } from '@/config/venues'
+import { ratingOf } from '@/lib/rating'
+import { ratingEnabled } from '@/lib/rating/local'
 import { rateHand } from '@/lib/rating/rate'
 import { queueGameUpload } from '@/lib/games/upload'
 import { ratedDecisionsOf } from '@/lib/rating/hand'
@@ -401,17 +403,33 @@ export interface RunTally {
   bigPotKos: string[]
   /** peakRoll as the run started, so "a new best" is a claim about the run. */
   peakAtStart: number
+  /**
+   * The Pip Rating and its decision count as the run started, for the recap's
+   * rating line. Optional: a snapshot from an older build has none, and its
+   * recap simply has no rating line.
+   */
+  ratingAtStart?: { rating: number; decisions: number }
 }
 
-const emptyRunTally = (peakAtStart: number): RunTally => ({
+const emptyRunTally = (peakAtStart: number): RunTally => {
+  const { core } = useProfile.getState().rating
+  return {
+    bounty: 0,
+    biggestPot: 0,
+    bigPotHand: null,
+    bigPotKos: [],
+    peakAtStart,
+    ratingAtStart: { rating: ratingOf(core), decisions: core.decisions },
+  }
+}
+
+let runTally: RunTally = {
   bounty: 0,
   biggestPot: 0,
   bigPotHand: null,
   bigPotKos: [],
-  peakAtStart,
-})
-
-let runTally: RunTally = emptyRunTally(0)
+  peakAtStart: 0,
+}
 
 /** What the bots have seen everyone do at this table, which they play off. */
 let tableReads: TableMemory = createTableMemory()
@@ -1177,22 +1195,32 @@ export const useGame = create<GameState>((set, get) => {
   function makeRecap(venue: Venue, place: number, bestFinishBefore: number | null): Recap {
     const profile = useProfile.getState() // re-read: the prize has just landed
     const runStats = seatStatsLive[HUMAN_ID] ?? emptySeatStats()
-    return buildRecap({
-      venueName: venue.name,
-      place,
-      seats: venue.seats,
-      hands: get().handIndex,
-      rollDelta: prizeFor(venue, place) + runTally.bounty - venue.buyIn,
-      runStats,
-      lifetimeBefore: subtractStats(profile.tendencies, runStats),
-      lifetimeAfter: profile.tendencies,
-      biggestPot: runTally.biggestPot,
-      bigPotHand: runTally.bigPotHand,
-      bigPotKos: runTally.bigPotKos,
-      newPeak: profile.peakRoll > runTally.peakAtStart,
-      peakRoll: profile.peakRoll,
-      bestFinishBefore,
-    })
+    // The rating line: only when this run had a rated decision in it.
+    const start = runTally.ratingAtStart
+    const core = profile.rating.core
+    const rating =
+      ratingEnabled() && start && core.decisions > start.decisions
+        ? { from: start.rating, to: ratingOf(core) }
+        : undefined
+    return {
+      rating,
+      ...buildRecap({
+        venueName: venue.name,
+        place,
+        seats: venue.seats,
+        hands: get().handIndex,
+        rollDelta: prizeFor(venue, place) + runTally.bounty - venue.buyIn,
+        runStats,
+        lifetimeBefore: subtractStats(profile.tendencies, runStats),
+        lifetimeAfter: profile.tendencies,
+        biggestPot: runTally.biggestPot,
+        bigPotHand: runTally.bigPotHand,
+        bigPotKos: runTally.bigPotKos,
+        newPeak: profile.peakRoll > runTally.peakAtStart,
+        peakRoll: profile.peakRoll,
+        bestFinishBefore,
+      }),
+    }
   }
 
   /** Detect + persist chips earned on this hand; returns them for the UI. */

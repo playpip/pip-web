@@ -40,6 +40,9 @@ import { FREE_REPORT_COPY } from '@/lib/membership/freeReport'
 import type { ShownPrice } from '@/lib/membership/store'
 import { randomAvatar, type AvatarSpec } from '@/lib/avatar'
 import { suggestName } from '@/lib/newPlayer'
+import { PROVISIONAL_DECISIONS, isProvisional, ratingOf } from '@/lib/rating'
+import { ratingEnabled } from '@/lib/rating/local'
+import { BandLadder } from '@/components/rating/BandLadder'
 import { cn } from '@/lib/utils'
 import { sound } from '@/lib/sound'
 import { useMoney } from '@/lib/useMoney'
@@ -274,6 +277,8 @@ function SaveStep({ status, onNext }: { status: SyncStatus; onNext: () => void }
   const won = useProfile((s) => (s.venueRecords[WELCOME_TABLE.id]?.won ?? 0) > 0)
   const played = useProfile((s) => playedWelcome(s.venueRecords))
   const signedIn = status === 'signed-in'
+  const rated = useProfile((s) => s.rating.core.decisions > 0)
+  const rating = useProfile((s) => ratingOf(s.rating.core))
   useMarkSaveOffered()
 
   return (
@@ -291,13 +296,22 @@ function SaveStep({ status, onNext }: { status: SyncStatus; onNext: () => void }
         </h1>
         <p className="mt-2 text-muted-foreground">
           {name} · {money(roll)} chips
+          {ratingEnabled() && rated && (
+            <span className="tabular-nums sm:hidden">
+              {' '}
+              · Rating {rating.toLocaleString('en-GB')}
+            </span>
+          )}
         </p>
       </div>
+
+      {ratingEnabled() && <FirstRating />}
 
       {signedIn ? (
         <>
           <p className="mt-6 text-center text-sm text-muted-foreground">
-            Your Roll, your streak and everything you win are kept on every device you sign in on.
+            Your Roll, your rating, your streak and everything you win are kept on every device you
+            sign in on.
           </p>
           <button type="button" onClick={onNext} className={cn(primary, 'mt-8')}>
             Continue
@@ -319,6 +333,44 @@ function SaveStep({ status, onNext }: { status: SyncStatus; onNext: () => void }
         </>
       )}
     </>
+  )
+}
+
+/**
+ * Your Pip Rating, met for the first time: the number the game you just played
+ * started, the ladder it climbs, and one line on what moves it. Here because
+ * this is the step that asks for an account, and the rating is the thing an
+ * account keeps and puts on the leaderboard (Will, 2026-12-05).
+ */
+function FirstRating() {
+  const core = useProfile((s) => s.rating.core)
+  const value = ratingOf(core)
+  const left = Math.max(0, PROVISIONAL_DECISIONS - core.decisions)
+  const provisional = isProvisional(core.decisions)
+  return (
+    // On a phone this is the ladder alone, with the number in the line above
+    // it: the whole card pushed the account button off the screen (834px down
+    // a 760px screen, measured), and the account is the step's main thing to
+    // do. From `sm` up there is room for the card, the number and the line.
+    <div className="mt-5 text-left sm:mt-6 sm:rounded-3xl sm:border sm:border-foreground/10 sm:bg-foreground/[0.03] sm:p-4">
+      <div className="hidden items-baseline justify-between gap-3 sm:flex">
+        <p className="text-sm font-medium">
+          Pip Rating{' '}
+          <span className="ml-1 text-xl font-semibold tracking-tight tabular-nums">
+            {core.decisions === 0 ? 'Unrated' : value.toLocaleString('en-GB')}
+          </span>
+        </p>
+        {provisional && (
+          <p className="text-right text-xs text-muted-foreground">
+            Rated after {left} more {left === 1 ? 'hand' : 'hands'}
+          </p>
+        )}
+      </div>
+      <BandLadder rating={value} provisional={provisional} className="sm:mt-3" />
+      <p className="mt-3 hidden text-sm text-muted-foreground sm:block">
+        Every call and fold is graded. Good decisions raise it, win or lose.
+      </p>
+    </div>
   )
 }
 

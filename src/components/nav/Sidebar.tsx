@@ -44,7 +44,7 @@ import { StyleDialog } from '@/components/settings/StyleDialog'
 import { avatarRingById } from '@/config/cosmetics'
 import { rankFor } from '@/config/ranks'
 import { roomsConfigured } from '@/lib/multiplayer/client'
-import { ratingOf } from '@/lib/rating'
+import { bandFor, isProvisional, ratingOf } from '@/lib/rating'
 import { ratingEnabled } from '@/lib/rating/local'
 import { socialEnabled } from '@/lib/social/api'
 import { syncConfigured } from '@/lib/sync/client'
@@ -64,10 +64,19 @@ interface Item {
   badge?: number
 }
 
-/** Your face, name, rank and rating. Tapping it opens your profile (`useOpenOwnProfile`). */
+/**
+ * Your face and name, and your Pip Rating with its band at the end of the row,
+ * the way a chess site carries your rating beside your name. The Roll's rank is
+ * not here: it measures something else, and next to an unlabelled number it
+ * read as the rating's band (Will, 2026-12-05). It is on Stats and your
+ * profile. Tapping the row opens your profile (`useOpenOwnProfile`).
+ */
 function Who({ onOpen, roomRight }: { onOpen: () => void; roomRight?: boolean }) {
   const { name, avatar, peakRoll, avatarRing, rating } = useProfile()
   const handle = useSocial((s) => s.me?.handle)
+  const rated = ratingEnabled()
+  const value = ratingOf(rating.core)
+  const decisions = rating.core.decisions
   return (
     <button
       type="button"
@@ -89,11 +98,21 @@ function Who({ onOpen, roomRight }: { onOpen: () => void; roomRight?: boolean })
       <span className="min-w-0 flex-1 leading-tight">
         <span className="block truncate font-medium">{name || 'Player'}</span>
         <span className="block truncate text-xs text-muted-foreground">
-          {handle ? `@${handle} · ` : ''}
-          {rankFor(peakRoll).name}
-          {ratingEnabled() && ` · ${ratingOf(rating.core).toLocaleString('en-GB')}`}
+          {handle ? `@${handle}` : rated ? 'Pip Rating' : rankFor(peakRoll).name}
         </span>
       </span>
+      {rated && (
+        <span className="shrink-0 text-right leading-tight">
+          <span className="block text-sm font-semibold tabular-nums">
+            {decisions === 0 ? 'Unrated' : value.toLocaleString('en-GB')}
+          </span>
+          {decisions > 0 && (
+            <span className="block text-2xs text-muted-foreground">
+              {isProvisional(decisions) ? 'Provisional' : bandFor(value)}
+            </span>
+          )}
+        </span>
+      )}
     </button>
   )
 }

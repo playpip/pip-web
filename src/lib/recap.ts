@@ -87,6 +87,12 @@ export interface RecapLine {
 export interface Recap {
   stats: RecapStat[]
   lines: RecapLine[]
+  /**
+   * The Pip Rating as the run started and as it ended, when the run had a
+   * rated decision in it (docs/rating.md). Added by the game store, which
+   * knows the rating; `buildRecap` does not.
+   */
+  rating?: { from: number; to: number }
 }
 
 /**

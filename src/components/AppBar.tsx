@@ -14,6 +14,8 @@ import { useProfile } from '@/store/profile'
 import { useOpenOwnProfile } from '@/components/social/useOpenOwnProfile'
 import { avatarRingById } from '@/config/cosmetics'
 import { rankFor } from '@/config/ranks'
+import { ratingOf } from '@/lib/rating'
+import { ratingEnabled } from '@/lib/rating/local'
 import { sound } from '@/lib/sound'
 import { cn } from '@/lib/utils'
 
@@ -79,7 +81,14 @@ export function AppBar({
   className?: string
 }) {
   const router = useRouter()
-  const { name, avatar, peakRoll, avatarRing } = useProfile()
+  const { name, avatar, peakRoll, avatarRing, rating } = useProfile()
+  // Under the name: the Pip Rating, as in the sidebar. The Roll's rank only in
+  // a build without the rating.
+  const under = !ratingEnabled()
+    ? rankFor(peakRoll).name
+    : rating.core.decisions === 0
+      ? 'Unrated'
+      : `Rating ${ratingOf(rating.core).toLocaleString('en-GB')}`
   // The player's own ring, on the player's own face. Every other avatar in
   // the app belongs to somebody in the cast and wears nothing.
   const ring = avatarRingById(avatarRing)
@@ -131,7 +140,7 @@ export function AppBar({
             {avatar && <PlayerAvatar spec={avatar} size={40} ring={ring} />}
             <div className="text-left leading-tight">
               <div className="text-sm font-medium text-muted-foreground">{name}</div>
-              <div className="text-2xs text-muted-foreground/70">{rankFor(peakRoll).name}</div>
+              <div className="text-2xs text-muted-foreground/70 tabular-nums">{under}</div>
             </div>
           </button>
         ) : leading === 'profile' ? (
@@ -146,7 +155,7 @@ export function AppBar({
             {avatar && <PlayerAvatar spec={avatar} size={40} ring={ring} />}
             <div className="text-left leading-tight">
               <div className="text-sm font-medium text-muted-foreground">{name}</div>
-              <div className="text-2xs text-muted-foreground/70">{rankFor(peakRoll).name}</div>
+              <div className="text-2xs text-muted-foreground/70 tabular-nums">{under}</div>
             </div>
           </button>
         ) : leading === 'back' ? (

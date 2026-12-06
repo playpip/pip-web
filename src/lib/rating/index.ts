@@ -41,13 +41,37 @@ export function ratedStake(d: Pick<GradedDecision, 'pot' | 'toCall'>, bigBlind: 
  * Roll's titles in config/ranks.ts, which measure something else.
  */
 export const RATING_BANDS = [
-  { name: 'Learning', min: 0 },
+  { name: 'Novice', min: 0 },
   { name: 'Steady', min: 800 },
   { name: 'Solid', min: 1200 },
   { name: 'Strong', min: 1600 },
   { name: 'Expert', min: 2000 },
   { name: 'Master', min: 2400 },
 ] as const
+
+/** The band a rating is in, the next one up, and how far through this band it is. */
+export function bandProgress(rating: number): {
+  band: (typeof RATING_BANDS)[number]
+  /** Undefined at the top band. */
+  next: (typeof RATING_BANDS)[number] | undefined
+  /** Points still to go to the next band; 0 at the top. */
+  toNext: number
+  /** 0 to 1 through this band; 1 at the top. */
+  filled: number
+} {
+  let at = 0
+  RATING_BANDS.forEach((b, i) => {
+    if (rating >= b.min) at = i
+  })
+  const band = RATING_BANDS[at]
+  const next = RATING_BANDS[at + 1]
+  return {
+    band,
+    next,
+    toNext: next ? next.min - rating : 0,
+    filled: next ? (rating - band.min) / (next.min - band.min) : 1,
+  }
+}
 
 export function bandFor(rating: number): string {
   let name: string = RATING_BANDS[0].name
