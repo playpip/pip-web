@@ -1,5 +1,6 @@
 'use client'
 
+import { useId } from 'react'
 import { SIZES, type CardSize } from './PlayingCard'
 import { isMemberBack, type CardBackDesign, type CardPattern } from '@/config/cardBacks'
 import { cn } from '@/lib/utils'
@@ -104,7 +105,10 @@ const TILE: Record<CardPattern, [number, number]> = {
 
 function PatternOverlay({ pattern, dark }: { pattern: CardPattern; dark: boolean }) {
   if (pattern === 'solid') return null
-  const id = `cb-${pattern}-${dark ? 'd' : 'l'}`
+  // Its own id per card. A shared one resolves to the first pattern in the
+  // document, and if that card is hidden (`display: none`) every other card
+  // with the same design draws no pattern at all.
+  const id = `cb-${useId()}`
   const [tw, th] = TILE[pattern]
   return (
     <svg

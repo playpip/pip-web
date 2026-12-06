@@ -303,7 +303,7 @@ function Shop({ initial }: { initial?: string }) {
 }
 
 /** Plays the phrase in `pack`, then puts the player's own pack back. */
-function playPhrase(pack: SoundPack, equipped: string) {
+export function playPhrase(pack: SoundPack, equipped: string) {
   for (const { cue, at } of SOUND_PHRASE) {
     setTimeout(() => {
       sound.setPack(pack)
@@ -456,10 +456,10 @@ export function ShopItemArt({ item }: { item: ShopItem }) {
 
 // --- the preview ----------------------------------------------------------------
 
-const FALLBACK_AVATAR: AvatarSpec = { seed: 'pip', backgroundColor: 'b6e3f4' }
+export const FALLBACK_AVATAR: AvatarSpec = { seed: 'pip', backgroundColor: 'b6e3f4' }
 
 /** A finish's swatch as cloth, lit from above — the way `TableFelt` lays it. */
-function clothOf(swatch: string | undefined, accent = '#7a7a7a'): string {
+export function clothOf(swatch: string | undefined, accent = '#7a7a7a'): string {
   const cloth = swatch
     ? `color-mix(in oklab, ${swatch} 66%, var(--color-table-shade))`
     : `color-mix(in oklab, ${accent} 20%, var(--color-table-cloth))`
@@ -848,7 +848,7 @@ export function DealerDisc({
  * Five bars whose heights follow the pack's own pitch and loudness, so the
  * packs look as different as they sound. They bounce when the pack plays.
  */
-function SoundBars({
+export function SoundBars({
   pack,
   className,
   bar,
@@ -879,7 +879,7 @@ function SoundBars({
 }
 
 /** The four suits as a given deck face draws them. */
-function SuitRow({ face, className }: { face: string; className?: string }) {
+export function SuitRow({ face, className }: { face: string; className?: string }) {
   const fourColour = face === 'face-fourcolor'
   const weight =
     face === 'face-contrast' ? 'font-black' : face === 'face-minimal' ? 'font-light' : undefined

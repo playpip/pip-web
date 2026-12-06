@@ -176,6 +176,24 @@ The rules are `lib/shopWant.ts` (tested in `tests/shopWant.test.ts`); the card i
 
 **Events** (Umami, names only): `shop-open`, `shop-save`, `shop-buy`.
 
+## The Style dialog (rebuilt 2026-12-06)
+
+`components/settings/StyleDialog.tsx` is where you choose among what you own. It
+is a roomy picker like the shop: one stretch of table wearing the whole look
+(cloth, card back, your two cards, your face with its ring, the dealer button),
+and a tab per kind over a grid of tiles.
+
+- A tile you own goes straight on.
+- A tile you do not own is **tried on**: the table shows it under a "Trying on"
+  label, nothing is equipped, and the button under the table says how it is come
+  by. For anything chips buy the button opens the shop on that item; a members'
+  item goes to `/membership`; a win or a streak is named.
+- Card backs list yours first, then what chips buy, then wins, streaks and the
+  members' backs.
+
+It replaced six scrolling strips of small swatches in a narrow dialog, where a
+locked thing explained itself in a hint line and went nowhere.
+
 ## Follow-ups (discussed, deliberately not in v1)
 
 - ~~Avatar gear (hats, glasses)~~ — shipped another way (2026-10-23): members pick

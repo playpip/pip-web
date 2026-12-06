@@ -1,45 +1,190 @@
 'use client'
 
-// Your style — one place to equip everything: card back, deck face, table
-// finish, avatar ring, dealer button and the sound the table makes. Everything
-// is a visual selector (tap to equip, ring shows what's in use); locked things
-// explain themselves with a quiet hint line instead of a dead button. Buying
-// happens in the Chip Shop; choosing happens here.
+// Your style — one place to choose everything you own: card back, deck, table
+// finish, avatar ring, dealer button and the sound the table makes. Buying
+// happens at Pearl's counter; choosing happens here.
 //
-// **Every row is a scrolling strip** (Will, 2026-09-21: the deck row ran off
-// the edge of the dialog and Minimal was a sliver). The card backs always were
-// one; the deck and the finishes were flex rows that shared the width, which
-// worked at two and three options and silently clipped the fifth. A strip is
-// the shape that does not care how many there are, so all six are strips and a
-// seventh design is a config entry rather than a layout problem.
+// **A roomy picker, like the shop and the avatar Customise** (Will,
+// 2026-12-06: the old one was six scrolling strips of small swatches in a
+// narrow dialog). One stretch of table shows the whole look at once — your
+// cloth, your cards, your face with its ring and the dealer button — and each
+// kind is a tab over a grid of tiles.
+//
+// A tile you own goes straight on. A tile you do not own is tried on: the table
+// shows it, nothing is equipped, and the button under the table says how to get
+// it. For anything chips buy, that button opens the shop on the item.
 
-import { useRef, useState } from 'react'
-import { motion } from 'framer-motion'
-import { Lock } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import Link from 'next/link'
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
+import { Check, Flame, Lock, ShoppingBag, XIcon } from 'lucide-react'
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
-  DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { PillTabs, ROOMY_DIALOG } from '@/components/ui/picker'
 import { CardBack } from '@/components/CardBack'
-import { useProfile } from '@/store/profile'
+import { PlayerAvatar } from '@/components/PlayerAvatar'
+import { PlayingCard } from '@/components/PlayingCard'
+import {
+  DealerDisc,
+  FALLBACK_AVATAR,
+  ShopDialog,
+  SoundBars,
+  SuitRow,
+  clothOf,
+  playPhrase,
+} from '@/components/menu/ShopDialog'
 import { ALL_CARD_BACKS, cardBackById, cardBackUnlocked } from '@/config/cardBacks'
 import {
   AVATAR_RINGS,
   DEALER_BUTTONS,
   SOUND_PACKS,
-  cosmeticUnlocked,
+  avatarRingById,
   soundPackById,
-  type Cosmetic,
 } from '@/config/cosmetics'
-import { DECK_FACES, TABLE_FINISHES } from '@/config/shop'
+import {
+  DECK_FACES,
+  SHOP_ITEMS,
+  TABLE_FINISHES,
+  membershipForShopItem,
+  shopStatus,
+  tableFinishById,
+  type ShopContext,
+  type ShopItem,
+} from '@/config/shop'
 import { venueById } from '@/config/venues'
-import { useEntitlement } from '@/store/entitlement'
+import type { Card } from '@/lib/poker/cards'
 import { useMoney } from '@/lib/useMoney'
 import { sound } from '@/lib/sound'
 import { cn } from '@/lib/utils'
+import { useEntitlement } from '@/store/entitlement'
+import { useProfile } from '@/store/profile'
+
+// --- what can be chosen ---------------------------------------------------------
+
+type Kind = 'back' | 'face' | 'finish' | 'ring' | 'button' | 'sound'
+
+/** How a thing you do not have is come by. */
+type Gate =
+  | { by: 'shop'; item: ShopItem }
+  | { by: 'members'; item: ShopItem }
+  | { by: 'win'; venue: string }
+  | { by: 'streak'; day: number }
+
+interface Option {
+  kind: Kind
+  /** Null is the "nothing" of its kind: the plain table, no ring. */
+  id: string | null
+  name: string
+  blurb: string
+  /** Absent when it is yours to wear. */
+  lock?: Gate
+}
+
+const TABS: readonly { id: Kind; label: string }[] = [
+  { id: 'back', label: 'Card back' },
+  { id: 'face', label: 'Deck' },
+  { id: 'finish', label: 'Table' },
+  { id: 'ring', label: 'Ring' },
+  { id: 'button', label: 'Button' },
+  { id: 'sound', label: 'Sound' },
+]
+
+const LOCK_ORDER: readonly Gate['by'][] = ['shop', 'win', 'streak', 'members']
+
+const shopItem = (id: string) => SHOP_ITEMS.find((entry) => entry.id === id)
+
+/** A shop item as an option: yours, or locked the way the shop says it is. */
+function fromShop(kind: Kind, item: ShopItem, ctx: ShopContext): Option {
+  const base = { kind, id: item.id, name: item.name.replace(' Deck', ''), blurb: item.blurb }
+  switch (shopStatus(item, ctx)) {
+    case 'usable':
+      return base
+    case 'members':
+      return { ...base, lock: { by: 'members', item } }
+    case 'win':
+      return { ...base, lock: { by: 'win', venue: item.requiresVenueWin ?? '' } }
+    case 'streak':
+      return { ...base, lock: { by: 'streak', day: item.streakDay ?? 0 } }
+    default:
+      return { ...base, lock: { by: 'shop', item } }
+  }
+}
+
+function optionsFor(kind: Kind, ctx: ShopContext): Option[] {
+  const listed = (items: readonly { id: string }[]) =>
+    items.flatMap((entry) => {
+      const item = shopItem(entry.id)
+      return item ? [fromShop(kind, item, ctx)] : []
+    })
+  switch (kind) {
+    case 'back': {
+      // Yours first, so the grid opens on what can be worn; the rest keep the
+      // order the set is written in.
+      const all = ALL_CARD_BACKS.map((design): Option => {
+        const item = shopItem(design.id)
+        if (item) return fromShop('back', item, ctx)
+        const base = { kind: 'back' as const, id: design.id, name: design.name, blurb: '' }
+        if (cardBackUnlocked(design, ctx.wonVenues, ctx.owned, ctx.member)) return base
+        const venue = design.unlock?.venueWin ?? ''
+        return {
+          ...base,
+          blurb: `Yours when you win ${venueById(venue)?.name ?? 'its table'}.`,
+          lock: { by: 'win', venue },
+        }
+      })
+      // Then what chips buy, then what a win, a streak or the membership opens.
+      const rank = (o: Option) => (o.lock ? LOCK_ORDER.indexOf(o.lock.by) + 1 : 0)
+      return all
+        .map((option, i) => ({ option, i }))
+        .sort((a, b) => rank(a.option) - rank(b.option) || a.i - b.i)
+        .map(({ option }) => option)
+    }
+    case 'face':
+      return [
+        { kind, id: 'classic', name: 'Classic', blurb: 'The deck Pip has always dealt.' },
+        ...listed(DECK_FACES),
+      ]
+    case 'finish':
+      return [
+        { kind, id: null, name: 'Plain', blurb: 'The table as it comes.' },
+        ...listed(TABLE_FINISHES),
+      ]
+    case 'ring':
+      return [
+        { kind, id: null, name: 'No ring', blurb: 'Your face and nothing round it.' },
+        ...listed(AVATAR_RINGS),
+      ]
+    case 'button':
+      return listed(DEALER_BUTTONS)
+    case 'sound':
+      return listed(SOUND_PACKS)
+  }
+}
+
+/** Everything on the table at once: what is equipped, or what is being tried on. */
+interface Look {
+  back: string
+  face: string
+  finish: string | null
+  ring: string | null
+  button: string
+  sound: string
+}
+
+const SPRING = { type: 'spring', stiffness: 380, damping: 28 } as const
+
+/** Your two cards in the preview: a diamond and a club, so a four-colour deck shows. */
+const HOLE: readonly Card[] = [
+  { rank: 'A', suit: 'd' },
+  { rank: 'K', suit: 'c' },
+]
+
+// --- the dialog -------------------------------------------------------------------
 
 export function StyleDialog({
   open,
@@ -48,435 +193,433 @@ export function StyleDialog({
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
-  const profile = useProfile()
-  const money = useMoney()
-  const member = useEntitlement()
-  const selected = cardBackById(profile.cardBack)
-
-  // One quiet hint line for anything locked — shared by every section.
-  const [hint, setHint] = useState<string | null>(null)
-  const hintTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const showHint = (text: string) => {
-    setHint(text)
-    if (hintTimer.current) clearTimeout(hintTimer.current)
-    hintTimer.current = setTimeout(() => setHint(null), 2800)
-  }
-
-  const wonVenues = new Set(
-    Object.keys(profile.venueRecords).filter((id) => profile.venueRecords[id].won > 0),
-  )
-  const ownedSet = new Set(profile.owned)
-
-  /**
-   * Why a locked thing is locked, in one sentence.
-   *
-   * **The membership is named before the price**, which is the order
-   * `lib/sitDown` refuses in and for the same reason: telling somebody a number
-   * they can reach, when the thing they are missing is not chips, is a lie they
-   * can act on. A member-shelf item says both, because both are true and the
-   * second one is the part they can do something about.
-   *
-   * Said plainly and without a link: this is a tooltip on a swatch inside a
-   * settings dialog, about as far from the moment to sell as the app gets. The
-   * one link lives on /membership.
-   */
-  const lockLine = (item: Cosmetic): string => {
-    if (item.streakDay) return `${item.name} comes with a ${item.streakDay}-day streak.`
-    if (item.membersOnly && item.price > 0) {
-      return member
-        ? `${item.name} is on the members' shelf — ${money(item.price)} chips.`
-        : `${item.name} comes with the membership, then ${money(item.price)} chips.`
-    }
-    if (item.membersOnly) return `${item.name} comes with the membership.`
-    return `${item.name} is in the Chip Shop — ${money(item.price)} chips.`
-  }
-
-  const backHint = (design: (typeof ALL_CARD_BACKS)[number]): string => {
-    const venue = design.unlock?.venueWin ? venueById(design.unlock.venueWin) : undefined
-    const unlock = design.unlock
-    if (!unlock) return design.name
-    if (unlock.streakDay) return `${design.name} comes with a ${unlock.streakDay}-day streak.`
-    if (unlock.price !== undefined) {
-      if (unlock.membersOnly) {
-        return lockLine({
-          id: design.id,
-          name: design.name,
-          blurb: '',
-          price: unlock.price,
-          membersOnly: true,
-        })
-      }
-      if (venue && !wonVenues.has(venue.id)) {
-        return `Win ${venue.name}, then buy ${design.name} in the Chip Shop.`
-      }
-      return `${design.name} is in the Chip Shop — ${money(unlock.price)} chips.`
-    }
-    if (unlock.membersOnly) return `${design.name} comes with the membership.`
-    return venue ? `Win ${venue.name} to unlock ${design.name}.` : design.name
-  }
-
-  /** Equip if it is theirs, explain if it is not. The shape of every tap here. */
-  const pick = (item: Cosmetic, equip: () => void) => {
-    sound.play('tap')
-    if (cosmeticUnlocked(item, ownedSet, member)) equip()
-    else showHint(lockLine(item))
-  }
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-sm">
-        <DialogHeader>
-          <DialogTitle>Style</DialogTitle>
-          <DialogDescription>Card back, deck, table, and the rest of it.</DialogDescription>
-        </DialogHeader>
-
-        <div className="-mx-1.5 flex max-h-[62vh] min-h-0 min-w-0 flex-col gap-6 overflow-y-auto px-1.5 pt-1">
-          {/* --- card back ------------------------------------------------- */}
-          <section>
-            <SectionLabel>Card back</SectionLabel>
-            <div className="flex flex-col items-center gap-2.5 pb-1">
-              <div className="flex justify-center">
-                <motion.div
-                  key={`${selected.id}-a`}
-                  initial={{ rotate: 0, x: 12 }}
-                  animate={{ rotate: -8, x: 0 }}
-                  transition={{ type: 'spring', stiffness: 300, damping: 22 }}
-                >
-                  <CardBack design={selected} size="md" />
-                </motion.div>
-                <motion.div
-                  key={`${selected.id}-b`}
-                  className="-ml-6"
-                  initial={{ rotate: 0, x: -12 }}
-                  animate={{ rotate: 8, x: 0 }}
-                  transition={{ type: 'spring', stiffness: 300, damping: 22 }}
-                >
-                  <CardBack design={selected} size="md" />
-                </motion.div>
-              </div>
-              <p className="text-xs text-muted-foreground">{selected.name}</p>
-            </div>
-            {/* The members' backs lead — see the note on ALL_CARD_BACKS, where
-                that order is decided and argued. */}
-            <Strip>
-              {ALL_CARD_BACKS.map((design) => {
-                const unlocked = cardBackUnlocked(design, wonVenues, ownedSet, member)
-                return (
-                  <motion.button
-                    key={design.id}
-                    onClick={() => {
-                      sound.play('tap')
-                      if (unlocked) profile.setCardBack(design.id)
-                      else showHint(backHint(design))
-                    }}
-                    aria-label={backHint(design)}
-                    title={backHint(design)}
-                    whileTap={{ scale: 0.92 }}
-                    className={cn(
-                      'relative shrink-0 rounded-lg p-0.5 ring-2 transition',
-                      profile.cardBack === design.id ? 'ring-foreground/70' : 'ring-transparent',
-                      // Locked member backs keep more of themselves than
-                      // anything else on this screen: 40% opacity on a foiled
-                      // card leaves a grey rectangle, and the whole point of
-                      // the foil is that you can see what you are missing.
-                      unlocked
-                        ? 'hover:ring-foreground/25'
-                        : design.unlock?.membersOnly
-                          ? 'opacity-75'
-                          : 'opacity-40',
-                    )}
-                  >
-                    <CardBack design={design} size="xs" />
-                    {!unlocked && (
-                      <Lock className="absolute inset-0 m-auto size-3.5 text-white/90 drop-shadow" />
-                    )}
-                  </motion.button>
-                )
-              })}
-            </Strip>
-          </section>
-
-          {/* --- deck face --------------------------------------------------- */}
-          <section>
-            <SectionLabel>The deck</SectionLabel>
-            <Strip>
-              <FaceOption
-                label="Classic"
-                selected={profile.deckFace === 'classic'}
-                onSelect={() => {
-                  sound.play('tap')
-                  profile.setDeckFace('classic')
-                }}
-              >
-                <SuitRow face="classic" />
-              </FaceOption>
-              {DECK_FACES.map((face) => (
-                <FaceOption
-                  key={face.id}
-                  label={face.name.replace(' Deck', '')}
-                  selected={profile.deckFace === face.id}
-                  locked={!cosmeticUnlocked(face, ownedSet, member)}
-                  onSelect={() => pick(face, () => profile.setDeckFace(face.id))}
-                >
-                  <SuitRow face={face.id} />
-                </FaceOption>
-              ))}
-            </Strip>
-          </section>
-
-          {/* --- table finish ------------------------------------------------ */}
-          <section>
-            <SectionLabel>Table finish</SectionLabel>
-            <Strip>
-              {/* the plain table */}
-              <button
-                onClick={() => {
-                  sound.play('tap')
-                  profile.setTableFinish(null)
-                }}
-                aria-label="Plain table"
-                title="Plain"
-                className={cn(
-                  'flex size-9 shrink-0 items-center justify-center rounded-full border border-dashed border-foreground/25 transition',
-                  profile.tableFinish === null
-                    ? 'ring-2 ring-foreground/70'
-                    : 'hover:ring-2 hover:ring-foreground/25',
-                )}
-              >
-                <span className="text-3xs text-muted-foreground">—</span>
-              </button>
-              {TABLE_FINISHES.map((finish) => {
-                const unlocked = cosmeticUnlocked(finish, ownedSet, member)
-                return (
-                  <button
-                    key={finish.id}
-                    onClick={() => pick(finish, () => profile.setTableFinish(finish.id))}
-                    aria-label={finish.name}
-                    title={unlocked ? finish.name : lockLine(finish)}
-                    className={cn(
-                      'relative size-9 shrink-0 rounded-full ring-offset-2 ring-offset-background transition',
-                      profile.tableFinish === finish.id
-                        ? 'ring-2 ring-foreground/70'
-                        : 'hover:ring-2 hover:ring-foreground/25',
-                      !unlocked && 'opacity-40',
-                    )}
-                    style={{ backgroundColor: finish.swatch }}
-                  >
-                    {!unlocked && (
-                      <Lock className="absolute inset-0 m-auto size-3.5 text-white/90 drop-shadow" />
-                    )}
-                  </button>
-                )
-              })}
-            </Strip>
-          </section>
-
-          {/* --- avatar ring -------------------------------------------------- */}
-          <section>
-            <SectionLabel>Your ring</SectionLabel>
-            <Strip>
-              {/* no ring, which is the default and a real choice */}
-              <button
-                onClick={() => {
-                  sound.play('tap')
-                  profile.setAvatarRing(null)
-                }}
-                aria-label="No ring"
-                title="No ring"
-                className={cn(
-                  'flex size-9 shrink-0 items-center justify-center rounded-full border border-dashed border-foreground/25 ring-offset-2 ring-offset-background transition',
-                  profile.avatarRing === null
-                    ? 'ring-2 ring-foreground/70'
-                    : 'hover:ring-2 hover:ring-foreground/25',
-                )}
-              >
-                <span className="text-3xs text-muted-foreground">—</span>
-              </button>
-              {AVATAR_RINGS.map((ring) => {
-                const unlocked = cosmeticUnlocked(ring, ownedSet, member)
-                return (
-                  <button
-                    key={ring.id}
-                    onClick={() => pick(ring, () => profile.setAvatarRing(ring.id))}
-                    aria-label={ring.name}
-                    title={unlocked ? ring.name : lockLine(ring)}
-                    className={cn(
-                      'relative size-9 shrink-0 rounded-full ring-offset-2 ring-offset-background transition',
-                      profile.avatarRing === ring.id
-                        ? 'ring-2 ring-foreground/70'
-                        : 'hover:ring-2 hover:ring-foreground/25',
-                      !unlocked && 'opacity-45',
-                    )}
-                    // The ring drawn as it is worn — a band with the avatar's
-                    // own surface inside it, rather than a filled disc, so the
-                    // swatch is the thing and not an approximation of it.
-                    style={{ background: ring.ring, padding: 3 }}
-                  >
-                    <span className="block size-full rounded-full bg-muted" />
-                    {!unlocked && (
-                      <Lock className="absolute inset-0 m-auto size-3.5 text-foreground/80" />
-                    )}
-                  </button>
-                )
-              })}
-            </Strip>
-          </section>
-
-          {/* --- dealer button ------------------------------------------------ */}
-          <section>
-            <SectionLabel>Dealer button</SectionLabel>
-            <Strip>
-              {DEALER_BUTTONS.map((button) => {
-                const unlocked = cosmeticUnlocked(button, ownedSet, member)
-                return (
-                  <button
-                    key={button.id}
-                    onClick={() => pick(button, () => profile.setDealerButton(button.id))}
-                    aria-label={button.name}
-                    title={unlocked ? button.name : lockLine(button)}
-                    className={cn(
-                      'relative flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-bold ring-offset-2 ring-offset-background transition',
-                      profile.dealerButton === button.id
-                        ? 'ring-2 ring-foreground/70'
-                        : 'hover:ring-2 hover:ring-foreground/25',
-                      !unlocked && 'opacity-45',
-                    )}
-                    style={{
-                      background: button.face,
-                      color: button.ink,
-                      boxShadow: button.edge ? `inset 0 0 0 1px ${button.edge}` : undefined,
-                    }}
-                  >
-                    {unlocked ? 'D' : <Lock className="size-3.5" />}
-                  </button>
-                )
-              })}
-            </Strip>
-          </section>
-
-          {/* --- sound -------------------------------------------------------- */}
-          <section>
-            <SectionLabel>Sound</SectionLabel>
-            <Strip>
-              {SOUND_PACKS.map((pack) => {
-                const unlocked = cosmeticUnlocked(pack, ownedSet, member)
-                return (
-                  <button
-                    key={pack.id}
-                    onClick={() => {
-                      if (!unlocked) {
-                        sound.play('tap')
-                        showHint(lockLine(pack))
-                        return
-                      }
-                      // **Equip, then play.** The engine takes the pack first
-                      // so the confirming blip is the pack you just chose — a
-                      // sound picker that answers in the old voice is a picker
-                      // you cannot hear the point of.
-                      sound.setPack(soundPackById(pack.id))
-                      profile.setSoundPack(pack.id)
-                      sound.play('call')
-                    }}
-                    aria-label={pack.name}
-                    title={unlocked ? pack.blurb : lockLine(pack)}
-                    className={cn(
-                      'relative flex shrink-0 items-center gap-1.5 rounded-xl border border-foreground/10 bg-foreground/[0.02] px-3 py-2 text-xs font-medium transition',
-                      profile.soundPack === pack.id
-                        ? 'ring-2 ring-foreground/70'
-                        : 'hover:ring-2 hover:ring-foreground/25',
-                      !unlocked && 'opacity-45',
-                    )}
-                  >
-                    {!unlocked && <Lock className="size-3 shrink-0" />}
-                    {pack.name}
-                  </button>
-                )
-              })}
-            </Strip>
-          </section>
-        </div>
-
-        {/* the quiet unlock hint — reserved height, no layout jump */}
-        <p className="min-h-4 border-t border-foreground/10 pt-3 text-center text-xs text-muted-foreground">
-          {hint ?? 'Locked things tell you where to find them.'}
-        </p>
+      <DialogContent
+        className={cn(ROOMY_DIALOG, 'gap-0 overflow-hidden p-0')}
+        showCloseButton={false}
+      >
+        {/* Mounted only while open, so nothing tried on outlives the visit. */}
+        {open && <Style />}
       </DialogContent>
     </Dialog>
   )
 }
 
-function SectionLabel({ children }: { children: React.ReactNode }) {
+function Style() {
+  const profile = useProfile()
+  const member = useEntitlement()
+
+  const ctx: ShopContext = useMemo(
+    () => ({
+      owned: new Set(profile.owned),
+      member,
+      wonVenues: new Set(
+        Object.keys(profile.venueRecords).filter((id) => profile.venueRecords[id].won > 0),
+      ),
+      roll: profile.roll,
+    }),
+    [profile.owned, profile.venueRecords, profile.roll, member],
+  )
+
+  const equipped: Look = {
+    back: profile.cardBack,
+    face: profile.deckFace,
+    finish: profile.tableFinish,
+    ring: profile.avatarRing,
+    button: profile.dealerButton,
+    sound: profile.soundPack,
+  }
+
+  const [kind, setKind] = useState<Kind>('back')
+  // The one thing being tried on: shown on the table, not equipped.
+  const [tried, setTried] = useState<Option | null>(null)
+  // Bought since it was tried on (the shop puts it straight on): no longer a try.
+  const trying = tried && equipped[tried.kind] !== tried.id ? tried : null
+  const look: Look = trying ? { ...equipped, [trying.kind]: trying.id } : equipped
+
+  const options = optionsFor(kind, ctx)
+  const selected =
+    (trying?.kind === kind ? options.find((o) => o.id === trying.id) : undefined) ??
+    options.find((o) => o.id === equipped[kind]) ??
+    options[0]
+
+  const equip = (option: Option) => {
+    const id = option.id
+    if (option.kind === 'back' && id) profile.setCardBack(id)
+    if (option.kind === 'face' && id) profile.setDeckFace(id)
+    if (option.kind === 'finish') profile.setTableFinish(id)
+    if (option.kind === 'ring') profile.setAvatarRing(id)
+    if (option.kind === 'button' && id) profile.setDealerButton(id)
+    if (option.kind === 'sound' && id) {
+      // Engine first, so the confirming blip is already the new pack.
+      sound.setPack(soundPackById(id))
+      profile.setSoundPack(id)
+    }
+  }
+
+  const pick = (option: Option) => {
+    if (option.lock) {
+      // Tried on. A sound pack is tried by hearing it.
+      if (option.kind === 'sound') playPhrase(soundPackById(option.id), profile.soundPack)
+      else sound.play('tap')
+      setTried(option)
+      return
+    }
+    setTried(null)
+    equip(option)
+    sound.play(option.kind === 'sound' ? 'call' : 'tap')
+  }
+
+  // The shop, opened on the item being tried on.
+  const [shopItemId, setShopItemId] = useState<string | null>(null)
+
   return (
-    <p className="mb-2.5 text-xs uppercase tracking-[0.15em] text-muted-foreground">{children}</p>
+    <MotionConfig reducedMotion="user">
+      <header className="relative flex shrink-0 items-center gap-3 border-b border-foreground/[0.07] px-4 py-3 pr-12">
+        <div className="min-w-0 flex-1">
+          <DialogTitle className="text-base">Style</DialogTitle>
+          <DialogDescription className="truncate text-xs">
+            How your table looks and sounds.
+          </DialogDescription>
+        </div>
+        <DialogClose
+          aria-label="Close"
+          className="absolute top-1/2 right-3 grid size-7 -translate-y-1/2 place-items-center rounded-full bg-foreground/[0.07] text-muted-foreground transition hover:bg-foreground/[0.14] hover:text-foreground focus-visible:ring-2 focus-visible:ring-foreground/40 focus-visible:outline-none"
+        >
+          <XIcon className="size-4" />
+        </DialogClose>
+      </header>
+
+      {/* The shop's grid: a phone stacks it, from md the table, the name and
+          the action make a column on the left. */}
+      <div
+        className={cn(
+          'grid min-h-0 flex-1 gap-x-6 gap-y-2.5 p-4 pt-3 md:gap-y-3',
+          "grid-cols-1 grid-rows-[auto_auto_auto_minmax(0,1fr)_auto] [grid-template-areas:'stage'_'info'_'tabs'_'grid'_'action']",
+          "md:grid-cols-[20rem_minmax(0,1fr)] md:grid-rows-[auto_minmax(0,1fr)_auto_auto] md:[grid-template-areas:'stage_tabs'_'stage_grid'_'info_grid'_'action_grid']",
+        )}
+      >
+        <div className="[grid-area:stage]">
+          <LookStage look={look} trying={trying !== null} />
+        </div>
+
+        <div className="min-w-0 [grid-area:info]">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={`${selected.kind}-${selected.id}`}
+              initial={{ opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.1 }}
+            >
+              <p className="truncate text-lg font-semibold leading-tight">{selected.name}</p>
+              <p className="mt-0.5 line-clamp-1 min-h-[1lh] text-sm text-muted-foreground md:line-clamp-3 md:min-h-[3lh]">
+                {selected.blurb}
+              </p>
+            </motion.div>
+          </AnimatePresence>
+        </div>
+
+        <PillTabs
+          className="[grid-area:tabs]"
+          tabs={TABS}
+          value={kind}
+          onChange={(next) => {
+            // A try belongs to its tab: the button that says how to get it is
+            // the selected tile's, and that changes with the tab.
+            setTried(null)
+            setKind(next)
+          }}
+        />
+
+        <div className="-mx-1.5 min-h-0 overflow-y-auto p-1.5 [grid-area:grid]">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(5.75rem,1fr))] gap-2.5 sm:grid-cols-[repeat(auto-fill,minmax(7rem,1fr))]">
+            {options.map((option) => (
+              <Tile
+                key={option.id ?? 'none'}
+                option={option}
+                equipped={equipped[kind] === option.id}
+                selected={option.id === selected.id}
+                onSelect={() => pick(option)}
+              />
+            ))}
+          </div>
+        </div>
+
+        <div className="[grid-area:action]">
+          <Action option={selected} onShop={(id) => setShopItemId(id)} />
+        </div>
+      </div>
+
+      <ShopDialog
+        open={shopItemId !== null}
+        onOpenChange={(next) => !next && setShopItemId(null)}
+        item={shopItemId ?? undefined}
+      />
+    </MotionConfig>
   )
 }
 
-/**
- * A row that scrolls sideways instead of squeezing.
- *
- * The negative margin plus matching padding is so a selection ring, which draws
- * outside its button, is not clipped by the scroll container it lives in — the
- * card-back strip has always done this and the other five now inherit it rather
- * than each discovering it.
- */
-function Strip({ children }: { children: React.ReactNode }) {
+// --- the table ------------------------------------------------------------------
+
+/** A stretch of table wearing the whole look: cloth, cards, your face, the button. */
+function LookStage({ look, trying }: { look: Look; trying: boolean }) {
+  const avatar = useProfile((s) => s.avatar) ?? FALLBACK_AVATAR
+  const back = cardBackById(look.back)
+  const ring = avatarRingById(look.ring)
   return (
-    <div className="-mx-1 flex items-center gap-1.5 overflow-x-auto px-1 py-1.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-      {children}
+    <div className="relative isolate h-36 overflow-hidden rounded-3xl bg-background sm:h-56 md:h-full md:min-h-72">
+      <div
+        aria-hidden
+        className="absolute top-[30%] left-1/2 aspect-[2/1] w-[150%] -translate-x-1/2 rounded-[50%] p-3 md:top-[8%] md:w-[230%]"
+        style={{
+          background:
+            'linear-gradient(to bottom, var(--color-table-rail-edge), var(--color-table-rail) 30%, var(--color-table-shade))',
+          boxShadow:
+            '0 40px 80px -30px var(--color-table-shade), inset 0 1px 0 color-mix(in oklab, var(--foreground) 12%, transparent)',
+        }}
+      >
+        <motion.div
+          key={look.finish ?? 'plain'}
+          initial={{ opacity: 0.4 }}
+          animate={{ opacity: 1 }}
+          className="size-full rounded-[50%]"
+          style={{
+            background: clothOf(tableFinishById(look.finish)?.swatch),
+            boxShadow:
+              'inset 0 0 0 1px color-mix(in oklab, var(--color-table-shade) 60%, transparent), inset 0 14px 40px color-mix(in oklab, var(--color-table-shade) 65%, transparent)',
+          }}
+        />
+      </div>
+
+      {trying && (
+        <span className="absolute top-3 left-3 z-10 rounded-full bg-background/70 px-2.5 py-1 text-2xs font-medium text-muted-foreground backdrop-blur">
+          Trying on
+        </span>
+      )}
+
+      {/* A phone lays the three in a row; from md they stack down the cloth,
+          the way a seat reads: the deck, your cards, then you. */}
+      <div className="absolute inset-x-0 top-[34%] bottom-0 flex items-center justify-center gap-5 md:top-[12%] md:bottom-4 md:flex-col md:gap-6">
+        <motion.div key={`back-${back.id}`} className="flex" {...POP}>
+          <span className="-rotate-6">
+            <CardBack design={back} size="sm" className="md:h-24 md:w-16" />
+          </span>
+          <span className="-ml-5 rotate-6 md:-ml-7">
+            <CardBack design={back} size="sm" className="md:h-24 md:w-16" />
+          </span>
+        </motion.div>
+
+        <motion.div key={`face-${look.face}`} className="flex gap-1.5" {...POP}>
+          {HOLE.map((card) => (
+            <span key={card.suit}>
+              <PlayingCard card={card} face={look.face} size="sm" className="md:hidden" />
+              <PlayingCard card={card} face={look.face} size="md" className="hidden md:flex" />
+            </span>
+          ))}
+        </motion.div>
+
+        <div className="relative">
+          <motion.span
+            key={`ring-${look.ring ?? 'none'}`}
+            className="block rounded-full shadow-xl shadow-black/40"
+            style={{ background: ring?.ring, padding: ring ? 4 : 0 }}
+            {...POP}
+          >
+            <PlayerAvatar spec={avatar} size={192} className="size-14 md:size-24" />
+          </motion.span>
+          <motion.span
+            key={`button-${look.button}`}
+            className="absolute -top-1.5 -right-4 md:-right-6"
+            initial={{ scale: 0.4, rotate: -40 }}
+            animate={{ scale: 1, rotate: 0 }}
+            transition={SPRING}
+          >
+            <DealerDisc
+              id={look.button}
+              className="size-7 text-xs shadow-lg shadow-black/40 md:size-10 md:text-base"
+            />
+          </motion.span>
+        </div>
+      </div>
     </div>
   )
 }
 
-/** The four suits as a given deck face draws them. */
-function SuitRow({ face }: { face: string }) {
-  const fourColour = face === 'face-fourcolor'
-  const bold = face === 'face-contrast'
-  const light = face === 'face-minimal'
-  const big = face === 'face-bigindex'
-  const weight = bold ? 'font-black' : light ? 'font-light' : undefined
+/** A changed piece settles in rather than swapping. */
+const POP = {
+  initial: { opacity: 0, scale: 0.9, y: 6 },
+  animate: { opacity: 1, scale: 1, y: 0 },
+  transition: SPRING,
+} as const
+
+// --- the grid -------------------------------------------------------------------
+
+function Tile({
+  option,
+  equipped,
+  selected,
+  onSelect,
+}: {
+  option: Option
+  equipped: boolean
+  selected: boolean
+  onSelect: () => void
+}) {
   return (
-    <span className={cn('flex gap-0.5 leading-none', big ? 'text-base' : 'text-sm')}>
-      <span className={cn('text-suit-red', weight)}>♥</span>
-      <span className={cn('text-foreground', weight)}>♠</span>
-      <span className={cn(fourColour ? 'text-suit-blue' : 'text-suit-red', weight)}>♦</span>
-      <span className={cn(fourColour ? 'text-suit-green' : 'text-foreground', weight)}>♣</span>
+    <motion.button
+      type="button"
+      onClick={onSelect}
+      aria-pressed={selected}
+      aria-label={option.name}
+      whileTap={{ scale: 0.95 }}
+      transition={SPRING}
+      className={cn(
+        'relative flex flex-col items-center gap-2 rounded-2xl bg-foreground/[0.04] px-2 pt-3 pb-2.5 ring-offset-2 ring-offset-popover transition-[background-color,box-shadow]',
+        selected ? 'bg-foreground/[0.08] ring-2 ring-foreground/80' : 'hover:bg-foreground/[0.07]',
+      )}
+    >
+      <span className={cn('flex h-16 items-center justify-center', option.lock && 'opacity-60')}>
+        <OptionArt option={option} />
+      </span>
+      <span className="w-full truncate text-center text-xs font-medium">{option.name}</span>
+      <TileTag option={option} equipped={equipped} />
+    </motion.button>
+  )
+}
+
+function TileTag({ option, equipped }: { option: Option; equipped: boolean }) {
+  const money = useMoney()
+  const base = 'flex h-4 max-w-full items-center gap-1 text-2xs tabular-nums'
+  const lock = option.lock
+  if (!lock) {
+    return equipped ? (
+      <span className={cn(base, 'font-semibold text-primary')}>
+        <Check className="size-3" strokeWidth={3} /> In use
+      </span>
+    ) : (
+      <span className={cn(base, 'text-muted-foreground')}>Yours</span>
+    )
+  }
+  if (lock.by === 'streak') {
+    return (
+      <span className={cn(base, 'text-streak')}>
+        <Flame className="size-2.5 shrink-0" />
+        Day {lock.day}
+      </span>
+    )
+  }
+  if (lock.by === 'shop') {
+    return (
+      <span className={cn(base, 'text-muted-foreground')}>
+        <ShoppingBag className="size-2.5 shrink-0" />
+        {money(lock.item.price)}
+      </span>
+    )
+  }
+  return (
+    <span className={cn(base, 'text-muted-foreground')}>
+      <Lock className="size-2.5 shrink-0" />
+      <span className="truncate">
+        {lock.by === 'members' ? 'Members' : `Win ${venueById(lock.venue)?.name ?? ''}`}
+      </span>
     </span>
   )
 }
 
-function FaceOption({
-  label,
-  selected,
-  locked = false,
-  onSelect,
-  children,
-}: {
-  label: string
-  selected: boolean
-  locked?: boolean
-  onSelect: () => void
-  children: React.ReactNode
-}) {
+function OptionArt({ option }: { option: Option }) {
+  const avatar = useProfile((s) => s.avatar) ?? FALLBACK_AVATAR
+  const nothing = (
+    <span className="grid size-11 place-items-center rounded-full border border-dashed border-foreground/25 text-xs text-muted-foreground">
+      —
+    </span>
+  )
+  switch (option.kind) {
+    case 'back':
+      return <CardBack design={cardBackById(option.id ?? '')} size="sm" />
+    case 'face':
+      return <SuitRow face={option.id ?? 'classic'} className="text-lg" />
+    case 'finish':
+      return (
+        <span
+          className="block h-11 w-16 rounded-[50%] shadow-inner shadow-black/40 ring-[3px] ring-table-rail"
+          style={{ background: clothOf(tableFinishById(option.id)?.swatch) }}
+        />
+      )
+    case 'ring':
+      return (
+        <span
+          className="block rounded-full"
+          style={{ background: avatarRingById(option.id)?.ring, padding: option.id ? 3 : 0 }}
+        >
+          <PlayerAvatar spec={avatar} size={96} className="size-12" />
+        </span>
+      )
+    case 'button':
+      return option.id ? <DealerDisc id={option.id} className="size-10 text-sm" /> : nothing
+    case 'sound':
+      return <SoundBars pack={soundPackById(option.id)} className="h-9 gap-1" bar="w-1.5" />
+  }
+}
+
+// --- the action -----------------------------------------------------------------
+
+/** Under the table: that it is on, or how the thing being tried on is come by. */
+function Action({ option, onShop }: { option: Option; onShop: (id: string) => void }) {
+  const money = useMoney()
+  const base =
+    'flex h-12 w-full items-center justify-center gap-2 rounded-2xl px-4 text-[0.9375rem] font-semibold transition active:scale-[0.98]'
+  const inert = cn(base, 'bg-foreground/[0.05] text-muted-foreground active:scale-100')
+  const lock = option.lock
+
+  if (!lock) {
+    return (
+      <p className={inert}>
+        <Check className="size-4" /> In use
+      </p>
+    )
+  }
+  if (lock.by === 'shop') {
+    return (
+      <button
+        type="button"
+        onClick={() => {
+          sound.play('tap')
+          onShop(lock.item.id)
+        }}
+        className={cn(base, 'bg-primary text-primary-foreground hover:bg-primary/90')}
+      >
+        <ShoppingBag className="size-4 shrink-0" />
+        <span className="truncate tabular-nums">At Pearl’s counter · {money(lock.item.price)}</span>
+      </button>
+    )
+  }
+  if (lock.by === 'members') {
+    return (
+      <Link
+        href={membershipForShopItem(lock.item.id)}
+        className={cn(base, 'bg-foreground/[0.07] text-foreground hover:bg-foreground/[0.12]')}
+      >
+        <Lock className="size-4 shrink-0" />
+        <span className="truncate tabular-nums">
+          {lock.item.price > 0 ? `Members · ${money(lock.item.price)}` : 'With the membership'}
+        </span>
+      </Link>
+    )
+  }
+  if (lock.by === 'streak') {
+    return (
+      <p className={inert}>
+        <Flame className="size-4 shrink-0 text-streak" />
+        <span className="truncate">Keep a {lock.day}-day streak</span>
+      </p>
+    )
+  }
   return (
-    <button
-      onClick={onSelect}
-      className={cn(
-        // **A fixed width *and* a fixed height.** The width is not `flex-1`
-        // because in a strip there is no width to share. The height is fixed
-        // because the labels are not the same length: "Big Index" is one line
-        // and "High-Contrast" is two, and a row of tiles that grow to their own
-        // content is a row of tiles at three different heights (Will,
-        // 2026-09-22). Sized for the two-line case so the one-line tiles match
-        // it rather than the other way round, with the suits and the label
-        // centred in whatever is left.
-        'relative flex h-[4.75rem] w-[5.25rem] shrink-0 flex-col items-center justify-center gap-1.5 rounded-xl border border-foreground/10 bg-foreground/[0.02] px-2 transition',
-        selected ? 'ring-2 ring-foreground/70' : 'hover:ring-2 hover:ring-foreground/25',
-        locked && 'opacity-40',
-      )}
-    >
-      {children}
-      <span className="text-center text-xs font-medium leading-tight">{label}</span>
-      {locked && <Lock className="absolute right-1.5 top-1.5 size-3 text-muted-foreground" />}
-    </button>
+    <p className={inert}>
+      <Lock className="size-4 shrink-0" />
+      <span className="truncate">Win {venueById(lock.venue)?.name ?? ''} first</span>
+    </p>
   )
 }
