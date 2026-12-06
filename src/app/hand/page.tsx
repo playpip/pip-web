@@ -210,7 +210,9 @@ function OutcomeHeadline({ outcome, finished }: { outcome: Outcome | null; finis
 /** The invite — always in view, pinned to the bottom over a soft fade. */
 function StickyCta({ eyebrow }: { eyebrow: string }) {
   return (
-    <div className="sticky bottom-0 z-10 -mx-6 mt-8 bg-gradient-to-t from-background via-background to-transparent px-6 pb-6 pt-10">
+    // A blur that fades in, not the page's colour: over a table finish's glow
+    // (FeltBackdrop) a `from-background` fade was a black block.
+    <div className="sticky bottom-0 isolate z-10 -mx-6 mt-8 px-6 pb-6 pt-10 before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:bg-background/10 before:backdrop-blur-xl before:[mask-image:linear-gradient(to_bottom,transparent,black_2.5rem)]">
       <div className="mx-auto flex w-full max-w-md flex-col items-center gap-2.5 text-center">
         <p className="text-sm text-muted-foreground">{eyebrow}</p>
         <Link

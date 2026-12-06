@@ -521,8 +521,12 @@ function MembershipStep({ status }: { status: SyncStatus }) {
       </div>
       {/* Pinned, so the button is on screen however short the phone. Room
           above it and a short fade, so the cards scroll away under it rather
-          than butting against it. */}
-      <div className="sticky bottom-0 -mx-6 mt-5 bg-background px-6 pt-4 pb-[max(env(safe-area-inset-bottom),0.75rem)] before:pointer-events-none before:absolute before:inset-x-0 before:-top-8 before:h-8 before:bg-gradient-to-t before:from-background before:to-transparent">
+          than butting against it.
+
+          The backing is a blur that fades in, not the page's colour: with a
+          table finish on, the page behind is the felt's glow (FeltBackdrop),
+          and a flat `bg-background` bar was a black block across it. */}
+      <div className="sticky bottom-0 isolate -mx-6 mt-5 px-6 pt-4 pb-[max(env(safe-area-inset-bottom),0.75rem)] before:pointer-events-none before:absolute before:inset-x-0 before:-top-8 before:bottom-0 before:-z-10 before:bg-background/10 before:backdrop-blur-xl before:[mask-image:linear-gradient(to_bottom,transparent,black_2.5rem)]">
         <button type="button" onClick={go} className={primary}>
           {choice === 'member' ? 'See membership plans' : 'Continue for free'}
         </button>
