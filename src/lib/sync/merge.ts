@@ -147,6 +147,14 @@ export function mergeProfiles(local: ProfileData, remote: ProfileData, side: Sid
     // which `??` would read as "nothing to say" and quietly restore the ring
     // from the other device on every sync.
     avatarRing: winner.avatarRing ?? null,
+    // Null is "I stopped saving", the same shape as the ring. An item the
+    // union of `owned` now holds is no longer being saved for.
+    savingFor:
+      winner.savingFor &&
+      !local.owned.includes(winner.savingFor) &&
+      !remote.owned.includes(winner.savingFor)
+        ? winner.savingFor
+        : null,
     dealerButton: winner.dealerButton ?? loser.dealerButton,
     soundPack: winner.soundPack ?? loser.soundPack,
     tableTalk: winner.tableTalk,
@@ -478,6 +486,7 @@ function pickUnhandled(winner: ProfileData, loser: ProfileData): Partial<Profile
     'deckFace',
     'tableFinish',
     'avatarRing',
+    'savingFor',
     'dealerButton',
     'soundPack',
     'tableTalk',

@@ -408,6 +408,17 @@ const SHOP_NOUNS: Record<ShopItemKind, string | null> = {
   sound: 'sound pack',
 }
 
+/** What kind of thing an item is, for a line that names it outside its shelf. */
+export const SHOP_KIND_LABELS: Record<ShopItemKind, string> = {
+  back: 'Card back',
+  face: 'Deck',
+  finish: 'Table finish',
+  souvenir: 'Souvenir',
+  ring: 'Avatar ring',
+  button: 'Dealer button',
+  sound: 'Sound pack',
+}
+
 export function membershipForShopItem(id: string): string {
   return `${membershipFor('cosmetics')}&item=${encodeURIComponent(id)}`
 }

@@ -150,12 +150,31 @@ Cheap to decide now, a migration to fix later — so it is decided.
 Rule 1 still governs: a member card back is a card back. Style and story, never
 edge.
 
-## Surfacing doctrine
+## Surfacing
 
-Same as the chip shelf: **the shop is there when you go looking.** No sale
-banners, no NEW dots, no rotating stock, no countdowns. Prices span the whole
-game so the shop is fun at a 400-chip Roll (finishes) and at a million (you
-know the one).
+**Changed on 2026-12-06 (Will).** The rule used to be "the shop is there when
+you go looking": nothing outside the shop ever mentioned it. Nobody was looking.
+The week of 23–29 Nov had 235 daily reward claims and no sign of anybody
+spending them, so the shop now says three things outside its own door. Still no
+sale banners, no rotating stock, no countdowns, and nothing is ever payable in
+money.
+
+- **Your chips on the shop's row.** The sidebar's "Pearl's counter" row ends in
+  your chip balance. Your own Roll, shown only to you.
+- **Saving for.** An item you cannot afford yet has "Save up for this" where Buy
+  would be. One item at a time (`profile.savingFor`, `PERSIST_VERSION` 33): it
+  wears a bookmark on its tile, and Home shows it under the daily reward with a
+  bar and what is left to go. When the Roll covers it the card says so and opens
+  the shop on it. Buying it clears the pin; so does Stop.
+- **Now in reach.** With nothing pinned, Home names the dearest item the Roll
+  has come to cover since the shop was last opened, once. Opening the shop marks
+  that Roll as seen (`pip.shopSeenRoll`, this device only), so the line goes
+  until a bigger Roll covers something dearer.
+
+The rules are `lib/shopWant.ts` (tested in `tests/shopWant.test.ts`); the card is
+`components/menu/ShopWant.tsx`.
+
+**Events** (Umami, names only): `shop-open`, `shop-save`, `shop-buy`.
 
 ## Follow-ups (discussed, deliberately not in v1)
 

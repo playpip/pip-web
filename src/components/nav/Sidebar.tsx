@@ -49,6 +49,8 @@ import { socialEnabled } from '@/lib/social/api'
 import { syncConfigured } from '@/lib/sync/client'
 import { sound } from '@/lib/sound'
 import { cn } from '@/lib/utils'
+import { useHydrated } from '@/lib/useHydrated'
+import { shortChips } from '@/lib/useMoney'
 import { useEntitlement } from '@/store/entitlement'
 import { useProfile } from '@/store/profile'
 import { useSocial } from '@/store/social'
@@ -164,10 +166,16 @@ function NavLink({ item, onGo }: { item: Item; onGo?: () => void }) {
 function Action({
   icon: Icon,
   label,
+  trail,
+  trailLabel,
   onClick,
 }: {
   icon: LucideIcon
   label: string
+  /** A quiet figure at the row's end: your chips, on the shop's row. */
+  trail?: string
+  /** What the figure counts, for a screen reader: the row has no room for the word. */
+  trailLabel?: string
   onClick: () => void
 }) {
   return (
@@ -181,6 +189,12 @@ function Action({
     >
       <Icon className="size-5 shrink-0 lg:size-[1.125rem]" />
       <span className="min-w-0 flex-1 truncate">{label}</span>
+      {trail && (
+        <span className="shrink-0 text-xs tabular-nums text-muted-foreground/80">
+          {trail}
+          {trailLabel && <span className="sr-only"> {trailLabel}</span>}
+        </span>
+      )}
     </button>
   )
 }
@@ -190,6 +204,8 @@ function SidebarBody({ onGo }: { onGo?: () => void }) {
   const unread = useSocial((s) => s.unread)
   const member = useEntitlement()
   const signedOut = useSync((s) => s.ready && s.status === 'signed-out') && syncConfigured()
+  const hydrated = useHydrated()
+  const roll = useProfile((s) => s.roll)
   const [profileOpen, setProfileOpen] = useState(false)
   const openOwn = useOpenOwnProfile(() => setProfileOpen(true))
   const [styleOpen, setStyleOpen] = useState(false)
@@ -275,7 +291,14 @@ function SidebarBody({ onGo }: { onGo?: () => void }) {
           ))}
       </nav>
       <div className="flex flex-col gap-0.5 border-t border-foreground/[0.07] pt-3">
-        <Action icon={ShoppingBag} label="Pearl’s counter" onClick={() => setShopOpen(true)} />
+        <Action
+          icon={ShoppingBag}
+          label="Pearl’s counter"
+          // Your chips, where they are spent. Your own Roll, shown only to you.
+          trail={hydrated ? shortChips(roll) : undefined}
+          trailLabel="chips"
+          onClick={() => setShopOpen(true)}
+        />
         <Action icon={Palette} label="Style" onClick={() => setStyleOpen(true)} />
         {!member && (
           <NavLink item={{ href: '/membership', label: 'Membership', icon: Crown }} onGo={onGo} />

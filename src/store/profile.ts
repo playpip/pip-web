@@ -194,6 +194,12 @@ export interface ProfileState {
   streak: PlayStreak
   /** Chip Shop purchases (item ids). Style, never edge — see docs/shop.md. */
   owned: string[]
+  /**
+   * The one Chip Shop item the player is saving up for (an item id), or null.
+   * Pinned in the shop, shown on Home with how far there is to go, and cleared
+   * when it is bought (lib/shopWant).
+   */
+  savingFor: string | null
   /** Equipped deck face: 'classic' or an owned face id (e.g. 'face-fourcolor'). */
   deckFace: string
   /** Equipped table finish (an owned finish id), or null for the plain table. */
@@ -351,6 +357,8 @@ export interface ProfileState {
   setHaptics: (value: boolean) => void
   /** Buy a Chip Shop item: deducts the price, records ownership. No-op if owned or short. */
   buyItem: (id: string, price: number) => void
+  /** Pin a Chip Shop item to save up for, or null to stop. */
+  setSavingFor: (id: string | null) => void
   setDeckFace: (id: string) => void
   setTableFinish: (id: string | null) => void
   setAvatarRing: (id: string | null) => void
@@ -414,7 +422,7 @@ export interface ProfileState {
 /** The dealer button everybody starts with — free, and the one already on the table. */
 const DEFAULT_DEALER_BUTTON = DEALER_BUTTONS[0].id
 
-export const PERSIST_VERSION = 32
+export const PERSIST_VERSION = 33
 const PERSIST_KEY = 'pip.profile'
 
 /** A kind you have never answered a spot from. */
@@ -454,6 +462,7 @@ export const useProfile = create<ProfileState>()(
       daily: null,
       streak: emptyStreak(),
       owned: [],
+      savingFor: null,
       deckFace: 'classic',
       tableFinish: null,
       avatarRing: null,
@@ -579,8 +588,14 @@ export const useProfile = create<ProfileState>()(
         set((s) => {
           // Spending never moves peakRoll — rank is about winnings, not thrift.
           if (s.owned.includes(id) || s.roll < price) return s
-          return { owned: [...s.owned, id], roll: s.roll - price }
+          return {
+            owned: [...s.owned, id],
+            roll: s.roll - price,
+            // Bought is no longer being saved for.
+            ...(s.savingFor === id ? { savingFor: null } : {}),
+          }
         }),
+      setSavingFor: (id) => set({ savingFor: id }),
       setDeckFace: (id) => set({ deckFace: id }),
       setTableFinish: (id) => set({ tableFinish: id }),
       setAvatarRing: (id) => set({ avatarRing: id }),
@@ -732,6 +747,7 @@ export const useProfile = create<ProfileState>()(
           daily: null,
           streak: emptyStreak(),
           owned: [],
+          savingFor: null,
           deckFace: 'classic',
           tableFinish: null,
           avatarRing: null,
@@ -952,6 +968,8 @@ export function migrateProfile(persisted: unknown, fromVersion: number): Profile
   if (fromVersion < 32) {
     s.rating = { ...parseRating(s.rating), peak: null, history: [], dayStart: null }
   }
+  // v32 → v33: the Chip Shop item being saved for (lib/shopWant). Nothing yet.
+  if (fromVersion < 33) s.savingFor = null
   return s
 }
 

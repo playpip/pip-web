@@ -18,10 +18,10 @@
 // members' shelf is its own tab. Nothing in this room has ever been payable in
 // cash.
 
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
-import { Check, Flame, Lock, Play, XIcon } from 'lucide-react'
+import { Bookmark, Check, Flame, Lock, Play, XIcon } from 'lucide-react'
 import {
   Dialog,
   DialogClose,
@@ -56,6 +56,8 @@ import {
 } from '@/config/shop'
 import type { Card } from '@/lib/poker/cards'
 import { useMoney } from '@/lib/useMoney'
+import { track } from '@/lib/analytics'
+import { markShopSeen } from '@/lib/shopWant'
 import { sound, type Cue } from '@/lib/sound'
 import { cn } from '@/lib/utils'
 
@@ -118,9 +120,12 @@ const SPRING = { type: 'spring', stiffness: 380, damping: 28 } as const
 export function ShopDialog({
   open,
   onOpenChange,
+  item,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
+  /** Open on this item's shelf with it selected (the Home card). */
+  item?: string
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -129,7 +134,7 @@ export function ShopDialog({
         showCloseButton={false}
       >
         {/* Mounted only while open, so each visit starts on the card backs. */}
-        {open && <Shop />}
+        {open && <Shop initial={item} />}
       </DialogContent>
     </Dialog>
   )
@@ -147,7 +152,7 @@ function useEquipped() {
     (item.kind === 'sound' && profile.soundPack === item.id)
 }
 
-function Shop() {
+function Shop({ initial }: { initial?: string }) {
   const money = useMoney()
   const profile = useProfile()
   const member = useEntitlement()
@@ -172,12 +177,23 @@ function Shop() {
     [profile.owned, profile.venueRecords, profile.roll, member],
   )
 
-  const [shelfId, setShelfId] = useState<ShelfId>('back')
+  // A visit: counted, and everything this Roll covers has now been seen
+  // (lib/shopWant), so Home stops saying what came into reach.
+  useEffect(() => {
+    track('shop-open')
+    markShopSeen(useProfile.getState().roll)
+  }, [])
+
+  // Opened on an item (the Home card): its shelf, with it selected.
+  const from = initial ? SHELVES.find((s) => s.items.some((i) => i.id === initial)) : undefined
+  const [shelfId, setShelfId] = useState<ShelfId>(from?.id ?? 'back')
   const shelf = SHELVES.find((s) => s.id === shelfId) ?? SHELVES[0]
 
   // What each shelf has selected, remembered while the shop is open. A shelf
   // you have not touched opens on the thing you are wearing from it.
-  const [picked, setPicked] = useState<Partial<Record<ShelfId, string>>>({})
+  const [picked, setPicked] = useState<Partial<Record<ShelfId, string>>>(
+    from && initial ? { [from.id]: initial } : {},
+  )
   const item =
     shelf.items.find((i) => i.id === picked[shelfId]) ??
     shelf.items.find(isEquipped) ??
@@ -269,6 +285,7 @@ function Shop() {
                 item={entry}
                 status={shopStatus(entry, ctx)}
                 equipped={isEquipped(entry)}
+                saving={profile.savingFor === entry.id}
                 selected={entry.id === item.id}
                 onSelect={() => select(entry)}
               />
@@ -302,12 +319,15 @@ function Tile({
   item,
   status,
   equipped,
+  saving,
   selected,
   onSelect,
 }: {
   item: ShopItem
   status: ShopStatus
   equipped: boolean
+  /** The one item being saved for: it wears a bookmark. */
+  saving: boolean
   selected: boolean
   onSelect: () => void
 }) {
@@ -325,6 +345,12 @@ function Tile({
         selected ? 'bg-foreground/[0.08] ring-2 ring-foreground/80' : 'hover:bg-foreground/[0.07]',
       )}
     >
+      {saving && status === 'short' && (
+        <Bookmark
+          aria-label="Saving for this"
+          className="absolute top-1.5 right-1.5 size-3.5 fill-primary text-primary"
+        />
+      )}
       <span className={cn('flex h-16 items-center justify-center', locked && 'opacity-60')}>
         <ShopItemArt item={item} />
       </span>
@@ -396,8 +422,8 @@ function TileStatus({
   )
 }
 
-/** The small picture on a tile — also the daily reward's picture of a streak item. */
-function ShopItemArt({ item }: { item: ShopItem }) {
+/** The small picture on a tile — also Home's picture of the item being saved for. */
+export function ShopItemArt({ item }: { item: ShopItem }) {
   const avatar = useProfile((s) => s.avatar)
   switch (item.kind) {
     case 'back':
@@ -721,9 +747,45 @@ function Action({
   }
 
   if (status === 'short') {
+    const short = item.price - profile.roll
+    if (profile.savingFor === item.id) {
+      // The bar is the button's own fill: how much of the price the Roll covers.
+      return (
+        <div className={cn(inert, 'relative overflow-hidden px-4 text-foreground')}>
+          <span
+            aria-hidden
+            className="absolute inset-y-0 left-0 bg-primary/25"
+            style={{ width: `${Math.min(100, (profile.roll / item.price) * 100)}%` }}
+          />
+          <span className="relative flex min-w-0 flex-1 items-center gap-2">
+            <Bookmark className="size-4 shrink-0 fill-primary text-primary" />
+            <span className="truncate tabular-nums">Saving · {money(short)} to go</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              sound.play('tap')
+              profile.setSavingFor(null)
+            }}
+            className="relative shrink-0 rounded-full px-3 py-1 text-sm font-medium text-muted-foreground transition hover:bg-foreground/10 hover:text-foreground"
+          >
+            Stop
+          </button>
+        </div>
+      )
+    }
     return (
-      <button type="button" disabled className={inert}>
-        {money(item.price)} · {money(item.price - profile.roll)} short
+      <button
+        type="button"
+        onClick={() => {
+          sound.play('tap')
+          profile.setSavingFor(item.id)
+          track('shop-save')
+        }}
+        className={quiet}
+      >
+        <Bookmark className="size-4 shrink-0" />
+        <span className="truncate tabular-nums">Save up for this · {money(short)} to go</span>
       </button>
     )
   }
@@ -743,6 +805,7 @@ function Action({
         if (timer.current) clearTimeout(timer.current)
         sound.play('call')
         profile.buyItem(item.id, item.price)
+        track('shop-buy')
         // Bought things go straight on. A souvenir goes on the shelf.
         if (item.kind !== 'souvenir') equip(true)
       }}

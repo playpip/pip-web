@@ -17,6 +17,7 @@ import { ProfileDialog } from '@/components/profile/ProfileDialog'
 import { hasPlaceholderName } from '@/lib/newPlayer'
 import { useProfile } from '@/store/profile'
 import { ShopDialog } from './ShopDialog'
+import { ShopWant } from './ShopWant'
 import { ChallengeCard } from './ChallengeCard'
 import { CategoryCard } from './CategoryCard'
 import { LadderStrip } from './LadderStrip'
@@ -51,6 +52,8 @@ export function Home() {
   const { name, roll, avatar, venueRecords, challengeWins, challengesPlayed } = useProfile()
   const money = useMoney()
   const [shopOpen, setShopOpen] = useState(false)
+  // The item the shop opens on, when the Home card for it was the way in.
+  const [shopItem, setShopItem] = useState<string | undefined>(undefined)
   const [profileOpen, setProfileOpen] = useState(false)
   const gettingStartedDismissed = useProfile((s) => s.gettingStartedDismissed)
 
@@ -116,6 +119,13 @@ export function Home() {
         {/* Last week's hands and days, for a player who played (lib/lastWeek). */}
         <LastWeekLine />
         <DailyRewardSlot />
+        {/* The item you are saving for, or one your chips now cover (lib/shopWant). */}
+        <ShopWant
+          onOpen={(id) => {
+            setShopItem(id)
+            setShopOpen(true)
+          }}
+        />
         {/* The one ask for notifications: the system's in the app, a card in a browser. */}
         <LobbyPush />
         {/* A first visit deals you in as "Player" with a random face
@@ -291,6 +301,7 @@ export function Home() {
               face={pearl && <PlayerAvatar spec={pearl.avatar} size={44} />}
               onClick={() => {
                 sound.play('tap')
+                setShopItem(undefined)
                 setShopOpen(true)
               }}
               delay={0.3}
@@ -319,7 +330,7 @@ export function Home() {
         </div>
       </div>
 
-      <ShopDialog open={shopOpen} onOpenChange={setShopOpen} />
+      <ShopDialog open={shopOpen} onOpenChange={setShopOpen} item={shopItem} />
       <ProfileDialog open={profileOpen} onOpenChange={setProfileOpen} />
     </PageShell>
   )
