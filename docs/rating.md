@@ -251,7 +251,9 @@ things to make people look at it and covet it. Like chess.com").
 
 ### The share card (2026-12-06)
 
-The leaderboard's "Your Pip Rating" card has a **Share** button. It opens a
+The leaderboard's "Your Pip Rating" card has a **Share** button, and so does
+the rating sheet on Home (without your place, which the sheet does not load).
+It opens a
 square picture of the rating: your face and name, the number, your band in a
 pill (or "Provisional"), the six-band ladder with where you stand, your place on
 the board if you have one, and `playpip.io`.

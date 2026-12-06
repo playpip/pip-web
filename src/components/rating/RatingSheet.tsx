@@ -5,9 +5,9 @@
 // in: "Hide me from the leaderboard". Members: the graph and what is moving it.
 // Free players: one quiet line to the membership.
 
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { ChevronRight, Trophy } from 'lucide-react'
+import { ChevronRight, Share2, Trophy } from 'lucide-react'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
 import { ToggleRow } from '@/components/settings/ToggleRow'
 import { membershipFor } from '@/config/membership'
@@ -30,6 +30,7 @@ import { useProfile } from '@/store/profile'
 import { useSync } from '@/store/sync'
 import { BandLadder } from './BandLadder'
 import { RatingHistory } from './RatingHistory'
+import { ShareRating } from './ShareRating'
 
 const KIND_LABELS: Record<RatingKind, string> = {
   'preflop-call': 'Calls before the flop',
@@ -69,6 +70,7 @@ function Body() {
   const ready = useSync((s) => s.ready) || devSignedIn()
 
   useEffect(() => trackOnce('rating-sheet-opened'), [])
+  const [sharing, setSharing] = useState(false)
 
   const value = ratingOf(rating.core)
   const decisions = rating.core.decisions
@@ -107,6 +109,23 @@ function Body() {
       </div>
 
       <BandLadder rating={value} provisional={provisional} />
+
+      {/* A picture of it to send (ShareRating). Nothing to share before a
+          first graded decision. */}
+      {decisions > 0 && (
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          onClick={() => {
+            sound.play('tap')
+            setSharing(true)
+          }}
+          className="flex h-11 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 active:scale-[0.98]"
+        >
+          <Share2 className="size-4" /> Share your rating
+        </button>
+      )}
+      <ShareRating open={sharing} onOpenChange={setSharing} />
 
       <div className="rounded-2xl bg-foreground/[0.03] p-4 text-sm leading-relaxed text-muted-foreground">
         Your rating comes from your decisions at a Hold’em table: every call and fold facing a bet,
