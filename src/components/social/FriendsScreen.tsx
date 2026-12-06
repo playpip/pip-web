@@ -43,6 +43,7 @@ import { useSocial } from '@/store/social'
 import { useSync } from '@/store/sync'
 import { BadgeMarks, challengeHref, Face, profileHref, RowButton, SectionLabel } from './parts'
 import { Flair } from '@/components/Flair'
+import { track, trackOnce } from '@/lib/analytics'
 import { PlayerView } from './PlayerView'
 import { ProfileDialog } from '@/components/profile/ProfileDialog'
 
@@ -78,6 +79,7 @@ export function FriendsScreen() {
     return t === 'inbox' || t === 'find' ? t : 'friends'
   })
   const [editing, setEditing] = useState(false)
+  useEffect(() => trackOnce('friends-opened'), [])
   // A wide screen shows the friend you pick beside the list.
   const wide = useMediaQuery('(min-width: 1152px)')
   const [picked, setPicked] = useState<string | null>(null)
@@ -481,6 +483,7 @@ function FriendsTab({
                 whileTap={{ scale: 0.93 }}
                 onClick={() => {
                   sound.play('tap')
+                  track('friend-challenge-tapped')
                   router.push(challengeHref(f.handle))
                 }}
                 className="group flex w-[4.75rem] shrink-0 flex-col items-center gap-1.5 will-change-transform"

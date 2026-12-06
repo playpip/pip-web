@@ -73,6 +73,10 @@ const DESCRIBED_ON_PRIVACY: Record<string, string> = {
   'shop-open': 'someone opened the shop',
   'shop-save': 'someone picked an item to save up for',
   'shop-buy': 'someone bought an item with chips',
+  'friends-opened': 'someone opened their friends',
+  'friend-request-sent': 'someone sent a friend request',
+  'friend-request-accepted': 'someone accepted a friend request',
+  'friend-challenge-tapped': 'someone tapped to challenge a friend',
 }
 
 /** `track('x')` and `trackOnce('x')`, single or double quoted, literals only. */

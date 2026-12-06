@@ -32,6 +32,7 @@ import { VENUES } from '@/config/venues'
 import { backdropById } from '@/config/backdrops'
 import { BackdropDialog } from './BackdropDialog'
 import { Flair } from '@/components/Flair'
+import { track } from '@/lib/analytics'
 import {
   answerFriend,
   blockPlayer,
@@ -189,7 +190,13 @@ function Card({
     }
     switch (player.relation) {
       case 'friends':
-        return { label: 'Challenge', run: () => router.push(challengeHref(player.handle)) }
+        return {
+          label: 'Challenge',
+          run: () => {
+            track('friend-challenge-tapped')
+            router.push(challengeHref(player.handle))
+          },
+        }
       case 'received':
         return {
           label: 'Accept friend request',

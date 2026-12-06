@@ -194,8 +194,10 @@ earned one never looks like a free one (`tests/flairs.test.ts` holds that).
 
 - **Where it is chosen:** the shop's Flairs shelf, and the Flair tab in Style.
 - **Where it shows now:** after your own name in the sidebar and the bar, after
-  the name on a profile, and after a friend's name in the friends list.
-- **Not yet:** multiplayer seats, the leaderboard, and search results.
+  the name on a profile, after a friend's name in the friends list, and at a
+  multiplayer seat (the nameplate, the room lobby and the player's sheet). The
+  room server reads it with the rating as they sit down (`rooms/src/rating.ts`).
+- **Not yet:** the leaderboard and search results.
 - **Stored** as `profile.flair` on the device (`PERSIST_VERSION` 34) and, for a
   player with a public profile, `player_profiles.flair`, sent by
   `set_profile_flair` whenever it changes

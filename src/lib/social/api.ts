@@ -8,6 +8,7 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { AvatarSpec } from '@/lib/avatar'
+import { track } from '@/lib/analytics'
 import { syncConfigured, getSupabase } from '@/lib/sync/client'
 import { type Badge, parseBadges } from './badges'
 import { type Card, type ShowKey, parseCard, parseShown } from './card'
@@ -291,12 +292,17 @@ export async function myFriends(): Promise<Result<Friend[]>> {
 }
 
 /** Ask, or say yes if they already asked you. */
-export function requestFriend(handle: string): Promise<Result<Relation>> {
-  return rpc('request_friend', { p_handle: handle })
+export async function requestFriend(handle: string): Promise<Result<Relation>> {
+  const r = await rpc<Relation>('request_friend', { p_handle: handle })
+  // Counted, never who: the name of the event and nothing else (lib/analytics).
+  if (r.ok) track('friend-request-sent')
+  return r
 }
 
-export function answerFriend(handle: string, accept: boolean): Promise<Result<Relation>> {
-  return rpc('answer_friend', { p_handle: handle, p_accept: accept })
+export async function answerFriend(handle: string, accept: boolean): Promise<Result<Relation>> {
+  const r = await rpc<Relation>('answer_friend', { p_handle: handle, p_accept: accept })
+  if (r.ok && accept) track('friend-request-accepted')
+  return r
 }
 
 /** Unfriend, or take back a request. */
