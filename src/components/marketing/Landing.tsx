@@ -112,9 +112,12 @@ function Header() {
   return (
     <header
       data-safe-top
-      className="sticky top-0 z-40 border-b border-foreground/5 bg-background/70 backdrop-blur-xl"
+      className="@container sticky top-0 z-40 border-b border-foreground/5 bg-background/70 backdrop-blur-xl"
     >
-      <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-6 md:px-10">
+      {/* The side padding stops growing with the text, and Learn gives way
+          below 16rem of bar (200% text on a phone): the wordmark, Learn and the
+          CTA together were wider than the screen, and the CTA lost. */}
+      <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-[min(1.5rem,24px)] md:px-10">
         <Link href="/" aria-label="Pip home">
           <Wordmark />
         </Link>
@@ -139,7 +142,7 @@ function Header() {
           </Link>
           <Link
             href="/learn"
-            className="rounded-full px-3 py-2 text-sm text-muted-foreground transition hover:text-foreground"
+            className="hidden rounded-full px-3 py-2 text-sm text-muted-foreground transition hover:text-foreground @[16rem]:block"
           >
             Learn
           </Link>
@@ -1067,7 +1070,7 @@ function Membership() {
               <Link
                 href="/membership"
                 onClick={() => sound.play('tap')}
-                className="group inline-flex items-center gap-2 rounded-2xl bg-foreground/[0.06] px-6 py-3.5 text-base font-semibold transition hover:bg-foreground/10 active:scale-[0.98]"
+                className="group inline-flex max-w-full flex-wrap items-center justify-center gap-x-2 rounded-2xl bg-foreground/[0.06] px-[min(1.5rem,24px)] py-3.5 text-center text-base font-semibold transition hover:bg-foreground/10 active:scale-[0.98]"
               >
                 See the membership
                 <ArrowRight className="size-4 transition group-hover:translate-x-0.5" />

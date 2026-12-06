@@ -41,7 +41,10 @@ export function PlayButton({ size = 'lg', className }: { size?: 'sm' | 'lg'; cla
       href="/game"
       onClick={() => sound.play('call')}
       className={cn(
-        'group inline-flex items-center gap-2 rounded-2xl bg-primary px-6 py-3.5 text-base font-semibold text-primary-foreground transition hover:bg-primary/90 active:scale-[0.98]',
+        // Wraps and stays inside its column: at 200% text on a phone "Continue ·
+        // 200 chips" on one line is wider than the screen. The side padding stops
+        // growing with the text for the same reason.
+        'group inline-flex max-w-full flex-wrap items-center justify-center gap-x-2 rounded-2xl bg-primary px-[min(1.5rem,24px)] py-3.5 text-center text-base font-semibold text-primary-foreground transition hover:bg-primary/90 active:scale-[0.98]',
         className,
       )}
     >
