@@ -33,6 +33,8 @@ export interface PlayerRow {
   ring: string | null
   /** Team Pip, Verified and the rest, in the order they are shown. */
   badges: Badge[]
+  /** The flair after their name (config/flairs), where the list carries it. */
+  flair?: string | null
 }
 
 export interface Player extends PlayerRow {
@@ -100,6 +102,7 @@ type RawRow = {
   avatar: AvatarSpec | null
   ring: string | null
   badges?: unknown
+  flair?: unknown
 }
 
 const toRow = (r: RawRow): PlayerRow => ({
@@ -108,6 +111,7 @@ const toRow = (r: RawRow): PlayerRow => ({
   avatar: r.avatar,
   ring: r.ring,
   badges: parseBadges(r.badges),
+  flair: typeof r.flair === 'string' ? r.flair : null,
 })
 
 // --- your profile -------------------------------------------------------------
@@ -152,14 +156,20 @@ export function setMemberBadge(show: boolean): Promise<Result<null>> {
 /** The handle and badges behind each account, for leaderboard rows. Signed in only. */
 export async function handlesFor(
   userIds: string[],
-): Promise<Map<string, { handle: string; badges: Badge[] }>> {
-  const out = new Map<string, { handle: string; badges: Badge[] }>()
+): Promise<Map<string, { handle: string; badges: Badge[]; flair: string | null }>> {
+  const out = new Map<string, { handle: string; badges: Badge[]; flair: string | null }>()
   if (userIds.length === 0) return out
-  const r = await rpc<{ user_id: string; handle: string; badges: unknown }[]>('handles_for', {
-    p_users: userIds.slice(0, 200),
-  })
+  const r = await rpc<{ user_id: string; handle: string; badges: unknown; flair?: unknown }[]>(
+    'handles_for',
+    { p_users: userIds.slice(0, 200) },
+  )
   if (r.ok)
-    for (const x of r.value) out.set(x.user_id, { handle: x.handle, badges: parseBadges(x.badges) })
+    for (const x of r.value)
+      out.set(x.user_id, {
+        handle: x.handle,
+        badges: parseBadges(x.badges),
+        flair: typeof x.flair === 'string' ? x.flair : null,
+      })
   return out
 }
 

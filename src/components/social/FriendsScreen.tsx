@@ -255,7 +255,7 @@ function Person({
   children,
 }: {
   person: PlayerRow
-  /** The flair after their name. A friend's. */
+  /** The flair after their name, when the row is not given one by its list. */
   flair?: string | null
   note?: string
   /** Their Pip Rating, at the end of the row. A friend who shows theirs. */
@@ -271,7 +271,7 @@ function Person({
       <span className="min-w-0 flex-1">
         <span className="flex min-w-0 items-center font-medium">
           <span className="truncate">{person.name}</span>
-          <Flair id={flair} size={15} className="ml-1.5" />
+          <Flair id={flair ?? person.flair} size={15} className="ml-1.5" />
           <BadgeMarks badges={person.badges} />
         </span>
         <span className="block truncate text-xs text-muted-foreground">

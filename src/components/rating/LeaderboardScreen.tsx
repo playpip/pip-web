@@ -15,6 +15,7 @@ import type { Badge } from '@/lib/social/badges'
 import { handlesFor, socialEnabled } from '@/lib/social/api'
 import { trackOnce } from '@/lib/analytics'
 import { Share2 } from 'lucide-react'
+import { Flair } from '@/components/Flair'
 import { ShareRating } from './ShareRating'
 import { devSignedIn } from '@/lib/multiplayer/client'
 import { bandFor, bandProgress, isProvisional, ratingOf, weekStartOf } from '@/lib/rating'
@@ -40,9 +41,9 @@ export function LeaderboardScreen() {
   const [failed, setFailed] = useState(false)
   const [tab, setTab] = useState<Tab>('top')
   // Who each row is, so a signed-in player can open their profile.
-  const [people, setPeople] = useState<Map<string, { handle: string; badges: Badge[] }>>(
-    () => new Map(),
-  )
+  const [people, setPeople] = useState<
+    Map<string, { handle: string; badges: Badge[]; flair: string | null }>
+  >(() => new Map())
   const ids = useMemo(
     () =>
       board
@@ -315,8 +316,9 @@ function Rows({
   firstPlace?: number
   you?: number
   /** Handles and badges by account, when signed in: a row with one opens the profile. */
-  people?: Map<string, { handle: string; badges: Badge[] }>
+  people?: Map<string, { handle: string; badges: Badge[]; flair: string | null }>
 }) {
+  const ownFlair = useProfile((s) => s.flair)
   if (!rows) {
     return (
       <ul className="flex flex-col gap-2" aria-busy>
@@ -357,6 +359,8 @@ function Rows({
               )}
               <span className="flex min-w-0 flex-1 items-center text-sm font-medium">
                 <span className="truncate">{row.name}</span>
+                {/* Your own is the one on this device: live before the server has it. */}
+                <Flair id={mine ? ownFlair : who?.flair} size={14} className="ml-1.5" />
                 {who && <BadgeMarks badges={who.badges} />}
                 {mine && <span className="ml-1.5 text-xs text-muted-foreground">You</span>}
               </span>
