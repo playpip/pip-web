@@ -49,6 +49,7 @@ import { socialEnabled } from '@/lib/social/api'
 import { syncConfigured } from '@/lib/sync/client'
 import { sound } from '@/lib/sound'
 import { cn } from '@/lib/utils'
+import { Flair } from '@/components/Flair'
 import { useHydrated } from '@/lib/useHydrated'
 import { shortChips } from '@/lib/useMoney'
 import { useEntitlement } from '@/store/entitlement'
@@ -73,7 +74,7 @@ interface Item {
  * profile. Tapping the row opens your profile (`useOpenOwnProfile`).
  */
 function Who({ onOpen }: { onOpen: () => void }) {
-  const { name, avatar, peakRoll, avatarRing, rating } = useProfile()
+  const { name, avatar, peakRoll, avatarRing, rating, flair } = useProfile()
   const handle = useSocial((s) => s.me?.handle)
   const rated = ratingEnabled()
   const value = ratingOf(rating.core)
@@ -93,7 +94,10 @@ function Who({ onOpen }: { onOpen: () => void }) {
         <span className="size-11 shrink-0 rounded-full bg-foreground/[0.08]" />
       )}
       <span className="min-w-0 flex-1 leading-tight">
-        <span className="block truncate font-medium">{name || 'Player'}</span>
+        <span className="flex min-w-0 items-center gap-1.5 font-medium">
+          <span className="truncate">{name || 'Player'}</span>
+          <Flair id={flair} size={15} />
+        </span>
         {/* The rating sits under the name, where the eye already is, rather than
             out at the row's end beside the drawer's close button. */}
         {rated ? (

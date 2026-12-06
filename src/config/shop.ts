@@ -13,10 +13,21 @@ import {
   STREAK_BACKS,
   type CardBackDesign,
 } from './cardBacks'
+import { BACKDROPS, backdropOwnedId } from './backdrops'
+import { FLAIRS } from './flairs'
 import { membershipFor } from './membership'
 import { KITCHEN_TABLE, SIDE_TABLES, VENUES } from './venues'
 
-export type ShopItemKind = 'back' | 'face' | 'finish' | 'souvenir' | 'ring' | 'button' | 'sound'
+export type ShopItemKind =
+  | 'back'
+  | 'face'
+  | 'finish'
+  | 'souvenir'
+  | 'ring'
+  | 'button'
+  | 'sound'
+  | 'backdrop'
+  | 'flair'
 
 export interface ShopItem {
   id: string
@@ -105,12 +116,36 @@ export const TABLE_FINISHES: readonly TableFinish[] = [
     swatch: '#2F6B4F',
   },
   {
+    id: 'finish-clay',
+    kind: 'finish',
+    name: 'Clay',
+    blurb: 'Warm, plain, and the cheapest way to change the room.',
+    price: 1_000,
+    swatch: '#8A5A46',
+  },
+  {
     id: 'finish-slate',
     kind: 'finish',
     name: 'Slate',
     blurb: 'Cool, grey, all business.',
     price: 2_500,
     swatch: '#5C6672',
+  },
+  {
+    id: 'finish-lagoon',
+    kind: 'finish',
+    name: 'Lagoon',
+    blurb: 'Deep water, seen from the side.',
+    price: 4_000,
+    swatch: '#2E6F74',
+  },
+  {
+    id: 'finish-plum',
+    kind: 'finish',
+    name: 'Plum',
+    blurb: 'Darker than it sounds, and better for it.',
+    price: 5_000,
+    swatch: '#5A3C63',
   },
   {
     id: 'finish-walnut',
@@ -121,12 +156,36 @@ export const TABLE_FINISHES: readonly TableFinish[] = [
     swatch: '#6B4A36',
   },
   {
+    id: 'finish-dune',
+    kind: 'finish',
+    name: 'Dune',
+    blurb: 'Sand at dusk. Hard to spill a drink on.',
+    price: 10_000,
+    swatch: '#9A8562',
+  },
+  {
+    id: 'finish-navy',
+    kind: 'finish',
+    name: 'Navy',
+    blurb: 'Pressed, buttoned, and a little too serious.',
+    price: 12_000,
+    swatch: '#263A5E',
+  },
+  {
     id: 'finish-midnight',
     kind: 'finish',
     name: 'Midnight',
     blurb: 'For all-nighters that stay classy.',
     price: 15_000,
     swatch: '#232936',
+  },
+  {
+    id: 'finish-rosewood',
+    kind: 'finish',
+    name: 'Rosewood',
+    blurb: 'A red that has been polished for years.',
+    price: 20_000,
+    swatch: '#7A4250',
   },
   {
     id: 'finish-forest',
@@ -259,6 +318,22 @@ export const SOUVENIRS: readonly ShopItem[] = [
   },
 ]
 
+// --- backgrounds ----------------------------------------------------------------
+// Paintings to put behind a profile (config/backdrops). The game's own are
+// free and are not shop items; the priced places are, and are held in `owned`
+// as `backdrop-<id>` once bought. Streak ones are earned (lib/dailyReward).
+
+export const SHOP_BACKDROPS: readonly ShopItem[] = BACKDROPS.filter(
+  (b) => b.price !== undefined || b.streakDay !== undefined,
+).map((b) => ({
+  id: backdropOwnedId(b.id),
+  kind: 'backdrop' as const,
+  name: b.name,
+  blurb: b.blurb ?? '',
+  price: b.price ?? 0,
+  streakDay: b.streakDay,
+}))
+
 /**
  * Souvenirs wear the award-chip template (docs/awards.md's "one chip, many
  * faces") — bought chips on the same shelf as the earned ones, visually
@@ -302,6 +377,13 @@ const BACK_BLURBS: Record<string, string> = {
   lilac: 'Quiet, and in no hurry.',
   midnight: 'Lights low, focus high.',
   'back-penny': 'Everyone’s first splurge.',
+  'back-terracotta': 'Baked, and still warm.',
+  'back-lagoon': 'Rings on still water.',
+  'back-plum': 'Ripe. Possibly overripe.',
+  'back-mustard': 'Loud, on purpose.',
+  'back-frost': 'Cold hands, clear head.',
+  'back-indigo': 'The colour of a long night going well.',
+  'back-coral': 'Bright enough to be seen across the room.',
   'back-powder': 'Soft as a fold.',
   'back-noir': 'Black on black. Says nothing, loudly.',
   'back-racing': 'Goes faster. (It doesn’t.)',
@@ -357,7 +439,9 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
   ...AVATAR_RINGS.map(cosmeticItem('ring')),
   ...DEALER_BUTTONS.map(cosmeticItem('button')),
   ...SOUND_PACKS.map(cosmeticItem('sound')),
+  ...FLAIRS.map(cosmeticItem('flair')),
   ...SOUVENIRS,
+  ...SHOP_BACKDROPS,
 ]
 
 // --- where an item stands ------------------------------------------------------
@@ -406,6 +490,8 @@ const SHOP_NOUNS: Record<ShopItemKind, string | null> = {
   ring: 'ring',
   button: 'dealer button',
   sound: 'sound pack',
+  backdrop: 'profile background',
+  flair: 'flair',
 }
 
 /** What kind of thing an item is, for a line that names it outside its shelf. */
@@ -417,6 +503,8 @@ export const SHOP_KIND_LABELS: Record<ShopItemKind, string> = {
   ring: 'Avatar ring',
   button: 'Dealer button',
   sound: 'Sound pack',
+  backdrop: 'Profile background',
+  flair: 'Flair',
 }
 
 export function membershipForShopItem(id: string): string {

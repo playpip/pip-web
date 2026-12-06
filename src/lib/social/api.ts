@@ -44,6 +44,8 @@ export interface Player extends PlayerRow {
   searchable: boolean
   /** The painting behind them (config/backdrops), or null for the one their rank gives. */
   backdrop: string | null
+  /** The flair after their name (config/flairs), or null. */
+  flair: string | null
 }
 
 export interface MyProfile extends PlayerRow {
@@ -130,6 +132,11 @@ export async function readMyProfile(): Promise<MyProfile | null | undefined> {
     searchable: data.searchable as boolean,
     showMember: data.show_member !== false,
   }
+}
+
+/** The flair after your name, as others see it. Sent whenever you change it. */
+export function setProfileFlair(id: string | null): Promise<Result<null>> {
+  return rpc('set_profile_flair', { p_flair: id })
 }
 
 /** Choose the painting behind your profile; null goes back to the one your rank gives. */
@@ -235,6 +242,7 @@ export async function getPlayer(handle: string): Promise<Result<Player | null>> 
       friendsSince: (v.friendsSince as string | null) ?? null,
       searchable: v.searchable === true,
       backdrop: typeof v.backdrop === 'string' ? v.backdrop : null,
+      flair: typeof v.flair === 'string' ? v.flair : null,
     },
   }
 }
@@ -254,13 +262,20 @@ export interface Friend extends PlayerRow {
   since: string
   /** Their Pip Rating, when they show it and it is past provisional. */
   rating: number | null
+  /** The flair after their name, or null. */
+  flair: string | null
 }
 
 export async function myFriends(): Promise<Result<Friend[]>> {
   const r =
-    await rpc<(RawRow & { status: FriendStatus; since: string; rating?: number | null })[]>(
-      'my_friends',
-    )
+    await rpc<
+      (RawRow & {
+        status: FriendStatus
+        since: string
+        rating?: number | null
+        flair?: string | null
+      })[]
+    >('my_friends')
   return r.ok
     ? {
         ok: true,
@@ -269,6 +284,7 @@ export async function myFriends(): Promise<Result<Friend[]>> {
           status: x.status,
           since: x.since,
           rating: typeof x.rating === 'number' ? x.rating : null,
+          flair: typeof x.flair === 'string' ? x.flair : null,
         })),
       }
     : r

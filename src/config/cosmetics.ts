@@ -363,7 +363,7 @@ export const SOUND_PACKS: readonly SoundPack[] = [
 
 export const DEFAULT_SOUND_PACK = SOUND_PACKS[0]
 
-/** Every cosmetic in this file, for the shop and the tests that sweep them. */
+/** Every cosmetic in this file, for the shop and the tests that sweep them. Flairs are in config/flairs. */
 export const ALL_COSMETICS: readonly Cosmetic[] = [
   ...AVATAR_RINGS,
   ...DEALER_BUTTONS,

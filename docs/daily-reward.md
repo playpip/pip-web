@@ -33,6 +33,7 @@ a retention feature, and the one place Pip hands out chips for turning up.
   | 28, 56 | The pick again: what is left of day 7's three |
   | 30 | Hearth dealer button |
   | 40 | The Night Train background |
+  | 45 | Ember flair |
   | 60 | Embers table finish |
   | 75 | The Observatory background |
   | 90 | Northern Lights background |
@@ -40,6 +41,7 @@ a retention feature, and the one place Pip hands out chips for turning up.
   | 120 | The Bridge background |
   | 150 | Crackle sound pack |
   | 200 | Phoenix card back |
+  | 220 | Comet flair |
   | 250 | The Balloons background |
   | 300 | The Picture House background |
   | 365 | The Year (souvenir) |

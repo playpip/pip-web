@@ -31,6 +31,7 @@ import { RANKS } from '@/config/ranks'
 import { VENUES } from '@/config/venues'
 import { backdropById } from '@/config/backdrops'
 import { BackdropDialog } from './BackdropDialog'
+import { Flair } from '@/components/Flair'
 import {
   answerFriend,
   blockPlayer,
@@ -164,6 +165,7 @@ function Card({
   const [more, setMore] = useState(false)
   const [safety, setSafety] = useState<'block' | 'report' | null>(null)
   const [backdropOpen, setBackdropOpen] = useState(false)
+  const ownFlair = useProfile((s) => s.flair)
   const self = player.relation === 'self'
   const shownRank = player.shown.includes('rank') ? player.card.rank : undefined
   const tiles = shownTiles(player.shown, player.card, player.rating)
@@ -225,7 +227,15 @@ function Card({
             <Face avatar={player.avatar} ring={player.ring} size={112} />
           </motion.div>
           <div className="min-w-0 max-w-full">
-            <h1 className="break-words text-3xl font-semibold tracking-tight">{player.name}</h1>
+            <h1 className="break-words text-3xl font-semibold tracking-tight">
+              {player.name}
+              {/* Your own is the one on this device: it is live before the server has it. */}
+              <Flair
+                id={self ? ownFlair : player.flair}
+                size={24}
+                className="ml-2 inline-block align-[-0.1em]"
+              />
+            </h1>
             {player.badges.length > 0 && (
               <span className="mt-2 block">
                 <BadgeChips badges={player.badges} />

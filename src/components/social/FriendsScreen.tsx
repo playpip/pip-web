@@ -42,6 +42,7 @@ import { useSlowGames, useSlowGamesLive } from '@/store/slowGames'
 import { useSocial } from '@/store/social'
 import { useSync } from '@/store/sync'
 import { BadgeMarks, challengeHref, Face, profileHref, RowButton, SectionLabel } from './parts'
+import { Flair } from '@/components/Flair'
 import { PlayerView } from './PlayerView'
 import { ProfileDialog } from '@/components/profile/ProfileDialog'
 
@@ -248,9 +249,12 @@ function Person({
   onOpen,
   active = false,
   rating,
+  flair,
   children,
 }: {
   person: PlayerRow
+  /** The flair after their name. A friend's. */
+  flair?: string | null
   note?: string
   /** Their Pip Rating, at the end of the row. A friend who shows theirs. */
   rating?: number | null
@@ -265,6 +269,7 @@ function Person({
       <span className="min-w-0 flex-1">
         <span className="flex min-w-0 items-center font-medium">
           <span className="truncate">{person.name}</span>
+          <Flair id={flair} size={15} className="ml-1.5" />
           <BadgeMarks badges={person.badges} />
         </span>
         <span className="block truncate text-xs text-muted-foreground">
@@ -521,6 +526,7 @@ function FriendsTab({
               active={wide && picked === f.handle}
               onOpen={wide ? () => onPick(f.handle) : undefined}
               rating={f.rating}
+              flair={f.flair}
             />
           ))}
         </Group>

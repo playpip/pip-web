@@ -212,6 +212,8 @@ export interface ProfileState {
    * player picked.
    */
   avatarRing: string | null
+  /** The flair after your name (config/flairs), or null for none. */
+  flair: string | null
   /** Equipped dealer button. Always set — the house's is free and is the default. */
   dealerButton: string
   /** Equipped sound pack. Always set — 'sound-house' is what Pip has always been. */
@@ -362,6 +364,7 @@ export interface ProfileState {
   setDeckFace: (id: string) => void
   setTableFinish: (id: string | null) => void
   setAvatarRing: (id: string | null) => void
+  setFlair: (id: string | null) => void
   setDealerButton: (id: string) => void
   setSoundPack: (id: string) => void
   /** Sitting down at today's Daily — marks it played immediately. */
@@ -423,7 +426,7 @@ export interface ProfileState {
 /** The dealer button everybody starts with — free, and the one already on the table. */
 const DEFAULT_DEALER_BUTTON = DEALER_BUTTONS[0].id
 
-export const PERSIST_VERSION = 33
+export const PERSIST_VERSION = 34
 const PERSIST_KEY = 'pip.profile'
 
 /** A kind you have never answered a spot from. */
@@ -467,6 +470,7 @@ export const useProfile = create<ProfileState>()(
       deckFace: 'classic',
       tableFinish: null,
       avatarRing: null,
+      flair: null,
       dealerButton: DEFAULT_DEALER_BUTTON,
       soundPack: DEFAULT_SOUND_PACK.id,
       challengeWins: [],
@@ -600,6 +604,7 @@ export const useProfile = create<ProfileState>()(
       setDeckFace: (id) => set({ deckFace: id }),
       setTableFinish: (id) => set({ tableFinish: id }),
       setAvatarRing: (id) => set({ avatarRing: id }),
+      setFlair: (id) => set({ flair: id }),
       setDealerButton: (id) => set({ dealerButton: id }),
       // The pack is applied to the engine by whoever sets it (the Style picker)
       // and at boot (AppBoot). Not here: the store is persisted state and
@@ -756,6 +761,7 @@ export const useProfile = create<ProfileState>()(
           deckFace: 'classic',
           tableFinish: null,
           avatarRing: null,
+          flair: null,
           dealerButton: DEFAULT_DEALER_BUTTON,
           soundPack: DEFAULT_SOUND_PACK.id,
           challengeWins: [],
@@ -975,6 +981,8 @@ export function migrateProfile(persisted: unknown, fromVersion: number): Profile
   }
   // v32 → v33: the Chip Shop item being saved for (lib/shopWant). Nothing yet.
   if (fromVersion < 33) s.savingFor = null
+  // v33 → v34: the flair after your name (config/flairs). None chosen.
+  if (fromVersion < 34) s.flair = null
   return s
 }
 

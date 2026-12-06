@@ -85,19 +85,24 @@ const NOUNS: Record<ShopItem['kind'], string> = {
   souvenir: '',
   face: 'deck',
   sound: 'sound pack',
+  backdrop: 'background',
+  flair: 'flair',
 }
 
 /** Everything the streak hands over, in the order it is earned. */
 export const MILESTONES: readonly StreakUnlock[] = [
-  ...SHOP_ITEMS.filter((item) => item.streakDay !== undefined).map((item) => ({
-    day: item.streakDay as number,
-    id: item.id,
-    name: NOUNS[item.kind] ? `${item.name} ${NOUNS[item.kind]}` : item.name,
-    blurb: item.blurb,
-    item,
-    venue: null,
-    backdrop: null,
-  })),
+  // Backgrounds are listed from config/backdrops below, with their painting.
+  ...SHOP_ITEMS.filter((item) => item.streakDay !== undefined && item.kind !== 'backdrop').map(
+    (item) => ({
+      day: item.streakDay as number,
+      id: item.id,
+      name: NOUNS[item.kind] ? `${item.name} ${NOUNS[item.kind]}` : item.name,
+      blurb: item.blurb,
+      item,
+      venue: null,
+      backdrop: null,
+    }),
+  ),
   ...BACKDROPS.filter((b) => b.streakDay !== undefined).map((b) => ({
     day: b.streakDay as number,
     id: backdropOwnedId(b.id),

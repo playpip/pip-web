@@ -3,7 +3,7 @@
 // The game's own paintings, the venues and the rooms off the lobby, are free:
 // choosing one says something about where you play. The places at the end are
 // not venues (scripts/art/scenes/backdrops.ts) and are earned by a streak
-// (`streakDay`, lib/dailyReward), never sold. A profile with none chosen keeps
+// (`streakDay`, lib/dailyReward) or bought with chips (`price`, config/shop). A profile with none chosen keeps
 // the old rule: the venue that matches its rank when the rank is shown, the
 // multiplayer table when it is not.
 //
@@ -15,8 +15,10 @@ export interface Backdrop {
   name: string
   /** The painting, a square JPEG under /public. */
   src: string
-  /** Earned on this day of a streak by the daily reward. Absent: free. */
+  /** Earned on this day of a streak by the daily reward. */
   streakDay?: number
+  /** Chips, at Pearl's counter (config/shop). Neither this nor a streak day: free. */
+  price?: number
   /** One dry line, for the reward that hands it over. */
   blurb?: string
 }
@@ -33,6 +35,14 @@ const place = (id: string, name: string, streakDay: number, blurb: string): Back
   name,
   src: `/backdrops/${id}.jpg`,
   streakDay,
+  blurb,
+})
+
+const sold = (id: string, name: string, price: number, blurb: string): Backdrop => ({
+  id,
+  name,
+  src: `/backdrops/${id}.jpg`,
+  price,
   blurb,
 })
 
@@ -90,6 +100,17 @@ export const BACKDROPS: readonly Backdrop[] = [
   place('bridge', 'The Bridge', 120, 'Strung with lights from one side to the other.'),
   place('balloons', 'The Balloons', 250, 'Up, quietly, at dusk.'),
   place('picture-house', 'The Picture House', 300, 'Your name is not on the marquee. It could be.'),
+  // Places, sold at Pearl's counter.
+  sold('cabin', 'The Cabin', 2_000, 'Snowed in, and not sorry.'),
+  sold('motel', 'The Motel', 5_000, 'Vacancy. There is always vacancy.'),
+  sold('pier', 'The Pier', 8_000, 'The big wheel, still turning after hours.'),
+  sold('rooftop', 'The Rooftop', 12_000, 'Two chairs, a string of lights, the whole city.'),
+  sold(
+    'glasshouse',
+    'The Glasshouse',
+    20_000,
+    'Warm inside. Somebody left the lights on for the plants.',
+  ),
 ]
 
 const byId = new Map(BACKDROPS.map((b) => [b.id, b]))
@@ -99,9 +120,14 @@ export function backdropOwnedId(id: string): string {
   return `backdrop-${id}`
 }
 
-/** Can this player put it behind their profile? Free ones always; the rest once earned. */
+/** Can this player put it behind their profile? Free ones always; the rest once earned or bought. */
 export function backdropUnlocked(b: Backdrop, owned: ReadonlySet<string>): boolean {
-  return b.streakDay === undefined || owned.has(backdropOwnedId(b.id))
+  return (b.streakDay === undefined && b.price === undefined) || owned.has(backdropOwnedId(b.id))
+}
+
+/** The painting behind an `owned` id (`backdrop-<id>`), for the shop's picture of it. */
+export function backdropByOwnedId(ownedId: string): Backdrop | undefined {
+  return byId.get(ownedId.replace(/^backdrop-/, ''))
 }
 
 /** The painting an id names, or undefined: none chosen, or one Pip no longer has. */

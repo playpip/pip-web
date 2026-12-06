@@ -16,6 +16,7 @@ import {
   readMyProfile,
   readNotices,
   refreshMyCard,
+  setProfileFlair,
   socialEnabled,
   watchNotices,
 } from '@/lib/social/api'
@@ -65,6 +66,11 @@ export const useSocial = create<SocialState>()((set, get) => ({
         stopWatch = stop
       })
     }
+    // The flair is chosen on this device and worn in public: send it when it
+    // changes, for a player who has a profile to wear it on.
+    useProfile.subscribe((state, previous) => {
+      if (state.flair !== previous.flair && get().me) void setProfileFlair(state.flair)
+    })
     const initial = useSync.getState()
     apply(initial.status, initial.ready)
     useSync.subscribe((state, previous) => {
@@ -95,6 +101,8 @@ export const useSocial = create<SocialState>()((set, get) => ({
         ring: p.avatarRing,
         card: cardOf(p, me.shown),
       })
+      // And the flair with them, in case it was chosen while signed out.
+      void setProfileFlair(p.flair)
     }
   },
 

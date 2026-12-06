@@ -42,6 +42,8 @@ import { characterById } from '@/config/cast'
 import { SHOP_BACKS, cardBackById, type CardBackDesign } from '@/config/cardBacks'
 import { avatarRingById, dealerButtonById, soundPackById, type SoundPack } from '@/config/cosmetics'
 import { venueById } from '@/config/venues'
+import { backdropByOwnedId } from '@/config/backdrops'
+import { Flair } from '@/components/Flair'
 import {
   DECK_FACES,
   SHOP_ITEMS,
@@ -87,6 +89,8 @@ const SHELVES: readonly { id: ShelfId; label: string; items: readonly ShopItem[]
   { id: 'ring', label: 'Rings', items: openShelf('ring') },
   { id: 'button', label: 'Buttons', items: openShelf('button') },
   { id: 'sound', label: 'Sound', items: openShelf('sound') },
+  { id: 'flair', label: 'Flairs', items: openShelf('flair') },
+  { id: 'backdrop', label: 'Backgrounds', items: openShelf('backdrop') },
   { id: 'souvenir', label: 'Souvenirs', items: SOUVENIRS.filter((s) => !earned(s)) },
   { id: 'members', label: 'Members', items: SHOP_ITEMS.filter((item) => item.membersOnly) },
   {
@@ -148,6 +152,7 @@ function useEquipped() {
     (item.kind === 'finish' && profile.tableFinish === item.id) ||
     (item.kind === 'back' && profile.cardBack === item.id) ||
     (item.kind === 'ring' && profile.avatarRing === item.id) ||
+    (item.kind === 'flair' && profile.flair === item.id) ||
     (item.kind === 'button' && profile.dealerButton === item.id) ||
     (item.kind === 'sound' && profile.soundPack === item.id)
 }
@@ -382,11 +387,13 @@ function TileStatus({
     const label =
       item.kind === 'souvenir'
         ? 'On your shelf'
-        : item.price > 0
-          ? 'Owned'
-          : item.membersOnly
-            ? 'Included'
-            : 'Free'
+        : item.kind === 'backdrop'
+          ? 'Yours'
+          : item.price > 0
+            ? 'Owned'
+            : item.membersOnly
+              ? 'Included'
+              : 'Free'
     return <span className={cn(base, 'text-muted-foreground')}>{label}</span>
   }
   if (status === 'streak') {
@@ -451,6 +458,17 @@ export function ShopItemArt({ item }: { item: ShopItem }) {
       return <SoundBars pack={soundPackById(item.id)} className="h-9 gap-1" bar="w-1.5" />
     case 'souvenir':
       return <AwardChip award={souvenirAward(item)} earned size={48} />
+    case 'flair':
+      return <Flair id={item.id} size={40} />
+    case 'backdrop':
+      return (
+        <img
+          src={backdropByOwnedId(item.id)?.src}
+          alt=""
+          loading="lazy"
+          className="h-14 w-[5.25rem] rounded-lg object-cover"
+        />
+      )
   }
 }
 
@@ -578,6 +596,46 @@ function StageArt({ item }: { item: ShopItem }) {
       )
     case 'sound':
       return <SoundStage item={item} />
+    case 'flair':
+      // Your name, wearing it, the way it reads everywhere else.
+      return (
+        <div className="flex flex-col items-center gap-3">
+          {/* A phone's stage is short: the name wearing it is the preview there. */}
+          <span className="hidden sm:block">
+            <Flair id={item.id} size={88} className="drop-shadow-2xl" />
+          </span>
+          <p className="flex max-w-[16rem] items-center gap-2 rounded-full bg-background/70 py-1.5 pr-3.5 pl-1.5 text-base font-semibold backdrop-blur">
+            <PlayerAvatar spec={avatar} size={56} className="size-7" />
+            <span className="truncate">{profile.name}</span>
+            <Flair id={item.id} size={18} />
+          </p>
+        </div>
+      )
+    case 'backdrop':
+      // The top of your profile, wearing it.
+      return (
+        <div className="w-[min(17rem,82%)] overflow-hidden rounded-2xl border border-white/10 bg-card shadow-2xl shadow-black/50">
+          <div className="relative h-14 sm:h-28 md:h-36">
+            <img
+              src={backdropByOwnedId(item.id)?.src}
+              alt=""
+              className="absolute inset-0 size-full object-cover"
+            />
+            <div className="absolute inset-0 bg-gradient-to-b from-black/10 via-black/20 to-card" />
+          </div>
+          <div className="relative -mt-7 flex flex-col items-center pb-3 md:-mt-9 md:pb-4">
+            <PlayerAvatar
+              spec={avatar}
+              size={128}
+              ring={avatarRingById(profile.avatarRing)}
+              className="size-12 ring-4 ring-card md:size-16"
+            />
+            <p className="mt-1 hidden max-w-[90%] truncate text-sm font-semibold sm:block">
+              {profile.name}
+            </p>
+          </div>
+        </div>
+      )
     case 'souvenir':
       return (
         <motion.div
@@ -661,6 +719,7 @@ function Action({
     if (item.kind === 'face') profile.setDeckFace(on ? item.id : 'classic')
     if (item.kind === 'finish') profile.setTableFinish(on ? item.id : null)
     if (item.kind === 'ring') profile.setAvatarRing(on ? item.id : null)
+    if (item.kind === 'flair') profile.setFlair(on ? item.id : null)
     if (item.kind === 'back' && on) profile.setCardBack(item.id)
     if (item.kind === 'button' && on) profile.setDealerButton(item.id)
     if (item.kind === 'sound' && on) {
@@ -684,10 +743,22 @@ function Action({
         </button>
       )
     }
+    if (item.kind === 'backdrop') {
+      // Chosen on the profile itself, where it is seen (social/BackdropDialog).
+      return (
+        <p className={inert}>
+          <Check className="size-4" /> Yours. Choose it on your profile.
+        </p>
+      )
+    }
     if (equipped) {
       // Only the categories with a "nothing" can be taken off; a card back,
       // a dealer button and a sound pack are always something.
-      const removable = item.kind === 'face' || item.kind === 'finish' || item.kind === 'ring'
+      const removable =
+        item.kind === 'face' ||
+        item.kind === 'finish' ||
+        item.kind === 'ring' ||
+        item.kind === 'flair'
       return removable ? (
         <button
           type="button"
@@ -807,7 +878,7 @@ function Action({
         profile.buyItem(item.id, item.price)
         track('shop-buy')
         // Bought things go straight on. A souvenir goes on the shelf.
-        if (item.kind !== 'souvenir') equip(true)
+        if (item.kind !== 'souvenir' && item.kind !== 'backdrop') equip(true)
       }}
       className={cn(primary, confirming && 'bg-foreground text-background hover:bg-foreground/90')}
     >

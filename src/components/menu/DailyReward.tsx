@@ -571,6 +571,7 @@ function Unwrapped({ unlock }: { unlock: StreakUnlock }) {
     if (!item) return
     sound.play('call')
     if (item.kind === 'ring') profile.setAvatarRing(item.id)
+    if (item.kind === 'flair') profile.setFlair(item.id)
     if (item.kind === 'back') profile.setCardBack(item.id)
     if (item.kind === 'button') profile.setDealerButton(item.id)
     if (item.kind === 'finish') profile.setTableFinish(item.id)

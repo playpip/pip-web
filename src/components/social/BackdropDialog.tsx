@@ -6,7 +6,7 @@
 // by a streak, and can be looked at before they are.
 
 import { useMemo, useState } from 'react'
-import { Check, Flame, Loader2, Wand2, XIcon } from 'lucide-react'
+import { Check, Flame, Loader2, ShoppingBag, Wand2, XIcon } from 'lucide-react'
 import {
   Dialog,
   DialogClose,
@@ -168,6 +168,7 @@ function Picker({
                 selected={picked === b.id}
                 current={saved === b.id}
                 streakDay={backdropUnlocked(b, owned) ? undefined : b.streakDay}
+                price={backdropUnlocked(b, owned) ? undefined : b.price}
                 onSelect={() => pick(b.id)}
               >
                 <img
@@ -192,6 +193,11 @@ function Picker({
           >
             {busy ? (
               <Loader2 className="size-4 animate-spin" />
+            ) : locked && painting?.price !== undefined ? (
+              <>
+                <ShoppingBag className="size-4" /> At Pearl’s counter ·{' '}
+                {painting.price.toLocaleString('en-GB')}
+              </>
             ) : locked ? (
               <>
                 <Flame className="size-4 text-streak" /> Keep a {painting?.streakDay}-day streak
@@ -215,6 +221,7 @@ function Tile({
   selected,
   current,
   streakDay,
+  price,
   onSelect,
   children,
 }: {
@@ -224,6 +231,8 @@ function Tile({
   current: boolean
   /** Not earned yet: the streak day that hands it over. */
   streakDay?: number
+  /** Not bought yet: what it costs at Pearl's counter. */
+  price?: number
   onSelect: () => void
   children: React.ReactNode
 }) {
@@ -247,6 +256,12 @@ function Tile({
       </span>
       <span className="flex items-center gap-1.5 px-1 pb-0.5 text-xs font-medium">
         <span className="min-w-0 flex-1 truncate">{name}</span>
+        {price !== undefined && (
+          <span className="flex shrink-0 items-center gap-0.5 text-2xs text-muted-foreground tabular-nums">
+            <ShoppingBag className="size-2.5" />
+            {price.toLocaleString('en-GB')}
+          </span>
+        )}
         {streakDay !== undefined && (
           <span className="flex shrink-0 items-center gap-0.5 text-2xs text-streak tabular-nums">
             <Flame className="size-2.5" />

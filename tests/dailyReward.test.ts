@@ -67,7 +67,7 @@ test('roundNice gives chip counts a person would say', (t) => {
 test('streak unlocks fall on their days and nowhere else', (t) => {
   t.deepEqual(
     [...new Set(MILESTONES.map((m) => m.day))],
-    [7, 14, 18, 21, 30, 40, 60, 75, 90, 100, 120, 150, 200, 250, 300, 365],
+    [7, 14, 18, 21, 30, 40, 45, 60, 75, 90, 100, 120, 150, 200, 220, 250, 300, 365],
   )
   t.is(rewardFor(14, 100, false).unlock?.id, 'back-kindling')
   t.is(rewardFor(18, 100, false).unlock?.backdrop?.id, 'harbour')

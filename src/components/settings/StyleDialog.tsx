@@ -57,6 +57,8 @@ import {
   type ShopItem,
 } from '@/config/shop'
 import { venueById } from '@/config/venues'
+import { FLAIRS } from '@/config/flairs'
+import { Flair } from '@/components/Flair'
 import type { Card } from '@/lib/poker/cards'
 import { useMoney } from '@/lib/useMoney'
 import { sound } from '@/lib/sound'
@@ -66,7 +68,7 @@ import { useProfile } from '@/store/profile'
 
 // --- what can be chosen ---------------------------------------------------------
 
-type Kind = 'back' | 'face' | 'finish' | 'ring' | 'button' | 'sound'
+type Kind = 'back' | 'face' | 'finish' | 'ring' | 'flair' | 'button' | 'sound'
 
 /** How a thing you do not have is come by. */
 type Gate =
@@ -90,6 +92,7 @@ const TABS: readonly { id: Kind; label: string }[] = [
   { id: 'face', label: 'Deck' },
   { id: 'finish', label: 'Table' },
   { id: 'ring', label: 'Ring' },
+  { id: 'flair', label: 'Flair' },
   { id: 'button', label: 'Button' },
   { id: 'sound', label: 'Sound' },
 ]
@@ -159,6 +162,11 @@ function optionsFor(kind: Kind, ctx: ShopContext): Option[] {
         { kind, id: null, name: 'No ring', blurb: 'Your face and nothing round it.' },
         ...listed(AVATAR_RINGS),
       ]
+    case 'flair':
+      return [
+        { kind, id: null, name: 'No flair', blurb: 'Your name and nothing after it.' },
+        ...listed(FLAIRS),
+      ]
     case 'button':
       return listed(DEALER_BUTTONS)
     case 'sound':
@@ -172,6 +180,7 @@ interface Look {
   face: string
   finish: string | null
   ring: string | null
+  flair: string | null
   button: string
   sound: string
 }
@@ -227,6 +236,7 @@ function Style() {
     face: profile.deckFace,
     finish: profile.tableFinish,
     ring: profile.avatarRing,
+    flair: profile.flair,
     button: profile.dealerButton,
     sound: profile.soundPack,
   }
@@ -250,6 +260,7 @@ function Style() {
     if (option.kind === 'face' && id) profile.setDeckFace(id)
     if (option.kind === 'finish') profile.setTableFinish(id)
     if (option.kind === 'ring') profile.setAvatarRing(id)
+    if (option.kind === 'flair') profile.setFlair(id)
     if (option.kind === 'button' && id) profile.setDealerButton(id)
     if (option.kind === 'sound' && id) {
       // Engine first, so the confirming blip is already the new pack.
@@ -366,6 +377,7 @@ function Style() {
 /** A stretch of table wearing the whole look: cloth, cards, your face, the button. */
 function LookStage({ look, trying }: { look: Look; trying: boolean }) {
   const avatar = useProfile((s) => s.avatar) ?? FALLBACK_AVATAR
+  const name = useProfile((s) => s.name)
   const back = cardBackById(look.back)
   const ring = avatarRingById(look.ring)
   return (
@@ -401,7 +413,7 @@ function LookStage({ look, trying }: { look: Look; trying: boolean }) {
 
       {/* A phone lays the three in a row; from md they stack down the cloth,
           the way a seat reads: the deck, your cards, then you. */}
-      <div className="absolute inset-x-0 top-[34%] bottom-0 flex items-center justify-center gap-5 md:top-[12%] md:bottom-4 md:flex-col md:gap-6">
+      <div className="absolute inset-x-0 top-[34%] bottom-0 flex items-center justify-center gap-3.5 md:top-[12%] md:bottom-4 md:flex-col md:gap-5">
         <motion.div key={`back-${back.id}`} className="flex" {...POP}>
           <span className="-rotate-6">
             <CardBack design={back} size="sm" className="md:h-24 md:w-16" />
@@ -442,6 +454,19 @@ function LookStage({ look, trying }: { look: Look; trying: boolean }) {
             />
           </motion.span>
         </div>
+        <motion.p
+          key={`flair-${look.flair ?? 'none'}`}
+          // A phone has no room for the name beside the cards: the flair alone,
+          // and nothing at all when there is none.
+          className={cn(
+            'items-center gap-1.5 rounded-full bg-background/70 px-2 py-1 text-sm font-semibold backdrop-blur md:flex md:px-3',
+            look.flair ? 'flex' : 'hidden',
+          )}
+          {...POP}
+        >
+          <span className="hidden max-w-[10rem] truncate md:inline">{name || 'Player'}</span>
+          <Flair id={look.flair} size={18} />
+        </motion.p>
       </div>
     </div>
   )
@@ -556,6 +581,8 @@ function OptionArt({ option }: { option: Option }) {
           <PlayerAvatar spec={avatar} size={96} className="size-12" />
         </span>
       )
+    case 'flair':
+      return option.id ? <Flair id={option.id} size={40} /> : nothing
     case 'button':
       return option.id ? <DealerDisc id={option.id} className="size-10 text-sm" /> : nothing
     case 'sound':

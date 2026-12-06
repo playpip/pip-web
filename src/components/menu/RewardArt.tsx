@@ -7,6 +7,7 @@ import { DealerDisc } from './ShopDialog'
 import { PlayerAvatar } from '@/components/PlayerAvatar'
 import { CardBack } from '@/components/CardBack'
 import { AwardChip } from '@/components/AwardChip'
+import { Flair } from '@/components/Flair'
 import { cardBackById } from '@/config/cardBacks'
 import { avatarRingById } from '@/config/cosmetics'
 import { souvenirAward } from '@/config/shop'
@@ -154,6 +155,8 @@ export function RewardArt({ unlock, box }: { unlock: StreakUnlock; box: number }
           style={{ width: box, height: box * 0.66, background: item.swatch }}
         />
       )
+    case 'flair':
+      return <Flair id={item.id} size={box * 0.8} />
     case 'souvenir':
       return <AwardChip award={souvenirAward(item)} earned size={box} />
     case 'sound':

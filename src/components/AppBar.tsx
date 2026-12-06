@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ChevronLeft, Palette, Settings } from 'lucide-react'
 import { PlayerAvatar } from '@/components/PlayerAvatar'
+import { Flair } from '@/components/Flair'
 import { ProfileDialog } from '@/components/profile/ProfileDialog'
 import { SettingsDialog } from '@/components/settings/SettingsDialog'
 import { AccountBarButton } from '@/components/settings/AccountOffer'
@@ -81,7 +82,7 @@ export function AppBar({
   className?: string
 }) {
   const router = useRouter()
-  const { name, avatar, peakRoll, avatarRing, rating } = useProfile()
+  const { name, avatar, peakRoll, avatarRing, rating, flair } = useProfile()
   // Under the name: the Pip Rating, as in the sidebar. The Roll's rank only in
   // a build without the rating.
   const under = !ratingEnabled()
@@ -139,7 +140,10 @@ export function AppBar({
           >
             {avatar && <PlayerAvatar spec={avatar} size={40} ring={ring} />}
             <div className="text-left leading-tight">
-              <div className="text-sm font-medium text-muted-foreground">{name}</div>
+              <div className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
+                {name}
+                <Flair id={flair} size={14} />
+              </div>
               <div className="text-2xs text-muted-foreground/70 tabular-nums">{under}</div>
             </div>
           </button>
@@ -154,7 +158,10 @@ export function AppBar({
           >
             {avatar && <PlayerAvatar spec={avatar} size={40} ring={ring} />}
             <div className="text-left leading-tight">
-              <div className="text-sm font-medium text-muted-foreground">{name}</div>
+              <div className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
+                {name}
+                <Flair id={flair} size={14} />
+              </div>
               <div className="text-2xs text-muted-foreground/70 tabular-nums">{under}</div>
             </div>
           </button>

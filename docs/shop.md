@@ -176,6 +176,44 @@ The rules are `lib/shopWant.ts` (tested in `tests/shopWant.test.ts`); the card i
 
 **Events** (Umami, names only): `shop-open`, `shop-save`, `shop-buy`.
 
+## Flairs (2026-12-06)
+
+The small mark after your name (Will: "flairs like chess.com have"). One at a
+time, or none. `src/config/flairs.ts` is the list; `components/Flair.tsx` draws
+them.
+
+| | How | Stock |
+|---|---|---|
+| **Free** | everybody has them | eight emoji: Joker, Dice, Clover, Shark, Fish, Rock, Coffee, Moon |
+| **Bought** | chips | Spade (500) · Cherries (1k) · Bolt (2k) · Horseshoe (3.5k) · Bullseye (5k) · Stack (8k) · Rocket (12k) · Star (20k) · Gem (40k) · Trophy (75k) · Crown (150k) |
+| **Earned** | a streak | Ember (day 45) · Comet (day 220) |
+| **Members** | the membership | The Pip (included) · Laurel (100k on the members' shelf) |
+
+A free flair is an emoji and every other flair is drawn for Pip, so a bought or
+earned one never looks like a free one (`tests/flairs.test.ts` holds that).
+
+- **Where it is chosen:** the shop's Flairs shelf, and the Flair tab in Style.
+- **Where it shows now:** after your own name in the sidebar and the bar, after
+  the name on a profile, and after a friend's name in the friends list.
+- **Not yet:** multiplayer seats, the leaderboard, and search results.
+- **Stored** as `profile.flair` on the device (`PERSIST_VERSION` 34) and, for a
+  player with a public profile, `player_profiles.flair`, sent by
+  `set_profile_flair` whenever it changes
+  (`supabase/migrations/20261206180000_profile_flair.sql`). The database checks
+  the id's shape and not ownership, like every other cosmetic.
+
+## More stock (2026-12-06)
+
+- **Card backs:** Terracotta (1.5k) · Lagoon (2.5k) · Plum (3.5k) · Mustard
+  (7.5k) · Frost (12k) · Indigo (15k) · Coral (20k).
+- **Table finishes:** Clay (1k) · Lagoon (4k) · Plum (5k) · Dune (10k) · Navy
+  (12k) · Rosewood (20k).
+- **Backgrounds**, a new shelf: paintings to put behind a profile
+  (`config/backdrops.ts`). The Cabin (2k) · The Motel (5k) · The Pier (8k) ·
+  The Rooftop (12k) · The Glasshouse (20k). Held in `owned` as `backdrop-<id>`
+  and chosen from Background on the profile, not equipped in the shop. Nine more
+  are earned by a streak (docs/daily-reward.md) and sit on the Streak shelf.
+
 ## The Style dialog (rebuilt 2026-12-06)
 
 `components/settings/StyleDialog.tsx` is where you choose among what you own. It

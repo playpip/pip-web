@@ -154,6 +154,8 @@ const DEFINERS_WITH_ARGUMENTS: Record<string, string> = {
   set_member_badge: 'updates only the caller’s own profile',
   // The profile background (20261206150000_profile_backdrop.sql, docs/social.md).
   set_profile_backdrop: 'updates only the caller’s own profile, by social_me()',
+  // The flair after a name (20261206180000_profile_flair.sql).
+  set_profile_flair: 'updates only the caller’s own profile, by social_me()',
   social_blocked: 'helper, revoked from every client role',
   social_target: 'helper, revoked from every client role',
   social_notify: 'helper, revoked from every client role',
