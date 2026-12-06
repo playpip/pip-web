@@ -14,6 +14,8 @@ import { BadgeMarks, profileHref } from '@/components/social/parts'
 import type { Badge } from '@/lib/social/badges'
 import { handlesFor, socialEnabled } from '@/lib/social/api'
 import { trackOnce } from '@/lib/analytics'
+import { Share2 } from 'lucide-react'
+import { ShareRating } from './ShareRating'
 import { devSignedIn } from '@/lib/multiplayer/client'
 import { bandFor, bandProgress, isProvisional, ratingOf, weekStartOf } from '@/lib/rating'
 import { ratingEnabled } from '@/lib/rating/local'
@@ -211,6 +213,7 @@ function YouCard({ place }: { place?: number }) {
   const provisional = isProvisional(rating.core.decisions)
   const { band, next, toNext } = bandProgress(value)
   const [sheet, setSheet] = useState(false)
+  const [sharing, setSharing] = useState(false)
   return (
     <div className="flex flex-col gap-4 rounded-3xl border border-foreground/10 bg-foreground/[0.03] p-5">
       <div className="flex items-end justify-between gap-3">
@@ -245,18 +248,32 @@ function YouCard({ place }: { place?: number }) {
           Peak {rating.peak.toLocaleString('en-GB')}
         </p>
       )}
-      <button
-        type="button"
-        aria-haspopup="dialog"
-        onClick={() => {
-          sound.play('tap')
-          setSheet(true)
-        }}
-        className="rounded-xl border border-foreground/15 px-3 py-2.5 text-center text-sm font-medium transition hover:bg-foreground/[0.06]"
-      >
-        How it’s graded
-      </button>
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          onClick={() => {
+            sound.play('tap')
+            setSharing(true)
+          }}
+          className="flex min-w-[8rem] flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-3 py-2.5 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90"
+        >
+          <Share2 className="size-4" /> Share
+        </button>
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          onClick={() => {
+            sound.play('tap')
+            setSheet(true)
+          }}
+          className="min-w-[8rem] flex-1 rounded-xl border border-foreground/15 px-3 py-2.5 text-center text-sm font-medium transition hover:bg-foreground/[0.06]"
+        >
+          How it’s graded
+        </button>
+      </div>
       <RatingSheet open={sheet} onOpenChange={setSheet} />
+      <ShareRating open={sharing} onOpenChange={setSharing} place={place} />
     </div>
   )
 }

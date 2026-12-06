@@ -249,7 +249,21 @@ things to make people look at it and covet it. Like chess.com").
   - **In the friends list**: at the end of a friend's row with its band. `my_friends()`
     returns it (`20261206120000_friend_ratings.sql`).
 
-Not built yet: the share card.
+### The share card (2026-12-06)
+
+The leaderboard's "Your Pip Rating" card has a **Share** button. It opens a
+square picture of the rating: your face and name, the number, your band in a
+pill (or "Provisional"), the six-band ladder with where you stand, your place on
+the board if you have one, and `playpip.io`.
+
+- Drawn on a canvas in the browser by `lib/rating/shareCard.ts`; the dialog is
+  `components/rating/ShareRating.tsx`. Nothing is uploaded.
+- **Share** hands the picture and one line of text to the system's share sheet
+  where the browser can share a file. Where it cannot, the button is **Save
+  picture**. **Copy text** copies the line ("My Pip Rating is 1,403 (Solid).
+  playpip.io").
+- A provisional rating says "provisional" and never names a band.
+- Events: `rating-share-opened`, `rating-shared`.
 
 ## At the table
 

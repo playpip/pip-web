@@ -225,24 +225,25 @@ export default function PrivacyPage() {
           someone made a profile, someone played their first hand, someone created an account, two
           devices disagreed about a Roll, someone claimed a daily reward, someone opened their
           streak rewards, someone opened the shop, someone picked an item to save up for, someone
-          bought an item with chips, someone opened their friends, someone sent a friend request,
-          someone accepted a friend request, someone tapped to challenge a friend, someone tried to
-          sign in, and whether a sign-in reached our servers at all. Those last two are there
-          because a sign-in that fails on a bad network looks exactly like nobody wanting an
-          account, and we would rather know the difference. We count the tries so we know whether
-          the failures are rare. To see whether people come back, your device remembers which week
-          it last played a hand in, and we count that a device played a hand in a new week and
-          whether it had also played the week before. No date or number is sent, only those two. For
-          the membership we count four steps: someone opened the membership page, someone went to
-          pay, someone came back from paying, and a membership started. Paying needs an account, so
-          we also count whether they were signed out when they opened it, and whether they tapped to
-          create an account from it. We count whether they scrolled down as far as the join button,
-          whether they pressed join, and whether the plans were opened from the welcome steps. When
-          one of the day’s free games is used up we show a card saying so, and we count that the
-          free table card was shown, that the free table card was tapped, that the free room card
-          was shown, that the free room card was tapped, that the free quick match card was shown,
-          that the free quick match card was tapped, that the free round card was shown and that the
-          free round card was tapped. On the lobby, a card showing what your report found is offered
+          bought an item with chips, someone opened the picture of their rating, someone shared or
+          saved it, someone opened their friends, someone sent a friend request, someone accepted a
+          friend request, someone tapped to challenge a friend, someone tried to sign in, and
+          whether a sign-in reached our servers at all. Those last two are there because a sign-in
+          that fails on a bad network looks exactly like nobody wanting an account, and we would
+          rather know the difference. We count the tries so we know whether the failures are rare.
+          To see whether people come back, your device remembers which week it last played a hand
+          in, and we count that a device played a hand in a new week and whether it had also played
+          the week before. No date or number is sent, only those two. For the membership we count
+          four steps: someone opened the membership page, someone went to pay, someone came back
+          from paying, and a membership started. Paying needs an account, so we also count whether
+          they were signed out when they opened it, and whether they tapped to create an account
+          from it. We count whether they scrolled down as far as the join button, whether they
+          pressed join, and whether the plans were opened from the welcome steps. When one of the
+          day’s free games is used up we show a card saying so, and we count that the free table
+          card was shown, that the free table card was tapped, that the free room card was shown,
+          that the free room card was tapped, that the free quick match card was shown, that the
+          free quick match card was tapped, that the free round card was shown and that the free
+          round card was tapped. On the lobby, a card showing what your report found is offered
           once, and we count that it was shown, that it was tapped and that it was put away. We also
           count that someone chose the lifetime membership on the membership page. For each quick
           game we count that a round of it was started and finished: that someone started a round of
