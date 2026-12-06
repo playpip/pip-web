@@ -104,11 +104,11 @@ const TILE: Record<CardPattern, [number, number]> = {
 }
 
 function PatternOverlay({ pattern, dark }: { pattern: CardPattern; dark: boolean }) {
-  if (pattern === 'solid') return null
   // Its own id per card. A shared one resolves to the first pattern in the
   // document, and if that card is hidden (`display: none`) every other card
   // with the same design draws no pattern at all.
   const id = `cb-${useId()}`
+  if (pattern === 'solid') return null
   const [tw, th] = TILE[pattern]
   return (
     <svg
