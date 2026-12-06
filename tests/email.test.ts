@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import test from 'ava'
-import { MILESTONES, rewardFor, yourTable } from '@/lib/dailyReward'
+import { BONUS_DAYS, MILESTONES, PICK_DAYS, rewardFor, yourTable } from '@/lib/dailyReward'
 import { VENUES } from '@/config/venues'
 import { dailyNumber as appDailyNumber } from '@/lib/daily'
 // The pure half of the email Edge Functions. Deno imports it as `email.ts`;
@@ -24,6 +24,8 @@ import {
   streakAtRisk,
   weekOf,
   LADDER_RUNGS,
+  BONUS_DAYS as EMAIL_BONUS_DAYS,
+  PICK_DAYS as EMAIL_PICK_DAYS,
   STREAK_ITEMS,
   chips,
   tableBuyIn,
@@ -425,6 +427,11 @@ test('the email names the same streak items on the same days as the app', (t) =>
   }
 })
 
+test("the email's pick days and bonus days are the app's", (t) => {
+  t.deepEqual([...EMAIL_PICK_DAYS], [...PICK_DAYS])
+  t.deepEqual(EMAIL_BONUS_DAYS, BONUS_DAYS)
+})
+
 test("the reminder says what tomorrow's claim pays, and what a member gets", (t) => {
   const email = render({
     kind: 'reminder',
@@ -435,7 +442,7 @@ test("the reminder says what tomorrow's claim pays, and what a member gets", (t)
   })
   t.true(email.text.includes(`Today's reward is ${chips(rewardFor(6, 300, false).chips)}.`))
   t.true(email.text.includes(`Members get ${chips(rewardFor(6, 300, true).chips)}.`))
-  t.regex(email.text, /the Ember ring comes on day 7, 1 day from now/i)
+  t.regex(email.text, /On day 7, 1 day from now, you pick one of three things to keep/)
 })
 
 test("a member's reminder says their doubled reward and no upsell", (t) => {
@@ -453,7 +460,8 @@ test("a member's reminder says their doubled reward and no upsell", (t) => {
   })
   t.true(email.text.includes(`Today's reward is ${chips(rewardFor(7, 300, true).chips)}.`))
   t.notRegex(email.text, /Members get/)
-  t.regex(email.text, /Ember ring is yours too/)
+  // Day 7 is a pick of three, so the email says there is a choice.
+  t.regex(email.text, /you pick one of three things to keep/)
 })
 
 test('the day after a streak ends, one email offers day 1', (t) => {

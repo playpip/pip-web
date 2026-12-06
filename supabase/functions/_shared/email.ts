@@ -174,26 +174,58 @@ export function tableBuyIn(venueRecords: unknown): number {
   return (LADDER_RUNGS.find((r) => !won(r.id)) ?? LADDER_RUNGS[LADDER_RUNGS.length - 1]).buyIn
 }
 
-/** The streak items, by the day they are earned (config/shop `streakDay`). */
+/**
+ * What the streak hands over, by the day it is earned: the app's `MILESTONES`
+ * (lib/dailyReward), in its order. The three on day 7 are the pick.
+ */
 export const STREAK_ITEMS: readonly { day: number; name: string }[] = [
   { day: 7, name: 'the Ember ring' },
+  { day: 7, name: 'The Campfire background' },
+  { day: 7, name: 'The Lighthouse background' },
   { day: 14, name: 'the Kindling card back' },
+  { day: 18, name: 'The Harbour background' },
   { day: 21, name: 'the Regulars’ Table, where Maud plays' },
   { day: 30, name: 'the Hearth dealer button' },
+  { day: 40, name: 'The Night Train background' },
+  { day: 45, name: 'the Ember flair' },
   { day: 60, name: 'the Embers table finish' },
+  { day: 75, name: 'The Observatory background' },
+  { day: 90, name: 'the Northern Lights background' },
   { day: 100, name: 'The Hundred' },
+  { day: 120, name: 'The Bridge background' },
   { day: 150, name: 'the Crackle sound pack' },
   { day: 200, name: 'the Phoenix card back' },
+  { day: 220, name: 'the Comet flair' },
+  { day: 250, name: 'The Balloons background' },
+  { day: 300, name: 'The Picture House background' },
   { day: 365, name: 'The Year' },
 ]
+
+/** The days a player chooses one thing to keep (lib/dailyReward `PICK_DAYS`). */
+export const PICK_DAYS: readonly number[] = [7, 28, 56]
+
+/** Days that pay extra buy-ins on top (lib/dailyReward `BONUS_DAYS`). */
+export const BONUS_DAYS: Readonly<Record<number, number>> = {
+  3: 1,
+  5: 1.5,
+  10: 3,
+  25: 5,
+  50: 10,
+  180: 20,
+}
+
+/** A chip count a person would say out loud. Same rounding as the app's `roundNice`. */
+function roundNice(n: number): number {
+  const step = n < 100 ? 5 : n < 1_000 ? 25 : n < 10_000 ? 250 : n < 100_000 ? 2_500 : 5_000
+  return Math.max(step, Math.round(n / step) * step)
+}
 
 /** The chips the daily reward pays on this streak day. Same sum as `rewardFor`. */
 export function rewardChips(streakDay: number, buyIn: number, member: boolean): number {
   // Past the first week the top rate holds.
   const rate = Math.min(Math.max(1, streakDay), REWARD_LADDER.length)
-  const n = buyIn * REWARD_LADDER[rate - 1]
-  const step = n < 100 ? 5 : n < 1_000 ? 25 : n < 10_000 ? 250 : n < 100_000 ? 2_500 : 5_000
-  const chips = Math.max(step, Math.round(n / step) * step)
+  const bonus = BONUS_DAYS[streakDay] ? roundNice(buyIn * BONUS_DAYS[streakDay]) : 0
+  const chips = roundNice(buyIn * REWARD_LADDER[rate - 1]) + bonus
   return member ? chips * 2 : chips
 }
 
@@ -203,10 +235,26 @@ function rewardLines(facts: Facts, streakDay: number): string[] {
   const member = facts.member === true
   const lines = [`Today's reward is ${chips(rewardChips(streakDay, peak, member))}.`]
   if (!member) lines.push(`Members get ${chips(rewardChips(streakDay, peak, true))}.`)
-  const due = STREAK_ITEMS.find((item) => item.day === streakDay)
-  const next = STREAK_ITEMS.find((item) => item.day > streakDay)
-  if (due) lines.push(`Claim it and ${due.name} is yours too.`)
-  else if (next) {
+  // A pick day is a choice, and the email does not know what is left of it, so
+  // it says there is one. The things given on a day of their own are named.
+  const given = STREAK_ITEMS.filter((item) => !PICK_DAYS.includes(item.day))
+  if (streakDay === PICK_DAYS[0]) {
+    lines.push('Claim it and you pick one of three things to keep.')
+    return lines
+  }
+  const due = given.find((item) => item.day === streakDay)
+  if (due) {
+    lines.push(`Claim it and ${due.name} is yours too.`)
+    return lines
+  }
+  const next = given.find((item) => item.day > streakDay)
+  const pick = streakDay < PICK_DAYS[0] ? PICK_DAYS[0] : null
+  if (pick !== null && (!next || pick < next.day)) {
+    const left = pick - streakDay
+    lines.push(
+      `On day ${pick}, ${plural(left, 'day', 'days')} from now, you pick one of three things to keep.`,
+    )
+  } else if (next) {
     const left = next.day - streakDay
     lines.push(
       `${next.name[0].toUpperCase()}${next.name.slice(1)} comes on day ${next.day}, ${plural(left, 'day', 'days')} from now.`,
