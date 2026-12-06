@@ -10,7 +10,7 @@
 // It took Style, Settings and the profile off the top bar, which now says pip
 // and shows the Friends count only when something is waiting.
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog'
@@ -32,7 +32,6 @@ import {
   UserPlus,
   Users,
   Wifi,
-  X,
 } from 'lucide-react'
 import { DialogOverlay, DialogPortal } from '@/components/ui/dialog'
 import { PlayerAvatar } from '@/components/PlayerAvatar'
@@ -71,7 +70,7 @@ interface Item {
  * read as the rating's band (Will, 2026-12-05). It is on Stats and your
  * profile. Tapping the row opens your profile (`useOpenOwnProfile`).
  */
-function Who({ onOpen, roomRight }: { onOpen: () => void; roomRight?: boolean }) {
+function Who({ onOpen }: { onOpen: () => void }) {
   const { name, avatar, peakRoll, avatarRing, rating } = useProfile()
   const handle = useSocial((s) => s.me?.handle)
   const rated = ratingEnabled()
@@ -84,11 +83,7 @@ function Who({ onOpen, roomRight }: { onOpen: () => void; roomRight?: boolean })
         sound.play('tap')
         onOpen()
       }}
-      className={cn(
-        'flex w-full items-center gap-3 rounded-2xl p-2 text-left transition hover:bg-foreground/[0.05] active:scale-[0.98]',
-        // In the drawer the close button sits top right.
-        roomRight && 'pr-10',
-      )}
+      className="flex w-full items-center gap-3 rounded-2xl p-2 text-left transition hover:bg-foreground/[0.05] active:scale-[0.98]"
     >
       {avatar ? (
         <PlayerAvatar spec={avatar} size={44} ring={avatarRingById(avatarRing)} />
@@ -97,22 +92,28 @@ function Who({ onOpen, roomRight }: { onOpen: () => void; roomRight?: boolean })
       )}
       <span className="min-w-0 flex-1 leading-tight">
         <span className="block truncate font-medium">{name || 'Player'}</span>
-        <span className="block truncate text-xs text-muted-foreground">
-          {handle ? `@${handle}` : rated ? 'Pip Rating' : rankFor(peakRoll).name}
-        </span>
-      </span>
-      {rated && (
-        <span className="shrink-0 text-right leading-tight">
-          <span className="block text-sm font-semibold tabular-nums">
-            {decisions === 0 ? 'Unrated' : value.toLocaleString('en-GB')}
+        {/* The rating sits under the name, where the eye already is, rather than
+            out at the row's end beside the drawer's close button. */}
+        {rated ? (
+          <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+            {decisions === 0 ? (
+              'Unrated'
+            ) : (
+              <>
+                <span className="font-semibold tabular-nums text-foreground">
+                  {value.toLocaleString('en-GB')}
+                </span>
+                {' · '}
+                {isProvisional(decisions) ? 'Provisional' : bandFor(value)}
+              </>
+            )}
           </span>
-          {decisions > 0 && (
-            <span className="block text-2xs text-muted-foreground">
-              {isProvisional(decisions) ? 'Provisional' : bandFor(value)}
-            </span>
-          )}
-        </span>
-      )}
+        ) : (
+          <span className="block truncate text-xs text-muted-foreground">
+            {handle ? `@${handle}` : rankFor(peakRoll).name}
+          </span>
+        )}
+      </span>
     </button>
   )
 }
@@ -230,10 +231,10 @@ function SidebarBody({ onGo }: { onGo?: () => void }) {
     <div className="-mx-1 flex h-full min-h-0 flex-col gap-4 overflow-y-auto px-1 lg:mx-0 lg:overflow-visible lg:px-0">
       <Who
         onOpen={() => {
-          openOwn()
-          onGo?.()
+          // The editor is a dialog of this body's, so closing the drawer would
+          // unmount it as it opened. Close only when we have left for the page.
+          if (openOwn()) onGo?.()
         }}
-        roomRight={Boolean(onGo)}
       />
       {signedOut && (
         <button
@@ -306,6 +307,9 @@ export function SidebarDrawer({
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
+  // Focus lands on the drawer itself, not the profile row: focused on open, the
+  // row drew its ring as though it were selected.
+  const popup = useRef<HTMLDivElement>(null)
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPortal>
@@ -314,6 +318,8 @@ export function SidebarDrawer({
           className="bg-background/60 duration-300 data-closed:duration-200 data-closed:fill-mode-forwards"
         />
         <DialogPrimitive.Popup
+          ref={popup}
+          initialFocus={popup}
           aria-label="Menu"
           className={cn(
             'fixed inset-y-0 left-0 z-50 flex w-[min(20rem,calc(100%-3rem))] flex-col bg-popover text-popover-foreground ring-1 ring-foreground/10 outline-none',
@@ -322,13 +328,11 @@ export function SidebarDrawer({
             'duration-300 ease-out data-open:animate-in data-open:slide-in-from-left data-closed:animate-out data-closed:slide-out-to-left data-closed:duration-200 data-closed:fill-mode-forwards',
           )}
         >
-          <DialogPrimitive.Close
-            aria-label="Close menu"
-            className="absolute top-[max(1.25rem,env(safe-area-inset-top))] right-3 z-10 rounded-full p-2 text-muted-foreground transition hover:bg-foreground/5 hover:text-foreground"
-          >
-            <X className="size-4" />
-          </DialogPrimitive.Close>
           <SidebarBody onGo={() => onOpenChange(false)} />
+          {/* No cross on show: a tap outside or Escape closes the drawer, and a
+              cross sat on top of the profile row. This one is for a screen
+              reader, last in the drawer so the profile row takes first focus. */}
+          <DialogPrimitive.Close className="sr-only">Close menu</DialogPrimitive.Close>
         </DialogPrimitive.Popup>
       </DialogPortal>
     </DialogPrimitive.Root>

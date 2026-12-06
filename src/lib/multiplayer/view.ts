@@ -28,6 +28,8 @@ export interface SeatView {
   name: string
   avatar: AvatarSpec
   ring: string | null
+  /** Their Pip Rating, when it may be shown. Absent for a bot. */
+  rating?: number
   bot: boolean
   characterId?: string
   host: boolean
@@ -145,6 +147,7 @@ export function viewFor(state: RoomState, userId: string | null): RoomView {
       name: p.name,
       avatar: p.avatar,
       ring: p.ring,
+      ...(p.rating !== undefined ? { rating: p.rating } : {}),
       bot: p.bot,
       characterId: p.characterId,
       host: p.userId !== null && p.userId === state.hostUserId,

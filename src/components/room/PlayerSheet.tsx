@@ -8,6 +8,7 @@
 // with the room and both accounts. A block stops camera and voice between the
 // two of you for good, and keeps them out of rooms you host.
 
+import { bandFor } from '@/lib/rating'
 import { useState } from 'react'
 import { Ban, Eye, EyeOff, Flag, Mic, MicOff, UserX, Video } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -177,6 +178,16 @@ function Body({
     <>
       <DialogHeader>
         <DialogTitle>{seat.name}</DialogTitle>
+        {seat.rating !== undefined && (
+          <p className="text-sm text-muted-foreground">
+            Pip Rating{' '}
+            <span className="font-semibold text-foreground tabular-nums">
+              {seat.rating.toLocaleString('en-GB')}
+            </span>
+            {' · '}
+            {bandFor(seat.rating)}
+          </p>
+        )}
       </DialogHeader>
       <div className="flex flex-col gap-2">
         {cameraOn && !hidden && !blocked && (

@@ -220,6 +220,7 @@ export function RoomTable({
           // A stranger filling a quick-match seat is a computer, and says so.
           // (The cast in a private room are characters the host chose.)
           tag={seat.bot && !seat.characterId ? 'AI' : undefined}
+          rating={seat.rating}
           status={away ? (seat.left ? 'Left' : asleep ? 'Asleep' : 'Away') : undefined}
           face={face(p.id, isMobile ? (crowded ? 40 : 46) : 64, dim)}
         />

@@ -243,14 +243,24 @@ export type FriendStatus = 'friends' | 'sent' | 'received'
 export interface Friend extends PlayerRow {
   status: FriendStatus
   since: string
+  /** Their Pip Rating, when they show it and it is past provisional. */
+  rating: number | null
 }
 
 export async function myFriends(): Promise<Result<Friend[]>> {
-  const r = await rpc<(RawRow & { status: FriendStatus; since: string })[]>('my_friends')
+  const r =
+    await rpc<(RawRow & { status: FriendStatus; since: string; rating?: number | null })[]>(
+      'my_friends',
+    )
   return r.ok
     ? {
         ok: true,
-        value: r.value.map((x) => ({ ...toRow(x), status: x.status, since: x.since })),
+        value: r.value.map((x) => ({
+          ...toRow(x),
+          status: x.status,
+          since: x.since,
+          rating: typeof x.rating === 'number' ? x.rating : null,
+        })),
       }
     : r
 }

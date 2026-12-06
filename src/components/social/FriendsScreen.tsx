@@ -32,6 +32,7 @@ import {
   suggestedPlayers,
   unblockPlayer,
 } from '@/lib/social/api'
+import { bandFor } from '@/lib/rating'
 import { sound } from '@/lib/sound'
 import { useHydrated } from '@/lib/useHydrated'
 import { useMediaQuery } from '@/lib/useMediaQuery'
@@ -246,10 +247,13 @@ function Person({
   note,
   onOpen,
   active = false,
+  rating,
   children,
 }: {
   person: PlayerRow
   note?: string
+  /** Their Pip Rating, at the end of the row. A friend who shows theirs. */
+  rating?: number | null
   /** On a wide screen, picking shows them beside the list rather than leaving it. */
   onOpen?: () => void
   active?: boolean
@@ -300,6 +304,14 @@ function Person({
         </Link>
       )}
       <span className="ml-auto flex shrink-0 items-center gap-2">
+        {typeof rating === 'number' && (
+          <span className="text-right leading-tight">
+            <span className="block text-sm font-semibold tabular-nums">
+              {rating.toLocaleString('en-GB')}
+            </span>
+            <span className="block text-2xs text-muted-foreground">{bandFor(rating)}</span>
+          </span>
+        )}
         {children ?? <ChevronRight className="size-4 text-muted-foreground/60" />}
       </span>
     </motion.li>
@@ -508,6 +520,7 @@ function FriendsTab({
               person={f}
               active={wide && picked === f.handle}
               onOpen={wide ? () => onPick(f.handle) : undefined}
+              rating={f.rating}
             />
           ))}
         </Group>

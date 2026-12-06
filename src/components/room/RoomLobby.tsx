@@ -306,7 +306,7 @@ export function RoomLobby({
                       >
                         {seat.name}
                       </span>
-                      <span className="text-3xs leading-tight text-muted-foreground">
+                      <span className="whitespace-nowrap text-3xs leading-tight text-muted-foreground">
                         {seat.bot
                           ? 'Regular'
                           : seat.host
@@ -314,6 +314,12 @@ export function RoomLobby({
                             : slow || seat.connected
                               ? 'Here'
                               : 'Away'}
+                        {seat.rating !== undefined && (
+                          <span className="tabular-nums text-foreground/80">
+                            {' · '}
+                            {seat.rating.toLocaleString('en-GB')}
+                          </span>
+                        )}
                       </span>
                     </div>
                   </motion.div>

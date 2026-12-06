@@ -10,12 +10,17 @@ import { useSocial } from '@/store/social'
 import { useSync } from '@/store/sync'
 import { profileHref } from './parts'
 
-export function useOpenOwnProfile(openEditor: () => void): () => void {
+/** Returns whether it went to the profile page (true) or opened the editor. */
+export function useOpenOwnProfile(openEditor: () => void): () => boolean {
   const router = useRouter()
   const handle = useSocial((s) => s.me?.handle)
   const signedIn = useSync((s) => s.status === 'signed-in')
   return () => {
-    if (socialEnabled() && signedIn && handle) router.push(profileHref(handle))
-    else openEditor()
+    if (socialEnabled() && signedIn && handle) {
+      router.push(profileHref(handle))
+      return true
+    }
+    openEditor()
+    return false
   }
 }

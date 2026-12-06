@@ -626,3 +626,26 @@ test('a slow game is never held: it is played with the table shut', (t) => {
   s = tick(s, s.dueAt!, rng, new Set())
   t.is(s.handIndex, hands + 1)
 })
+
+// --- the Pip Rating at a seat (docs/rating.md → "Where else it shows") --------
+
+test('a rating the table may show sits on the seat, and everybody is sent it', (t) => {
+  const s = must(join(room(), { ...person(1), rating: 1412 }, 0))
+  const seat = viewFor(s, 'user-0').players.find((p) => p.name === 'Player 1')
+  t.is(seat?.rating, 1412)
+})
+
+test('no rating to show means no rating on the seat', (t) => {
+  const s = must(join(room(), { ...person(1), rating: null }, 0))
+  const seat = viewFor(s, 'user-0').players.find((p) => p.name === 'Player 1')
+  t.false('rating' in (seat ?? {}))
+})
+
+test('coming back reads the rating again: a new number replaces it, null takes it away', (t) => {
+  const sat = must(join(room(), { ...person(1), rating: 1412 }, 0))
+  const seatOf = (s: RoomState) => viewFor(s, 'user-0').players.find((p) => p.name === 'Player 1')
+  t.is(seatOf(must(join(sat, { ...person(1), rating: 1430 }, 1)))?.rating, 1430)
+  t.is(seatOf(must(join(sat, { ...person(1), rating: null }, 1)))?.rating, undefined)
+  // A caller that did not ask leaves it alone.
+  t.is(seatOf(must(join(sat, person(1), 1)))?.rating, 1412)
+})

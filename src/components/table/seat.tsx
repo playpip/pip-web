@@ -41,6 +41,7 @@ export function FeltSeat({
   face,
   held,
   tag,
+  rating,
   status,
 }: {
   player: Player
@@ -85,6 +86,13 @@ export function FeltSeat({
   held?: number
   /** A small label beside the name: "AI" on a multiplayer seat played by the computer. */
   tag?: string
+  /**
+   * Their Pip Rating, after the name on the plate: a person at a multiplayer
+   * table whose rating may be shown (docs/rating.md). Dropped at a crowded
+   * phone table, and on a phone under the dealer button, where the plate has no
+   * room; their sheet still has it.
+   */
+  rating?: number
 }) {
   const money = useMoney()
   const button = useContext(TableStyleContext).button
@@ -267,13 +275,18 @@ export function FeltSeat({
       >
         <span
           className={cn(
-            'max-w-[6.5rem] truncate leading-tight text-muted-foreground',
-            compact ? 'text-3xs' : 'text-xs',
+            'flex items-baseline gap-1 leading-tight text-muted-foreground',
+            compact ? 'max-w-[6.5rem] text-3xs' : 'max-w-[8rem] text-xs',
           )}
         >
-          {name}
+          <span className="truncate">{name}</span>
+          {rating !== undefined && !crowded && !(compact && isDealer) && (
+            <span className="shrink-0 font-medium tabular-nums text-foreground/80">
+              {rating.toLocaleString('en-GB')}
+            </span>
+          )}
           {tag && (
-            <span className="ml-1 rounded-sm bg-foreground/10 px-1 text-[0.5rem] font-semibold uppercase tracking-wider text-muted-foreground/90">
+            <span className="shrink-0 rounded-sm bg-foreground/10 px-1 text-[0.5rem] font-semibold uppercase tracking-wider text-muted-foreground/90">
               {tag}
             </span>
           )}

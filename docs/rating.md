@@ -238,8 +238,18 @@ things to make people look at it and covet it. Like chess.com").
 - **Leaderboard**: "Your Pip Rating" card with your place, band, points to the next band and
   the ladder; "How it's graded" opens the rating sheet.
 
-Not built yet: other players' ratings at a multiplayer seat and in the friends list (needs
-the room server and `my_friends` to carry them), and the share card.
+- **Other people's ratings** (2026-12-06), under one rule everywhere: only a rating that is
+  on the board (not hidden, not flagged), past provisional, and that its owner shows on their
+  profile.
+  - **At a multiplayer seat**: after the name on the nameplate ("Ben 1,412"), beside
+    Host / Here in the room's lobby, and with its band in the player's sheet. The room server
+    reads it as somebody sits down or comes back (`rooms/src/rating.ts`) and it travels on the
+    seat (`SeatView.rating`); the account id still never leaves the server. Left off the
+    plate at a crowded phone table and under the dealer button on a phone.
+  - **In the friends list**: at the end of a friend's row with its band. `my_friends()`
+    returns it (`20261206120000_friend_ratings.sql`).
+
+Not built yet: the share card.
 
 ## At the table
 
