@@ -225,6 +225,47 @@ test('merge › cast records keep the higher knockout count', (t) => {
   t.is(mergeProfiles(local, remote, 'remote').castRecords.sable.kos, 5)
 })
 
+test('merge › cast records keep the higher of every read counter, the post-flop and shown-bluff ones included', (t) => {
+  const stats = (over: Partial<ReturnType<typeof emptySeatStats>>) => ({
+    ...emptySeatStats(),
+    ...over,
+  })
+  const local = profile({
+    castRecords: {
+      sable: {
+        stats: stats({
+          handsDealt: 40,
+          postActions: 30,
+          postBets: 9,
+          shownBets: 2,
+          shownBluffs: 1,
+        }),
+        kos: 0,
+      },
+    },
+  })
+  const remote = profile({
+    castRecords: {
+      sable: {
+        stats: stats({ handsDealt: 55, postBetsFaced: 12, postFolds: 5, shownBets: 4 }),
+        kos: 0,
+      },
+    },
+  })
+  t.deepEqual(
+    mergeProfiles(local, remote, 'remote').castRecords.sable.stats,
+    stats({
+      handsDealt: 55,
+      postActions: 30,
+      postBets: 9,
+      postBetsFaced: 12,
+      postFolds: 5,
+      shownBets: 4,
+      shownBluffs: 1,
+    }),
+  )
+})
+
 test('merge › challenge scalps union, whichever side wins', (t) => {
   const local = profile({ challengeWins: ['doris', 'frank'] })
   const remote = profile({ challengeWins: ['frank', 'marge'] })

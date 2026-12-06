@@ -7,7 +7,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { AvatarSpec } from '@/lib/avatar'
-import { emptySeatStats, type SeatStats } from '@/lib/reads'
+import { addSeatStats, emptySeatStats, fillSeatStats, type SeatStats } from '@/lib/reads'
 import { STARTING_ROLL } from '@/config/venues'
 import { DEFAULT_CARD_BACK, nearestCardBack } from '@/config/cardBacks'
 import { DEALER_BUTTONS, DEFAULT_SOUND_PACK } from '@/config/cosmetics'
@@ -435,7 +435,7 @@ export interface ProfileState {
 /** The dealer button everybody starts with — free, and the one already on the table. */
 const DEFAULT_DEALER_BUTTON = DEALER_BUTTONS[0].id
 
-export const PERSIST_VERSION = 35
+export const PERSIST_VERSION = 36
 const PERSIST_KEY = 'pip.profile'
 
 /** A kind you have never answered a spot from. */
@@ -1022,6 +1022,19 @@ export function migrateProfile(persisted: unknown, fromVersion: number): Profile
   if (fromVersion < 34) s.flair = null
   // v34 → v35: tasters, items lent by the streak (lib/loans). None yet.
   if (fromVersion < 35) s.loans = {}
+  // v35 → v36: the reads count the play after the flop apart from the play
+  // before it, and the bluffs somebody was caught in (lib/reads). Nothing
+  // counted so far says which street it was on, so the new counters start at
+  // zero and the reads built on them appear once they have been watched again.
+  if (fromVersion < 36) {
+    s.tendencies = fillSeatStats(s.tendencies)
+    s.castRecords = Object.fromEntries(
+      Object.entries(s.castRecords ?? {}).map(([id, record]) => [
+        id,
+        { ...record, stats: fillSeatStats(record.stats) },
+      ]),
+    )
+  }
   return s
 }
 
@@ -1041,14 +1054,4 @@ function mergeStatValues(
   return next
 }
 
-function addTendencies(current: SeatStats, delta: Partial<SeatStats>): SeatStats {
-  return {
-    handsDealt: current.handsDealt + (delta.handsDealt ?? 0),
-    vpipHands: current.vpipHands + (delta.vpipHands ?? 0),
-    raises: current.raises + (delta.raises ?? 0),
-    calls: current.calls + (delta.calls ?? 0),
-    betsFaced: current.betsFaced + (delta.betsFaced ?? 0),
-    foldsToBet: current.foldsToBet + (delta.foldsToBet ?? 0),
-    showdowns: current.showdowns + (delta.showdowns ?? 0),
-  }
-}
+const addTendencies = addSeatStats
