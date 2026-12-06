@@ -7,7 +7,9 @@
 
 import { useMemo } from 'react'
 import { Bookmark, ChevronRight } from 'lucide-react'
+import { CardBack } from '@/components/CardBack'
 import { PlayerAvatar } from '@/components/PlayerAvatar'
+import { cardBackById } from '@/config/cardBacks'
 import { characterById } from '@/config/cast'
 import { SHOP_KIND_LABELS, type ShopContext } from '@/config/shop'
 import { inReach, readShopSeenRoll, saving } from '@/lib/shopWant'
@@ -50,9 +52,15 @@ export function ShopWant({ onOpen }: { onOpen: (itemId: string) => void }) {
     'mt-3 flex w-full max-w-md items-center gap-3 rounded-2xl border border-foreground/10 bg-foreground/[0.03] p-3 text-left transition hover:border-foreground/20 hover:bg-foreground/[0.06] active:scale-[0.99]'
   const art = (
     <span className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-xl bg-foreground/[0.05]">
-      <span className="scale-[0.8]">
-        <ShopItemArt item={item} />
-      </span>
+      {item.kind === 'back' ? (
+        // A card is taller than this box: drawn at its smallest size, whole,
+        // rather than the shop's size scaled down and cut off top and bottom.
+        <CardBack design={cardBackById(item.id)} size="xs" />
+      ) : (
+        <span className="scale-[0.8]">
+          <ShopItemArt item={item} />
+        </span>
+      )}
     </span>
   )
 
