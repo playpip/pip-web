@@ -42,6 +42,8 @@ export interface Player extends PlayerRow {
   relation: Relation
   friendsSince: string | null
   searchable: boolean
+  /** The painting behind them (config/backdrops), or null for the one their rank gives. */
+  backdrop: string | null
 }
 
 export interface MyProfile extends PlayerRow {
@@ -66,6 +68,7 @@ const PROBLEMS: Record<string, string> = {
   'bio-link': 'Links can’t go in a bio.',
   'avatar-shape': 'Your avatar couldn’t be saved.',
   'no-profile': 'Choose a handle first.',
+  'backdrop-shape': 'That background couldn’t be saved.',
   'not-found': 'That player isn’t here.',
   'slow-down': 'That’s a lot at once. Try again later.',
   'too-many': 'That’s the most there can be.',
@@ -127,6 +130,11 @@ export async function readMyProfile(): Promise<MyProfile | null | undefined> {
     searchable: data.searchable as boolean,
     showMember: data.show_member !== false,
   }
+}
+
+/** Choose the painting behind your profile; null goes back to the one your rank gives. */
+export function setProfileBackdrop(id: string | null): Promise<Result<null>> {
+  return rpc('set_profile_backdrop', { p_backdrop: id })
 }
 
 export function setMemberBadge(show: boolean): Promise<Result<null>> {
@@ -226,6 +234,7 @@ export async function getPlayer(handle: string): Promise<Result<Player | null>> 
       relation: v.relation as Relation,
       friendsSince: (v.friendsSince as string | null) ?? null,
       searchable: v.searchable === true,
+      backdrop: typeof v.backdrop === 'string' ? v.backdrop : null,
     },
   }
 }

@@ -99,7 +99,7 @@ export function shownTiles(
     }
     if (key === 'rank' && card.rank) tiles.push({ label: 'Rank', value: card.rank })
     if (key === 'roll' && card.roll !== undefined) {
-      tiles.push({ label: 'Roll', value: formatChips(card.roll), detail: 'chips' })
+      tiles.push({ label: 'Chips', value: formatChips(card.roll) })
     }
     if (key === 'style' && card.style) {
       tiles.push({ label: 'Player type', value: styleNamed(card.style).name })

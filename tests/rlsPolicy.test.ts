@@ -152,6 +152,8 @@ const DEFINERS_WITH_ARGUMENTS: Record<string, string> = {
   pip_badges: 'helper, revoked from every client role',
   handles_for: 'reads only public handles and badges, leaving out blocks and flags',
   set_member_badge: 'updates only the caller’s own profile',
+  // The profile background (20261206150000_profile_backdrop.sql, docs/social.md).
+  set_profile_backdrop: 'updates only the caller’s own profile, by social_me()',
   social_blocked: 'helper, revoked from every client role',
   social_target: 'helper, revoked from every client role',
   social_notify: 'helper, revoked from every client role',

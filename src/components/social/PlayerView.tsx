@@ -12,13 +12,25 @@ import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Ban, Check, ChevronRight, Flag, Loader2, MoreHorizontal, UserMinus, X } from 'lucide-react'
+import {
+  Ban,
+  Check,
+  ChevronRight,
+  Flag,
+  Image as ImageIcon,
+  Loader2,
+  MoreHorizontal,
+  UserMinus,
+  X,
+} from 'lucide-react'
 import { CategoryArt } from '@/components/menu/CategoryArt'
 import { VenueArt } from '@/components/menu/VenueArt'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
 import { RANKS } from '@/config/ranks'
 import { VENUES } from '@/config/venues'
+import { backdropById } from '@/config/backdrops'
+import { BackdropDialog } from './BackdropDialog'
 import {
   answerFriend,
   blockPlayer,
@@ -50,16 +62,49 @@ const RANK_VENUE: Record<string, string> = {
   [RANKS[4].name]: 'montecarlo',
 }
 
-function Backdrop({ rank }: { rank: string | undefined }) {
+/** The painting a profile wears with none chosen: its rank's venue, when the rank is shown. */
+function RankArt({ rank }: { rank: string | undefined }) {
   const venue = rank ? VENUES.find((v) => v.id === RANK_VENUE[rank]) : undefined
+  return venue ? (
+    <VenueArt id={venue.id} accent={venue.accent} className="absolute inset-0 size-full" />
+  ) : (
+    <CategoryArt id="multiplayer" accent="#F0B44C" className="absolute inset-0 size-full" />
+  )
+}
+
+/** The painting behind the player: the one they chose (config/backdrops), or their rank's. */
+function Backdrop({
+  rank,
+  chosen,
+  onChange,
+}: {
+  rank: string | undefined
+  chosen: string | null
+  /** Your own profile: opens the picker. */
+  onChange?: () => void
+}) {
+  const painting = backdropById(chosen)
   return (
     <div className="relative h-36 overflow-hidden sm:h-44 @3xl:h-60">
-      {venue ? (
-        <VenueArt id={venue.id} accent={venue.accent} className="absolute inset-0 size-full" />
+      {painting ? (
+        <img src={painting.src} alt="" className="absolute inset-0 size-full object-cover" />
       ) : (
-        <CategoryArt id="multiplayer" accent="#F0B44C" className="absolute inset-0 size-full" />
+        <RankArt rank={rank} />
       )}
       <div className="absolute inset-0 bg-gradient-to-b from-black/10 via-black/30 to-card" />
+      {onChange && (
+        <button
+          type="button"
+          onClick={() => {
+            sound.play('tap')
+            onChange()
+          }}
+          className="absolute top-3 right-3 flex min-h-9 items-center gap-1.5 rounded-full bg-black/55 px-3 text-sm font-medium text-white backdrop-blur transition hover:bg-black/70 active:scale-95"
+        >
+          <ImageIcon className="size-4" />
+          Background
+        </button>
+      )}
     </div>
   )
 }
@@ -118,7 +163,9 @@ function Card({
   const [editing, setEditing] = useState(false)
   const [more, setMore] = useState(false)
   const [safety, setSafety] = useState<'block' | 'report' | null>(null)
+  const [backdropOpen, setBackdropOpen] = useState(false)
   const self = player.relation === 'self'
+  const shownRank = player.shown.includes('rank') ? player.card.rank : undefined
   const tiles = shownTiles(player.shown, player.card, player.rating)
 
   const act = async (run: () => Promise<{ ok: boolean; problem?: string }>, cue: 'tap' | 'win') => {
@@ -161,7 +208,11 @@ function Card({
     // beside the friends list, and on a wide page the player on the left with
     // what they show, their chips and their games on the right.
     <article className="@container overflow-hidden rounded-[2rem] border border-foreground/10 bg-card shadow-2xl shadow-black/40">
-      <Backdrop rank={player.shown.includes('rank') ? player.card.rank : undefined} />
+      <Backdrop
+        rank={shownRank}
+        chosen={player.backdrop}
+        onChange={self ? () => setBackdropOpen(true) : undefined}
+      />
 
       <div className="@3xl:grid @3xl:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
         <div className="relative -mt-16 flex flex-col items-center gap-3 px-6 pb-6 text-center">
@@ -359,6 +410,15 @@ function Card({
         onClose={() => setSafety(null)}
         onBlocked={() => (onGone ? onGone() : router.push('/game/friends'))}
       />
+      {self && (
+        <BackdropDialog
+          open={backdropOpen}
+          onOpenChange={setBackdropOpen}
+          player={player}
+          fallback={<RankArt rank={shownRank} />}
+          onSaved={reload}
+        />
+      )}
       <ProfileDialog
         open={editing}
         onOpenChange={(o) => {

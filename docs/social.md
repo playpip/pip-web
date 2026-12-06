@@ -138,3 +138,22 @@ From `pip-web/`:
   room server would have to hand over a handle.
 - Opening a profile from the leaderboard.
 - Email for friend requests and invites. Today it's push and the inbox.
+
+## Background (2026-12-06)
+
+A player chooses the painting behind their profile: any of the game's own
+paintings, the venues and the rooms off the lobby (`src/config/backdrops.ts`).
+All of them are free. On your own profile the painting has a **Background**
+button, which opens a roomy picker (`components/social/BackdropDialog.tsx`) with
+the top of your profile as others will see it.
+
+- Stored as `player_profiles.backdrop`, a painting id or null, set by
+  `set_profile_backdrop` and returned by `get_player`
+  (`supabase/migrations/20261206150000_profile_backdrop.sql`).
+- **Automatic** (null) is the old rule: the venue that matches your rank when
+  you show your rank, the multiplayer table when you do not.
+- The app ignores an id it does not know, so a removed painting falls back to
+  Automatic.
+
+The Roll's switch under "Show on your profile" is labelled **Chips** from the
+same date, and the profile tile with it.

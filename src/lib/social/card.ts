@@ -13,7 +13,8 @@ import type { PlayStreak } from '@/lib/streak'
 export const SHOWABLE = [
   { key: 'rating', label: 'Pip Rating' },
   { key: 'rank', label: 'Rank' },
-  { key: 'roll', label: 'Roll' },
+  // Your Roll, under the word everybody uses for it.
+  { key: 'roll', label: 'Chips' },
   { key: 'style', label: 'Player type' },
   { key: 'hands', label: 'Hands played' },
   { key: 'wins', label: 'Tournaments won' },
