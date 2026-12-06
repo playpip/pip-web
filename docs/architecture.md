@@ -141,7 +141,8 @@ choreography (timers, sounds, transitions) on top.
 - **Offline PWA + self-update.** A small hand-rolled service worker (`public/sw.js`)
   makes the app playable offline after first visit. Its cache name is stamped with
   the git SHA at build (`scripts/stamp-sw.mjs`) so every deploy busts the cache; a new
-  version waits and prompts to reload rather than swapping under the player. See
+  version waits for the player's next move between screens (or a Reload prompt after a
+  minute on one screen) rather than swapping under them. See
   [development.md](./development.md#versioning--cache-busting).
 - **AI on the main thread.** Equity sims (up to ~1800 iters) run synchronously inside
   the AI's turn timer. Fine today; the obvious future optimization is a Web Worker.

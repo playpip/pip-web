@@ -198,7 +198,12 @@ by `pnpm build`, after `next build`) stamps the git short SHA into `out/sw.js`. 
 On an update the new worker **waits** rather than taking over silently.
 `useServiceWorkerUpdate` (registered from `UpdatePrompt`, mounted in the root
 layout) detects the waiting worker — re-checking hourly and whenever the tab regains
-focus — and shows a "new version is ready → Reload" nudge. Reload posts
-`SKIP_WAITING`; the worker activates and the page reloads onto the new assets. See
+focus. It is applied without asking the next time the player moves to another
+screen (the hook posts `SKIP_WAITING` on a pathname change, and the reload lands on
+the screen they were going to). A player who stays on one screen for a minute gets
+the "new version is ready → Reload" nudge instead, at the top of the screen so it
+never covers a table's action row (2026-12-06: it used to show at once, at the
+bottom, on nearly every return visit). Reload posts `SKIP_WAITING` too; the worker
+activates and the page reloads onto the new assets. See
 [data-and-offline.md](./data-and-offline.md#offline-the-service-worker) for the
 offline caching strategy itself.

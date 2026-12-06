@@ -14,6 +14,7 @@ export const INSTALL_DISMISSED_KEY = 'pip.install.dismissedAt'
  */
 const ALLOWED = [
   /^\/$/,
+  /^\/features\/?$/,
   /^\/game\/?$/,
   /^\/learn(\/|$)/,
   /^\/blog(\/|$)/,

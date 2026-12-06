@@ -7,7 +7,13 @@
 
 import { readFileSync } from 'node:fs'
 import test from 'ava'
-import { EQUITY_SAMPLE, HAND_LINK_SAMPLE, HAND_LINK_VISIBLE_CHARS } from '@/config/landingMocks'
+import {
+  EQUITY_SAMPLE,
+  HAND_LINK_SAMPLE,
+  HAND_LINK_VISIBLE_CHARS,
+  READ_SAMPLE,
+} from '@/config/landingMocks'
+import { readHand } from '@/lib/coach'
 import { decodeHand, encodeHand } from '@/lib/handLink'
 import { cardFromString } from '@/lib/poker/cards'
 import { estimateEquity } from '@/lib/poker/equity'
@@ -71,4 +77,24 @@ test('the equity card does not restate its own number in words', (t) => {
     /\b(\d+) in (\d+) hands\b/,
     'a rate written in words beside a percentage is a second, uncheckable claim',
   )
+})
+
+test('the read card prints what the table says about that hand', (t) => {
+  // readHand seeds itself from the record, so this is the same sentence every
+  // run. A change to the copy or the arithmetic in lib/coach fails here until
+  // the card is updated to match.
+  const read = readHand(READ_SAMPLE.record)
+  t.is(read?.text, READ_SAMPLE.text)
+  t.is(read?.verdict, 'costly')
+  t.regex(LANDING, /READ_SAMPLE/, 'the read must come from the pinned hand')
+})
+
+test('the read card describes the bet the hand records', (t) => {
+  const call = READ_SAMPLE.record.events.find(
+    (ev) => ev.kind === 'action' && ev.playerId === 'hero',
+  )
+  t.true(call?.kind === 'action')
+  if (call?.kind !== 'action') return
+  t.is(call.decision?.toCall, READ_SAMPLE.bet)
+  t.is(call.decision?.pot, READ_SAMPLE.pot + READ_SAMPLE.bet)
 })

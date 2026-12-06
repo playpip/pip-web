@@ -85,6 +85,7 @@ const FOOTER = `## Project
 // Content pages with a Markdown mirror. Blog posts are appended automatically.
 const PAGES = [
   { route: '/', file: 'index.html' },
+  { route: '/features', file: 'features.html' },
   { route: '/learn', file: 'learn.html' },
   { route: '/daily', file: 'daily.html' },
   { route: '/play-poker-free-no-signup', file: 'play-poker-free-no-signup.html' },

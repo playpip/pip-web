@@ -1,5 +1,6 @@
-// The two landing-page feature cards that show product output nobody can see
-// from the marketing page: a hand permalink and the ambient equity read.
+// The landing-page cards that show product output nobody can see from the
+// marketing page: a hand permalink, the ambient equity read, and the read
+// after a hand.
 //
 // Both were hand-typed until 2026-09-17 and both had drifted from the thing
 // they were pictures of. The hand link was six characters, the shape of a
@@ -79,3 +80,52 @@ export const EQUITY_SAMPLE = {
   /** Mean of 20 runs of 20,000 hands, 2026-09-17: 70.20%, sd 0.39. */
   winPct: 70,
 } as const
+
+/**
+ * The spot behind the home page's read: bottom pair calling a pot-sized river
+ * bet from one tight opponent. `text` is what `readHand` says about `record`,
+ * pinned by the test, not written.
+ */
+const READ_HOLE = ['4h', '5h']
+const READ_BOARD = ['Ks', '9d', '4c', '7h', '2s']
+const READ_BET = 400
+const READ_POT = 400
+
+export const READ_SAMPLE = {
+  hole: READ_HOLE,
+  board: READ_BOARD,
+  villain: 'Priya',
+  bet: READ_BET,
+  pot: READ_POT,
+  record: {
+    handNo: 17,
+    smallBlind: 10,
+    bigBlind: 20,
+    events: [
+      { kind: 'board', label: 'River', cards: cards('2s') },
+      { kind: 'action', playerId: 'ai0', playerName: 'Priya', type: 'bet', amount: READ_BET },
+      {
+        kind: 'action',
+        playerId: 'hero',
+        playerName: 'You',
+        type: 'call',
+        amount: READ_BET,
+        decision: {
+          pot: READ_POT + READ_BET,
+          toCall: READ_BET,
+          opponents: 1,
+          selectivity: [0.8],
+          board: cards(...READ_BOARD),
+          committed: 0,
+        },
+      },
+    ],
+    community: cards(...READ_BOARD),
+    reveals: [
+      { playerId: 'hero', playerName: 'You', cards: cards(...READ_HOLE) },
+      { playerId: 'ai0', playerName: 'Priya', cards: cards('Kd', 'Qc') },
+    ],
+    summary: 'Priya wins with a pair of kings',
+  } satisfies HandRecord,
+  text: 'The river call. You needed 33% and had about 16%, so you put in 400 to win 800 on the wrong side of it. Folding was the cheaper option.',
+}

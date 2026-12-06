@@ -18,6 +18,7 @@ import {
   Check,
   Gauge,
   Link2,
+  MessageSquare,
   Palette,
   ShieldCheck,
   Spade,
@@ -42,7 +43,12 @@ import { providerNames, syncConfigured } from '@/lib/sync/client'
 import { CARD_BACKS } from '@/config/cardBacks'
 import { characterById, type Character } from '@/config/cast'
 import { guideBySlug } from '@/config/learn'
-import { EQUITY_SAMPLE, HAND_LINK_SAMPLE, HAND_LINK_VISIBLE_CHARS } from '@/config/landingMocks'
+import {
+  EQUITY_SAMPLE,
+  HAND_LINK_SAMPLE,
+  HAND_LINK_VISIBLE_CHARS,
+  READ_SAMPLE,
+} from '@/config/landingMocks'
 import { MEMBERSHIP_PRICE, MEMBERSHIP_PROMISES, sellableFeatures } from '@/config/membership'
 import { useProfile } from '@/store/profile'
 import { dailyShareText } from '@/lib/daily'
@@ -54,6 +60,12 @@ import { cn } from '@/lib/utils'
 
 /* -------------------------------------------------------------------------- */
 
+// Two pages from one file. "/" is the short one: what Pip is, who you play,
+// the read after a hand, and what is free against what is paid. Everything
+// else that used to sit between them (the venues, multiplayer, the feature
+// cards, Learn) is "/features", so the home page no longer reads as an
+// inventory. One file because the claim tests read it as one
+// (tests/landingMocks.test.ts, tests/accountClaims.test.ts).
 export function Landing() {
   return (
     <div data-plain className="relative flex min-h-dvh flex-col overflow-x-clip bg-background">
@@ -61,11 +73,25 @@ export function Landing() {
       <main className="flex-1">
         <Hero />
         <TrustStrip />
+        <Cast />
+        <Read />
+        <Membership />
+        <FinalCta />
+      </main>
+      <Footer />
+    </div>
+  )
+}
+
+export function FeaturesPage() {
+  return (
+    <div data-plain className="relative flex min-h-dvh flex-col overflow-x-clip bg-background">
+      <Header />
+      <main className="flex-1">
+        <Features />
         <Venues />
         {ROOMS && <Multiplayer />}
-        <Features />
         <Learn />
-        <Membership />
         <FinalCta />
       </main>
       <Footer />
@@ -89,7 +115,9 @@ function Header() {
       className="sticky top-0 z-40 border-b border-foreground/5 bg-background/70 backdrop-blur-xl"
     >
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-6 md:px-10">
-        <Wordmark />
+        <Link href="/" aria-label="Pip home">
+          <Wordmark />
+        </Link>
         {/* On a phone this bar is the wordmark, one wayfinding link and the CTA,
             and nothing else: six controls across 357px was the crowding Will
             reported. Blog, GitHub and the theme toggle are hidden below `sm`
@@ -97,30 +125,30 @@ function Header() {
             one of them is in the footer of this same page. Learn is the one
             that stays because it is the content hub we send people to. */}
         <nav className="flex items-center gap-1">
-          <a
-            href="#features"
+          <Link
+            href="/features"
             className="hidden rounded-full px-3 py-2 text-sm text-muted-foreground transition hover:text-foreground sm:block"
           >
             Features
-          </a>
-          <a
-            href="#venues"
+          </Link>
+          <Link
+            href="/features#venues"
             className="hidden rounded-full px-3 py-2 text-sm text-muted-foreground transition hover:text-foreground sm:block"
           >
             Venues
-          </a>
+          </Link>
           <Link
             href="/learn"
             className="rounded-full px-3 py-2 text-sm text-muted-foreground transition hover:text-foreground"
           >
             Learn
           </Link>
-          <a
-            href="#membership"
+          <Link
+            href="/#membership"
             className="hidden rounded-full px-3 py-2 text-sm text-muted-foreground transition hover:text-foreground sm:block"
           >
             Membership
-          </a>
+          </Link>
           <Link
             href="/blog"
             className="hidden rounded-full px-3 py-2 text-sm text-muted-foreground transition hover:text-foreground sm:block"
@@ -186,12 +214,12 @@ function Hero() {
 
           <div style={riseDelay(3)} className="rise-in mt-9 flex flex-wrap items-center gap-3">
             <PlayButton size="lg" />
-            <a
-              href="#features"
+            <Link
+              href="/features"
               className="rounded-2xl px-5 py-3.5 text-sm font-medium text-muted-foreground transition hover:text-foreground"
             >
-              See how it plays
-            </a>
+              See the features
+            </Link>
           </div>
 
           <SignInLink />
@@ -292,7 +320,7 @@ function Venues() {
   return (
     <section
       id="venues"
-      className="mx-auto w-full max-w-6xl scroll-mt-20 px-6 py-24 md:px-10 md:py-28"
+      className="mx-auto w-full max-w-6xl scroll-mt-20 border-t border-foreground/5 px-6 py-24 md:px-10 md:py-28"
     >
       <SectionHeading
         eyebrow="Where you'll play"
@@ -404,26 +432,16 @@ const REGULARS = ['doris', 'frank', 'priya', 'sal']
   .map((id) => characterById(id))
   .filter((ch): ch is Character => ch !== undefined)
 
-function Features() {
+function Cast() {
   return (
-    <section
-      id="features"
-      className="scroll-mt-16 border-t border-foreground/5 bg-foreground/[0.015]"
-    >
+    <section id="cast" className="scroll-mt-16">
       <div className="mx-auto w-full max-w-6xl px-6 py-24 md:px-10 md:py-28">
-        <SectionHeading
-          eyebrow="Features"
-          title="What you get at the table"
-          body="AI opponents with real styles, your odds on screen, and a few things to keep."
-        />
-
-        {/* ── AI: the star feature, given a full alternating band ───────────── */}
-        <div className="mt-16 grid items-center gap-10 lg:mt-20 lg:grid-cols-2 lg:gap-16">
+        <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
           <Reveal>
             <FeatureIcon icon={Brain} />
-            <h3 className="mt-5 text-3xl font-semibold tracking-tight text-balance">
+            <h2 className="mt-5 text-3xl font-semibold tracking-tight text-balance">
               A cast you’ll get to know
-            </h3>
+            </h2>
             <p className="mt-3 text-lg leading-relaxed text-muted-foreground text-pretty">
               The same regulars every time, each with their own style. They value-bet, bluff and
               fold good hands, and the reads you build on them carry over between sessions.
@@ -461,11 +479,105 @@ function Features() {
             </div>
           </div>
         </div>
+      </div>
+    </section>
+  )
+}
+
+/* ---------------------------------- read ---------------------------------- */
+
+// The read the table gives after a hand, on a real spot. The sentence is a
+// constant because the function that writes it runs fifteen hundred
+// simulations (lib/coach); tests/landingMocks.test.ts runs that function on
+// the same hand and fails if the two differ.
+function Read() {
+  const { hole, board, villain, bet, pot, text } = READ_SAMPLE
+  return (
+    <section id="read" className="scroll-mt-16 border-t border-foreground/5 bg-foreground/[0.015]">
+      <div className="mx-auto w-full max-w-6xl px-6 py-24 md:px-10 md:py-28">
+        <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
+          <Reveal>
+            <FeatureIcon icon={MessageSquare} />
+            <h2 className="mt-5 text-3xl font-semibold tracking-tight text-balance">
+              A read after every hand
+            </h2>
+            <p className="mt-3 text-lg leading-relaxed text-muted-foreground text-pretty">
+              When a hand ends, Pip prices your biggest decision: what you needed, what you had, and
+              what it cost or won. It is free, on every hand.
+            </p>
+          </Reveal>
+
+          <Reveal
+            delay={0.05}
+            className="min-w-0 rounded-3xl border border-foreground/10 bg-background p-5 sm:p-7"
+          >
+            <dl className="space-y-3 text-sm">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <dt className="w-16 shrink-0 text-muted-foreground">You hold</dt>
+                <dd className="flex gap-1">
+                  {hole.map((card) => (
+                    <CardChip key={card} card={card} />
+                  ))}
+                </dd>
+              </div>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <dt className="w-16 shrink-0 text-muted-foreground">Board</dt>
+                <dd className="flex flex-wrap gap-1">
+                  {board.map((card) => (
+                    <CardChip key={card} card={card} />
+                  ))}
+                </dd>
+              </div>
+            </dl>
+            <p className="mt-4 text-sm text-muted-foreground">
+              {villain} bets {bet} into {pot} on the river. You call.
+            </p>
+            <p className="mt-5 rounded-2xl bg-foreground/[0.06] px-4 py-3.5 text-base leading-relaxed text-pretty">
+              {text}
+            </p>
+          </Reveal>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+const SUIT_GLYPH: Record<string, string> = { s: '♠', h: '♥', d: '♦', c: '♣' }
+
+/** One card as a small tile, from the engine's spelling ("Ks", "Th"). */
+function CardChip({ card }: { card: string }) {
+  const rank = card[0] === 'T' ? '10' : card[0]
+  const suit = card[1]
+  return (
+    <span
+      className={cn(
+        'inline-flex h-7 w-10 items-center justify-center rounded border border-foreground/10 bg-foreground/[0.02] text-xs leading-none font-medium tabular-nums',
+        suit === 'h' || suit === 'd' ? 'text-suit-red' : 'text-foreground',
+      )}
+    >
+      {rank}
+      {SUIT_GLYPH[suit]}
+    </span>
+  )
+}
+
+/* -------------------------------- features -------------------------------- */
+
+function Features() {
+  return (
+    <section id="features" className="scroll-mt-16">
+      <div className="mx-auto w-full max-w-6xl px-6 pt-16 pb-24 md:px-10 md:pt-20 md:pb-28">
+        <SectionHeading
+          level="h1"
+          eyebrow="Features"
+          title="What you get at the table"
+          body="Your odds on screen, the Daily Deal, hands you can share, and a few things to keep."
+        />
 
         {/* ── Balanced feature cards, each with a contained visual ──────────── */}
         {/* A container: the cards and their mocks trade some padding for
             words once the grid is narrow in rem (200% text on a phone). */}
-        <div className="@container mt-6 grid grid-cols-1 gap-4 md:mt-8 md:grid-cols-2">
+        <div className="@container mt-12 grid grid-cols-1 gap-4 md:grid-cols-2">
           <FeatureCard
             icon={CalendarDays}
             title="The Daily Deal"
@@ -872,22 +984,26 @@ function GuideShowpiece({ webb }: { webb?: Character }) {
 // the core game from docs/membership.md; the member column is generated from
 // `sellableFeatures()`, the same list /membership renders, so this page cannot
 // advertise anything unbuilt. The price comes from config/membership.ts.
+// Six, to sit level with the member column's five and its count. The freeroll,
+// the Chip Shop, two drills, the odds calculator and the Roll on every device
+// are free too, and were listed here until 2026-12-06.
 const FREE_FOREVER = [
   'The ten-venue ladder',
   'The Rail’s cash games',
   'The Daily Deal',
-  'The Kitchen Table freeroll',
-  'The Chip Shop',
   'The read on every hand',
-  'Two drills',
   'Level 1 of Lessons with Webb',
   'Every written guide',
-  'The odds calculator',
-  'Your Roll on every device',
 ]
+
+// The member column leads with these and counts the rest. Still read through
+// `sellableFeatures()`, so a line that is not built or not switched on drops out.
+const MEMBER_LEAD = ['coaching', 'review', 'lessons', 'multiplayer', 'side-tables']
 
 function Membership() {
   const features = sellableFeatures()
+  const lead = MEMBER_LEAD.flatMap((id) => features.find((feature) => feature.id === id) ?? [])
+  const rest = features.length - lead.length
   return (
     <section
       id="membership"
@@ -934,12 +1050,18 @@ function Membership() {
               </span>
             </p>
             <ul className="mt-6 space-y-2.5">
-              {features.map((feature) => (
+              {lead.map((feature) => (
                 <li key={feature.id} className="flex items-start gap-2.5 text-sm">
                   <Check className="mt-0.5 size-4 shrink-0 text-pip" />
                   {feature.title}
                 </li>
               ))}
+              {rest > 0 && (
+                <li className="flex items-start gap-2.5 text-sm text-muted-foreground">
+                  <Check className="mt-0.5 size-4 shrink-0 text-pip/50" />
+                  And {rest} more
+                </li>
+              )}
             </ul>
             <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-3 pt-8">
               <Link
@@ -1055,19 +1177,22 @@ function SectionHeading({
   eyebrow,
   title,
   body,
+  level: Heading = 'h2',
 }: {
   eyebrow: string
   title: string
   body: string
+  /** `h1` where the heading is the page's own, as on /features. */
+  level?: 'h1' | 'h2'
 }) {
   return (
     // A container, so the heading caps itself to the column (`cqi`) when one of
     // its words would not fit at 200% text on a phone.
     <Reveal className="@container max-w-2xl">
       <p className="text-xs font-medium uppercase tracking-[0.2em] text-pip">{eyebrow}</p>
-      <h2 className="mt-3 text-[min(1.875rem,15cqi)] font-semibold tracking-tight text-balance md:text-[min(2.25rem,15cqi)]">
+      <Heading className="mt-3 text-[min(1.875rem,15cqi)] font-semibold tracking-tight text-balance md:text-[min(2.25rem,15cqi)]">
         {title}
-      </h2>
+      </Heading>
       <p className="mt-4 text-lg leading-relaxed text-muted-foreground text-pretty">{body}</p>
     </Reveal>
   )

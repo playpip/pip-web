@@ -17,9 +17,10 @@ const CACHE = 'pip-__BUILD_ID__'
 const SHELL = '/'
 
 // Note: no skipWaiting() here. On an update the new worker parks in "waiting"
-// until the app posts SKIP_WAITING (the user tapping "Reload" — see the message
-// handler below and lib/useServiceWorker). On the very first install there's no
-// active worker to wait behind, so it activates immediately anyway.
+// until the app posts SKIP_WAITING (the player moving to another screen, or
+// tapping "Reload" — see the message handler below and lib/useServiceWorker).
+// On the very first install there's no active worker to wait behind, so it
+// activates immediately anyway.
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.add(SHELL)))
 })

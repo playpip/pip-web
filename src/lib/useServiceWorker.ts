@@ -1,20 +1,46 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { usePathname } from 'next/navigation'
 import { inApp } from './nativeApp'
 
 // How often to re-check for a new deploy while the app stays open (an installed
 // PWA can run for days). Also checked whenever the tab becomes visible again.
 const UPDATE_INTERVAL_MS = 60 * 60 * 1000
 
+// How long a new version waits before the prompt shows. Pip deploys several
+// times a day, so a returning player nearly always has one waiting; it is
+// applied on their next move between screens (below), and the prompt is only
+// for someone who stays on one screen.
+const PROMPT_DELAY_MS = 60 * 1000
+
 /**
  * Registers the offline service worker (production only) and surfaces when a new
  * version is waiting. `applyUpdate()` tells the waiting worker to take over; the
  * page reloads once it does. See public/sw.js for the other half of the dance.
+ *
+ * A waiting version is applied without asking when the player moves to another
+ * screen: the reload lands on the screen they were going to anyway.
+ * `updateReady` turns true only once it has waited `PROMPT_DELAY_MS`.
  */
 export function useServiceWorkerUpdate(): { updateReady: boolean; applyUpdate: () => void } {
   const [waiting, setWaiting] = useState<ServiceWorker | null>(null)
+  const [prompt, setPrompt] = useState(false)
   const reloading = useRef(false)
+  const pathname = usePathname()
+  const lastPath = useRef(pathname)
+
+  useEffect(() => {
+    if (lastPath.current === pathname) return
+    lastPath.current = pathname
+    waiting?.postMessage({ type: 'SKIP_WAITING' })
+  }, [pathname, waiting])
+
+  useEffect(() => {
+    if (!waiting) return
+    const timer = setTimeout(() => setPrompt(true), PROMPT_DELAY_MS)
+    return () => clearTimeout(timer)
+  }, [waiting])
 
   useEffect(() => {
     if (process.env.NODE_ENV !== 'production' || !('serviceWorker' in navigator)) return
@@ -36,12 +62,16 @@ export function useServiceWorkerUpdate(): { updateReady: boolean; applyUpdate: (
       .then((reg) => {
         registration = reg
         offerIfWaiting(reg.waiting)
-        reg.addEventListener('updatefound', () => {
-          const installing = reg.installing
+        const watch = (installing: ServiceWorker | null) => {
           installing?.addEventListener('statechange', () => {
             if (installing.state === 'installed') offerIfWaiting(installing)
           })
-        })
+        }
+        // The browser checks for a new worker on every page load by itself, so
+        // one can already be installing by the time `register` resolves, and
+        // its `updatefound` has been and gone.
+        watch(reg.installing)
+        reg.addEventListener('updatefound', () => watch(reg.installing))
       })
       .catch(() => {})
 
@@ -79,7 +109,7 @@ export function useServiceWorkerUpdate(): { updateReady: boolean; applyUpdate: (
   }, [])
 
   return {
-    updateReady: waiting !== null,
+    updateReady: waiting !== null && prompt,
     applyUpdate: () => waiting?.postMessage({ type: 'SKIP_WAITING' }),
   }
 }

@@ -64,7 +64,6 @@ export function HomeNumber({ accent }: { accent: string }) {
   const value = ratingOf(rating.core)
   const ratingDelta = ready ? ratingToday(rating, dailyDateKey()) : 0
   const provisional = isProvisional(decisions)
-  const left = PROVISIONAL_DECISIONS - decisions
   const peak = rating.peak && rating.peak > value ? rating.peak : null
   const { next: nextBand, toNext } = bandProgress(value)
 
@@ -164,7 +163,9 @@ export function HomeNumber({ accent }: { accent: string }) {
                         Provisional
                       </span>
                     )}
-                    Rated after {left} more {left === 1 ? 'hand' : 'hands'}
+                    <span className="tabular-nums">
+                      {decisions} of {PROVISIONAL_DECISIONS} hands to your rating
+                    </span>
                   </>
                 ) : (
                   <>
