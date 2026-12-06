@@ -58,7 +58,7 @@ import { identify } from './auth'
 import { saveBlock, saveReport } from './safety'
 import { countRoomHands } from './tally'
 import { recordRoomHand } from './games'
-import { seatRating } from './rating'
+import { seatCard } from './rating'
 import { handJustFinished } from '@/lib/multiplayer/games'
 import { lobbyStub } from './lobby'
 import { openTableOf } from '@/lib/multiplayer/openTables'
@@ -418,8 +418,8 @@ export class PokerRoom extends DurableObject<Env> {
       if (msg.t !== 'hello') return
       const userId = await identify(msg.token, this.env)
       if (!userId) return this.fail(ws, 'auth', true)
-      // Their Pip Rating for the seat, asked before the room is read again.
-      const rating = await seatRating(this.env, userId)
+      // Their Pip Rating and flair for the seat, asked before the room is read again.
+      const { rating, flair } = await seatCard(this.env, userId)
       // Read again after the await: another message can have been handled
       // while Supabase answered, and joining the copy from before it would
       // write that message's change away.
@@ -444,6 +444,7 @@ export class PokerRoom extends DurableObject<Env> {
           avatar: msg.avatar,
           ring: msg.ring,
           rating,
+          flair,
           ...(quiet ? { quiet } : {}),
         },
         Date.now(),

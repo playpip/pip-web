@@ -30,6 +30,8 @@ export interface SeatView {
   ring: string | null
   /** Their Pip Rating, when it may be shown. Absent for a bot. */
   rating?: number
+  /** The flair after their name, when they wear one. Absent for a bot. */
+  flair?: string
   bot: boolean
   characterId?: string
   host: boolean
@@ -148,6 +150,7 @@ export function viewFor(state: RoomState, userId: string | null): RoomView {
       avatar: p.avatar,
       ring: p.ring,
       ...(p.rating !== undefined ? { rating: p.rating } : {}),
+      ...(p.flair !== undefined ? { flair: p.flair } : {}),
       bot: p.bot,
       characterId: p.characterId,
       host: p.userId !== null && p.userId === state.hostUserId,

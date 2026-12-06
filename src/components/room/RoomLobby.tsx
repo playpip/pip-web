@@ -7,6 +7,7 @@
 // the cloth where the board will be. Friends arrive into their chairs as they
 // join, cameras on if they like, and the host deals when the table looks right.
 
+import { Flair } from '@/components/Flair'
 import { useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Check, Copy, LogOut, Plus, Share2, Users, X } from 'lucide-react'
@@ -305,6 +306,11 @@ export function RoomLobby({
                         )}
                       >
                         {seat.name}
+                        <Flair
+                          id={seat.flair}
+                          size={isMobile ? 10 : 12}
+                          className="ml-1 inline-block align-[-0.1em]"
+                        />
                       </span>
                       <span className="whitespace-nowrap text-3xs leading-tight text-muted-foreground">
                         {seat.bot

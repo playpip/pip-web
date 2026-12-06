@@ -649,3 +649,14 @@ test('coming back reads the rating again: a new number replaces it, null takes i
   // A caller that did not ask leaves it alone.
   t.is(seatOf(must(join(sat, person(1), 1)))?.rating, 1412)
 })
+
+test('a flair sits on the seat the same way, and coming back reads it again', (t) => {
+  const sat = must(join(room(), { ...person(1), flair: 'flair-crown' }, 0))
+  const seatOf = (s: RoomState) => viewFor(s, 'user-0').players.find((p) => p.name === 'Player 1')
+  t.is(seatOf(sat)?.flair, 'flair-crown')
+  t.is(seatOf(must(join(sat, { ...person(1), flair: 'flair-bolt' }, 1)))?.flair, 'flair-bolt')
+  t.is(seatOf(must(join(sat, { ...person(1), flair: null }, 1)))?.flair, undefined)
+  // A caller that did not ask leaves it alone, and none means none on the seat.
+  t.is(seatOf(must(join(sat, person(1), 1)))?.flair, 'flair-crown')
+  t.false('flair' in (seatOf(must(join(room(), { ...person(1), flair: null }, 0))) ?? {}))
+})

@@ -9,6 +9,7 @@
 // behind them, what they last did, and a ring that travels round whoever is to
 // act. Like everything in ./parts it reads no store: what it shows is handed in.
 
+import { Flair } from '@/components/Flair'
 import { useContext } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { CardBack } from '@/components/CardBack'
@@ -42,6 +43,7 @@ export function FeltSeat({
   held,
   tag,
   rating,
+  flair,
   status,
 }: {
   player: Player
@@ -93,6 +95,8 @@ export function FeltSeat({
    * room; their sheet still has it.
    */
   rating?: number
+  /** The flair after their name (config/flairs). Dropped where the rating is. */
+  flair?: string | null
 }) {
   const money = useMoney()
   const button = useContext(TableStyleContext).button
@@ -280,6 +284,9 @@ export function FeltSeat({
           )}
         >
           <span className="truncate">{name}</span>
+          {!crowded && !(compact && isDealer) && (
+            <Flair id={flair} size={compact ? 10 : 13} className="self-center" />
+          )}
           {rating !== undefined && !crowded && !(compact && isDealer) && (
             <span className="shrink-0 font-medium tabular-nums text-foreground/80">
               {rating.toLocaleString('en-GB')}

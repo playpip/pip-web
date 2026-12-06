@@ -9,6 +9,7 @@
 // two of you for good, and keeps them out of rooms you host.
 
 import { bandFor } from '@/lib/rating'
+import { Flair } from '@/components/Flair'
 import { useState } from 'react'
 import { Ban, Eye, EyeOff, Flag, Mic, MicOff, UserX, Video } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -177,7 +178,10 @@ function Body({
   return (
     <>
       <DialogHeader>
-        <DialogTitle>{seat.name}</DialogTitle>
+        <DialogTitle className="flex items-center gap-2">
+          {seat.name}
+          <Flair id={seat.flair} size={18} />
+        </DialogTitle>
         {seat.rating !== undefined && (
           <p className="text-sm text-muted-foreground">
             Pip Rating{' '}

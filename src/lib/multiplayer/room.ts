@@ -165,6 +165,8 @@ export interface RoomPlayer {
   ring: string | null
   /** A person's Pip Rating, when the table may show it (rooms/src/rating.ts). */
   rating?: number
+  /** The flair after a person's name (config/flairs), when they wear one. */
+  flair?: string
   bot: boolean
   /** Which cast character a bot is. Absent on a quick-match stranger. */
   characterId?: string
@@ -273,6 +275,8 @@ export interface Joiner {
    * (rooms/src/rating.ts). Left out by a caller that did not ask.
    */
   rating?: number | null
+  /** The flair after their name, or null for none. Left out by a caller that did not ask. */
+  flair?: string | null
   /** Their quiet hours, which a slow game's clock skips. */
   quiet?: Quiet
 }
@@ -409,6 +413,7 @@ function seat(state: RoomState, j: Joiner): RoomState {
     timeouts: 0,
     place: null,
     ...(typeof j.rating === 'number' ? { rating: j.rating } : {}),
+    ...(typeof j.flair === 'string' ? { flair: j.flair } : {}),
     ...(j.quiet ? { quiet: j.quiet } : {}),
   }
   return { ...state, players: [...state.players, player], nextSeat: state.nextSeat + 1 }
@@ -457,6 +462,8 @@ export function join(state: RoomState, j: Joiner, now: number, rng?: Rng): Resul
             // So is the rating beside their name: read again each time they
             // come back, and taken away if it may no longer be shown.
             ...(j.rating !== undefined ? { rating: j.rating ?? undefined } : {}),
+            // And the flair, the same way.
+            ...(j.flair !== undefined ? { flair: j.flair ?? undefined } : {}),
           }
         : p,
     )

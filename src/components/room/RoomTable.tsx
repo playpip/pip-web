@@ -221,6 +221,7 @@ export function RoomTable({
           // (The cast in a private room are characters the host chose.)
           tag={seat.bot && !seat.characterId ? 'AI' : undefined}
           rating={seat.rating}
+          flair={seat.flair}
           status={away ? (seat.left ? 'Left' : asleep ? 'Asleep' : 'Away') : undefined}
           face={face(p.id, isMobile ? (crowded ? 40 : 46) : 64, dim)}
         />
