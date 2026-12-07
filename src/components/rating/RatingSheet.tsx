@@ -43,6 +43,9 @@ const KIND_LABELS: Record<RatingKind, string> = {
   'river-fold': 'Folds on the river',
   'preflop-open': 'Opening when it folds to you',
   'preflop-shove': 'Short-stack shoves and folds',
+  'flop-value': 'Betting your good hands on the flop',
+  'turn-value': 'Betting your good hands on the turn',
+  'river-value': 'Betting your good hands on the river',
 }
 
 export function RatingSheet({

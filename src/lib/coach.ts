@@ -102,6 +102,14 @@ export interface HeroDecision {
    * call-or-fold arithmetic here. Absent on older records.
    */
   firstIn?: { behind: number; effectiveBb: number; totalChips: number }
+  /**
+   * Set after the flop when it was checked to the hero and a bet was possible
+   * (somebody live still had chips): `last` when nobody was left to act behind
+   * them, so a check ended the street. The Pip Rating reads a check with a
+   * hand well ahead as a missed value bet (lib/rating/value). Absent on older
+   * records.
+   */
+  checkedTo?: { last: boolean }
 }
 
 /**
@@ -133,6 +141,12 @@ export function heroDecision(
     0,
   )
   const firstIn = firstInSpot(state, heroId)
+  // Checked to the hero after the flop, with somebody left who can call a bet.
+  const callers = opponents.filter((p) => p.stack > 0)
+  const checkedTo =
+    toCall === 0 && state.community.length >= 3 && hero.stack > 0 && callers.length > 0
+      ? { last: callers.every((p) => p.hasActed) }
+      : undefined
   return {
     pot: potSize(state) - uncalled,
     toCall,
@@ -141,6 +155,7 @@ export function heroDecision(
     board: state.community.slice(),
     committed: hero.committedThisStreet,
     ...(firstIn ? { firstIn } : {}),
+    ...(checkedTo ? { checkedTo } : {}),
   }
 }
 

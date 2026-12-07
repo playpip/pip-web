@@ -31,7 +31,8 @@ Edit `maths.ts` and copy it across.
    could see; **a right decision costs 0 whatever the cards did next**, so a bad beat costs
    nothing. A spot inside the noise floor (`close`) costs 0. One decision costs at most 20 big
    blinds. A first move when it folds round to you is graded off the charts instead
-   ([What counts](#what-counts)); bets and raises after the flop are not rated. Its **stake**
+   ([What counts](#what-counts)), and so is betting or checking a hand well ahead; bluffs are
+   not rated. Its **stake**
    is the pot plus the price, in big blinds, capped at 200.
 2. **Recent play counts more.** `loss = Σ w·cost / Σ w·stake`, where each new decision
    multiplies every earlier one's weight by `1 − 1/300`. So it is the share of what was at
@@ -93,7 +94,7 @@ rating... it should"). Not other variants (the pricing is two-card equity), not 
 (`src/lib/rating/hand.ts`) turns a finished hand into its rated decisions, and both the store and
 `pnpm rating-calibrate` call it, so the calibration measures exactly what the table rates.
 
-Two families of decision (Will, 2026-11-05: "measure more factors too, like raising"):
+Three families of decision (Will, 2026-11-05: "measure more factors too, like raising"):
 
 1. **Calls and folds facing a bet**, by street, priced as above (`preflop-call` … `river-fold`).
 2. **Your first move when it folds round to you before the flop**, graded off the two charts
@@ -116,10 +117,27 @@ Two families of decision (Will, 2026-11-05: "measure more factors too, like rais
      stacks between 15 and 25 big blinds (neither chart is for them), and clear folds:
      junk deep, or a hand that loses more than a big blind shoved. Counting thousands of free,
      obvious folds would let a player who never plays a hand rate well on them.
-3. **Bets and raises after the flop are not rated.** Their value depends on how often
-   opponents fold. Pip could measure that against its own bots, but then the rating would
-   reward beating Pip's bots rather than good poker. The hand review grades them with every
-   card face up (`lib/review/moveGrade.ts`), which is where they belong for now.
+3. **Betting your good hands** (`flop-value`, `turn-value`, `river-value`; 2026-12-07,
+   `src/lib/rating/value.ts`). When it is checked to you after the flop and your hand is
+   well ahead of what they can hold (an equity of 75% or more, from the same estimate and
+   ranges as a call), a bet costs nothing and counts, and a check costs a share of the pot:
+   nothing at 75%, rising to 30% of the pot with a hand that cannot lose. A check with
+   players still to act costs half that (they may bet for you); a check that ends the street
+   cannot be a trap. Below 75% nothing is graded, check or bet. A stated simplification, like
+   the opening chart's costs. The snapshot carries `checkedTo` for it; older records have none
+   and are not graded.
+
+   Why: a simulation on 2026-12-07 (2,000 to 2,500 hands a player, the same deals) seated a
+   proxy that makes the best proxy's calls and folds but never bets. It rated 1450 to 1600
+   and won 17 big blinds per 100 hands at the weakest ring table and lost 34 at the Casino's,
+   less than the "casual" proxy, which rated 1100 to 1240. With this it rates about 980 to
+   1170, level with what it wins. Every proxy that bets drops too, because the proxies check
+   a hand that is well ahead a third of the time: "best" from about 1830-1970 to 1470-1670,
+   "competent" by about 100, "casual" by about 70. The scale was not redrawn.
+4. **Bluffs, and any bet with a hand that is not well ahead, are not rated.** Their value
+   depends on how often opponents fold. Pip could measure that against its own bots, but then
+   the rating would reward beating Pip's bots rather than good poker. The hand review grades
+   them with every card face up (`lib/review/moveGrade.ts`), which is where they belong for now.
 
 **Only what the player could see.** The cost comes from the `HeroDecision` snapshot, taken
 when the player acted, and the hero's own hole cards. A format that hides a card from the

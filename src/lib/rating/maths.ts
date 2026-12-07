@@ -20,7 +20,9 @@
  * The kinds of decision a rating is made of: a call or a fold facing a bet, by
  * street, and the first move when it folds round to you before the flop, graded
  * off the opening chart (`preflop-open`) or, at 15 big blinds or fewer, the
- * shove chart (`preflop-shove`). See src/lib/rating/preflop.ts.
+ * shove chart (`preflop-shove`). See src/lib/rating/preflop.ts. And, by street
+ * after the flop, betting or checking a hand well ahead when it is checked to
+ * you (`flop-value` … `river-value`). See src/lib/rating/value.ts.
  */
 export const RATING_KINDS = [
   'preflop-call',
@@ -33,6 +35,9 @@ export const RATING_KINDS = [
   'river-fold',
   'preflop-open',
   'preflop-shove',
+  'flop-value',
+  'turn-value',
+  'river-value',
 ] as const
 
 export type RatingKind = (typeof RATING_KINDS)[number]
