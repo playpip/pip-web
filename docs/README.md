@@ -25,6 +25,7 @@ cosmetics, multiplayer); see [brand.md](./brand.md).
 | [review.md](./review.md) | Session review and the report — the coaching that reads more than one hand |
 | [games.md](./games.md) | Game history: every game kept on the account, on profiles, free to go through, reviewed for members |
 | [social.md](./social.md) | Friends, public profiles, blocking and reporting, challenges and invites, the inbox |
+| [admin.md](./admin.md) | The admin panel: Team Pip's numbers, where each comes from, and the secrets it needs |
 | [rating.md](./rating.md) | The Pip Rating and the public leaderboard: the maths, the anti-cheat checks, how to go live |
 | [membership.md](./membership.md) | What is paid and what is free, the gate, and the rules tests enforce |
 | [multiplayer.md](./multiplayer.md) | Private rooms and quick match: the room server, the authority model, camera and mic, and the runbook to switch it on |

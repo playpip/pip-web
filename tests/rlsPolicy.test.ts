@@ -167,6 +167,7 @@ const DEFINERS_WITH_ARGUMENTS: Record<string, string> = {
   record_room_hands: 'the room server’s, granted to the service role alone',
   player_games: 'reads a player’s games only where they show them, null across a block',
   get_game: 'reads one game only where its owner shows them, null across a block',
+  admin_metrics: 'takes a number of days; returns totals, and only to a caller with the team badge',
 }
 
 test('a security definer function takes no arguments', (t) => {

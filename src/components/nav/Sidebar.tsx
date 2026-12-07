@@ -19,6 +19,7 @@ import {
   BarChart3,
   Crown,
   Dumbbell,
+  Gauge,
   GraduationCap,
   House,
   Layers,
@@ -40,6 +41,7 @@ import { useOpenOwnProfile } from '@/components/social/useOpenOwnProfile'
 import { ShopDialog } from '@/components/menu/ShopDialog'
 import { AccountDialog } from '@/components/settings/AccountDialog'
 import { StyleDialog } from '@/components/settings/StyleDialog'
+import { useTeam } from '@/lib/admin/api'
 import { avatarRingById } from '@/config/cosmetics'
 import { rankFor } from '@/config/ranks'
 import { roomsConfigured } from '@/lib/multiplayer/client'
@@ -207,6 +209,8 @@ function Action({
 function SidebarBody({ onGo }: { onGo?: () => void }) {
   const unread = useSocial((s) => s.unread)
   const member = useEntitlement()
+  // Team Pip's own page (docs/admin.md). The server checks again before it answers.
+  const team = useTeam()
   const signedOut = useSync((s) => s.ready && s.status === 'signed-out') && syncConfigured()
   const hydrated = useHydrated()
   const roll = useProfile((s) => s.roll)
@@ -308,6 +312,9 @@ function SidebarBody({ onGo }: { onGo?: () => void }) {
           <NavLink item={{ href: '/membership', label: 'Membership', icon: Crown }} onGo={onGo} />
         )}
         <NavLink item={{ href: '/settings', label: 'Settings', icon: Settings }} onGo={onGo} />
+        {team && (
+          <NavLink item={{ href: '/game/admin', label: 'Admin', icon: Gauge }} onGo={onGo} />
+        )}
       </div>
       <ProfileDialog open={profileOpen} onOpenChange={setProfileOpen} />
       <StyleDialog open={styleOpen} onOpenChange={setStyleOpen} />

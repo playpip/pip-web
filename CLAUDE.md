@@ -22,6 +22,7 @@ work. This file is the quick-start and the non-negotiables.
 | The Pip Rating / leaderboard | [docs/rating.md](./docs/rating.md) |
 | Friends / profiles / inbox | [docs/social.md](./docs/social.md) |
 | Game history (games on the account) | [docs/games.md](./docs/games.md) |
+| The admin panel (Team Pip only) | [docs/admin.md](./docs/admin.md) |
 | Persistence / backup / offline PWA | [docs/data-and-offline.md](./docs/data-and-offline.md) |
 | Setup / testing / conventions / deploy | [docs/development.md](./docs/development.md) |
 

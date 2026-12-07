@@ -1,0 +1,81 @@
+# The admin panel
+
+`/game/admin`: Team Pip's numbers on one page (Will, 2026-12-07). The sidebar shows
+**Admin** to a signed-in player with the Team Pip badge and to nobody else.
+
+## Who may look
+
+Team Pip is the `team` badge in `player_badges` ([social.md](./social.md) → Badges), given by
+hand. There is no second list of staff. To add someone:
+
+```sql
+insert into player_badges (user_id, badge)
+select user_id, 'team' from player_profiles where handle = '…';
+```
+
+The page ships in every build, because the site is a static export. The numbers do not: both
+places they come from check the badge on the server and refuse without it. Hiding the link
+(`useTeam`, from the badge on your own profile) is a courtesy, not the lock.
+
+## Where the numbers come from
+
+| Part of the page | From |
+|---|---|
+| Accounts, retention, members, play, rating, friends, email, reports | `admin_metrics(days)` in `20261207180000_admin.sql`, called straight from the page |
+| Traffic | Umami, through the `admin-stats` Edge Function |
+| Google Search, Bing | Search Console and Bing Webmaster Tools, through `admin-stats` |
+| Revenue, subscriptions started and ended, lifetime sales | Stripe, through `admin-stats`, by the `project = pip` tag |
+| App Store | App Store Connect daily sales, through `admin-stats` |
+| X | Our posts from the last 30 days, through `admin-stats` |
+| Hands played, rooms opened | The room server's `GET /hands` and `GET /rooms-opened` |
+
+Code: `src/lib/admin/api.ts`, `src/components/admin/`, `supabase/functions/admin-stats/`.
+
+Things to know when reading it:
+
+- **Days are UTC.** The period buttons (7, 30, 90 days, 1 year) scope everything except X,
+  whose window is fixed at 30 days.
+- **"Seen" is an account's latest sign-in, profile sync, kept game or rating submit**
+  (`admin_last_seen`). Active accounts and retention are both read from it. Retention is
+  "seen again that many days after joining, or later", so a cohort's figure can only rise.
+- **Play starts on 2026-11-27**, when games began to be kept on accounts
+  ([games.md](./games.md)). Guests are only in the all-time hands count and in Umami.
+- **`memberships` keeps no history**, so when members joined and left comes from Stripe.
+  App Store members are in the member counts and not in the revenue.
+- **Search Console ends three days back**: the last days are still filling in.
+
+## The outside sources
+
+`admin-stats` reads each service with its own secret and skips the ones that are not set; the
+page then says which secret is missing. They are the same keys the CMO's Monday export uses
+(`cmo/data/pull-exports.mjs`), set a second time here:
+
+```bash
+supabase secrets set UMAMI_API_KEY=…
+supabase secrets set GSC_SERVICE_ACCOUNT_JSON="$(cat service-account.json)"
+supabase secrets set BING_WEBMASTER_API_KEY=…
+supabase secrets set ASC_PRIVATE_KEY="$(cat AuthKey_XXXX.p8)" ASC_KEY_ID=… ASC_ISSUER_ID=… ASC_VENDOR_NUMBER=…
+supabase secrets set X_API_KEY=… X_API_SECRET=… X_ACCESS_TOKEN=… X_ACCESS_SECRET=…
+```
+
+Stripe needs nothing new: `STRIPE_SECRET_KEY` is already there for billing. If that key may
+not read invoices, "Subscriptions paid" says so and the rest still shows.
+
+Answers are kept in `admin_cache` so a page load does not call six services: half an hour for
+Umami and Stripe, six hours for search and the App Store, twelve for X. **Refresh** skips the
+cache for everything but X, which bills per post read.
+
+## Deploying
+
+```bash
+supabase db push                       # is_team, admin_metrics, admin_cache
+supabase functions deploy admin-stats
+```
+
+## Adding a number
+
+- From the database: add it to `admin_metrics` in a new migration, to `Metrics` in
+  `src/lib/admin/api.ts`, and to `AdminView`. Totals only: the one list the function
+  returns is open player reports, by handle.
+- From a new service: add a source to `SOURCES` in `admin-stats` with the secrets it needs and
+  how long its answer keeps, its shape to `Sources`, and a section wrapped in `From`.

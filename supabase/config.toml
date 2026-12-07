@@ -126,3 +126,8 @@ verify_jwt = false
 # The Pip Rating (docs/rating.md). A signed-in player's own hands only.
 [functions.submit-rating]
 verify_jwt = true
+
+# The admin panel's outside numbers (docs/admin.md). Team Pip only: the function
+# checks the caller's `team` badge after the gateway has checked the token.
+[functions.admin-stats]
+verify_jwt = true
