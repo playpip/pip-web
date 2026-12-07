@@ -141,6 +141,29 @@ export const HABIT = {
   trapperGate: 1.5,
   /** Chance the positional player bets a checked pot it is last to act in. */
   positional: 0.3,
+  /**
+   * The shifter plays against its own image. `shifter` is how far its bluffing
+   * moves for a full step of image (seen betting everything: that much less;
+   * seen betting only the goods: that much more), and `shifterValue` how far
+   * its value bets thin out or tighten up the other way.
+   */
+  shifter: 0.9,
+  shifterValue: 0.12,
+  /** And how far its draws and continuation bets move with its bluffs. */
+  shifterPress: 0.4,
+  /** Added to the chance the three-bettor re-raises an open with a playable hand, and its wider range. */
+  threeBettor: 0.22,
+  threeBettorShare: 1.45,
+  /** The small-ball player's bets as a share of everybody else's, and how much wider it opens and continues. */
+  smallBall: 0.6,
+  smallBallOpen: 1.2,
+  smallBallCbet: 1.2,
+  /** The overbettor's turn and river bets as a multiple, and how much more hand its value bets need. */
+  overbettor: 1.8,
+  overbettorGate: 1.1,
+  /** Chance the check-raiser raises a bet it checked to with a hand worth raising, and its bluff multiple. */
+  checkRaiser: 0.5,
+  checkRaiserBluff: 2,
 } as const
 
 /**

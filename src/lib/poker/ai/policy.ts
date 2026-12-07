@@ -34,8 +34,34 @@ import { opponentRanges, type RangeReads, shareBeaten } from './weightedRange'
  * - `caller` gives a bet less credit than anybody, and calls down.
  * - `trapper` checks big hands to the raiser far more often, to raise later.
  * - `positional` bets checked pots it is last to act in.
+ *
+ * The first four are tells: a regular learns them and takes chips with them.
+ * The rest are styles, the way good players differ while all winning. Each
+ * moves where the chips go in, not how well the hand was read, and is held to
+ * breaking even against the room (`pnpm persona-stats --table-ai`).
+ *
+ * - `shifter` plays against its own image: the table's memory of its betting is
+ *   the read everybody else has of it, so once it has been seen betting a lot
+ *   it stops bluffing and bets thinner for value, and once it has looked honest
+ *   it bluffs. The gears change with what it has just shown.
+ * - `threeBettor` re-raises an open with far more of the hands it would call.
+ * - `smallBall` opens and bets small and often.
+ * - `overbettor` bets big on the turn and river, with the top of its range and
+ *   with bluffs.
+ * - `checkRaiser` raises the bets it checked to, on the flop and turn.
  */
-export type Habit = 'barreler' | 'caller' | 'trapper' | 'positional'
+export const HABITS = [
+  'barreler',
+  'caller',
+  'trapper',
+  'positional',
+  'shifter',
+  'threeBettor',
+  'smallBall',
+  'overbettor',
+  'checkRaiser',
+] as const
+export type Habit = (typeof HABITS)[number]
 
 export interface AiProfile {
   /** Loose (0) → nitty (1). Raises the equity needed to continue. */
@@ -452,6 +478,26 @@ export function decideAction(
   // less — a steal into a live field is far likelier to run into a real hand.
   const posPressure = positionalPressure(state, player)
 
+  // Styles (see `Habit`). Every one is a multiplier that is exactly 1 without
+  // the habit, and none draws from `rng`, so a seat without one decides what
+  // it always has.
+  const habit = profile.habit
+  const late = state.street === 'turn' || state.street === 'river'
+  // The shifter's image: the table's own read of its betting, from -1 (seen
+  // betting only the goods) to 1 (seen betting everything).
+  const image =
+    habit === 'shifter'
+      ? clamp((1 - credibility(memory, player.id, state.street === 'preflop')) / 0.4, -1, 1)
+      : 0
+  const bluffing = profile.bluff * (1 - HABIT.shifter * image)
+  const pressing = 1 - HABIT.shifterPress * image
+  const valueScale =
+    (1 - HABIT.shifterValue * image) * (habit === 'overbettor' && late ? HABIT.overbettorGate : 1)
+  const sizeScale =
+    habit === 'smallBall' ? HABIT.smallBall : habit === 'overbettor' && late ? HABIT.overbettor : 1
+  // Before the flop a raise is a multiple of the bet, read off aggression.
+  const sizing = habit === 'smallBall' ? 0 : profile.aggression
+
   // Preflop, gate voluntary chips on starting-hand quality. Raw equity vs two
   // random cards flatters junk — 2-3o still wins ~a third of the time heads-up —
   // so an equity-only bot limps and cheap-peels hands a real player just mucks.
@@ -536,7 +582,7 @@ export function decideAction(
       1 +
       (opponents.reduce((sum, o) => sum + foldiness(memory, o.id), 0) / opponents.length - 1) *
         skill
-    const leadGate = POSTFLOP_GATE.lead * (folds < 1 ? 1 - (1 - folds) * 0.15 : 1)
+    const leadGate = POSTFLOP_GATE.lead * (folds < 1 ? 1 - (1 - folds) * 0.15 : 1) * valueScale
 
     // Same story here: preflop this branch is the big blind with the pot limped
     // to it, and equity-vs-the-field says check with any holding at all.
@@ -556,7 +602,7 @@ export function decideAction(
     const wantsBluff =
       equity < fairShare * POSTFLOP_GATE.bluffCeiling &&
       !trashPreflop &&
-      roll < profile.bluff * folds * (1 - posPressure * 0.5)
+      roll < bluffing * folds * (1 - posPressure * 0.5)
 
     // Between those two gates sits every holding too good to bluff and not good
     // enough for value, and until this branch existed the AI could not bet one
@@ -591,7 +637,9 @@ export function decideAction(
       equity >= fairShare * POSTFLOP_GATE.bluffCeiling &&
       equity <= fairShare * leadGate &&
       roll <
-        (SEMI_BLUFF.base + profile.aggression * SEMI_BLUFF.perAggression) * (1 - posPressure * 0.5)
+        (SEMI_BLUFF.base + profile.aggression * SEMI_BLUFF.perAggression) *
+          (1 - posPressure * 0.5) *
+          pressing
 
     // The preflop raiser bets most flops: it has the stronger range, and the
     // caller missed two times in three. Halved multiway, damped out of position.
@@ -600,14 +648,20 @@ export function decideAction(
       raiser === player.id &&
       streetIsUnbet(state) &&
       rng() <
-        LINE.cbet * skill * folds * (opponents.length === 1 ? 1 : 0.5) * (1 - posPressure * 0.5)
+        LINE.cbet *
+          skill *
+          folds *
+          (opponents.length === 1 ? 1 : 0.5) *
+          (1 - posPressure * 0.5) *
+          (habit === 'smallBall' ? HABIT.smallBallCbet : 1) *
+          pressing
 
     // Having led every street, a missed hand finishes the story on the river.
     const wantsStoryBluff =
       state.street === 'river' &&
       barrelledEveryStreet(state, player.id) &&
       equity < fairShare * POSTFLOP_GATE.bluffCeiling &&
-      rng() < profile.bluff * LINE.storyBluff * skill * folds
+      rng() < bluffing * LINE.storyBluff * skill * folds
 
     // Habits: the barreler takes every checked turn, the positional player
     // every checked pot it closes.
@@ -638,11 +692,11 @@ export function decideAction(
         type: legal.canBet ? 'bet' : 'raise',
         amount: sizedRaise(
           state,
-          fraction,
+          fraction * sizeScale,
           legal.minRaiseTo,
           legal.maxRaiseTo,
           rng,
-          profile.aggression,
+          sizing,
         ),
       }
     }
@@ -683,11 +737,12 @@ export function decideAction(
     const byBehind = profile.experiment?.openingByBehind ?? OPENING.shareByBehind
     const share =
       byBehind[Math.min(behind, byBehind.length - 1)] *
-      Math.min(1, OPENING.loosest - OPENING.perTightness * profile.tightness)
+      Math.min(1, OPENING.loosest - OPENING.perTightness * profile.tightness) *
+      (habit === 'smallBall' ? HABIT.smallBallOpen : 1)
     if (preflopPercentile(player.hole) >= 1 - share) {
       return {
         type: 'raise',
-        amount: sizedRaise(state, 0.7, legal.minRaiseTo, legal.maxRaiseTo, rng, profile.aggression),
+        amount: sizedRaise(state, 0.7, legal.minRaiseTo, legal.maxRaiseTo, rng, sizing),
       }
     }
     return { type: 'fold' }
@@ -750,8 +805,16 @@ export function decideAction(
   const continueThreshold =
     (potOdds * oddsFactor + (tightnessTax + posPressure * 0.06) * fieldScale) * stationFactor
 
+  // The check-raiser: facing a flop or turn bet it checked to.
+  const checkRaising =
+    habit === 'checkRaiser' &&
+    (state.street === 'flop' || state.street === 'turn') &&
+    lineOf(state).some(
+      (a) => a.playerId === player.id && a.street === state.street && a.type === 'check',
+    )
+
   if (ranges && ranges.length >= 1) {
-    return reRaiseAction(state, profile, legal, ranges.length, {
+    return reRaiseAction(state, { ...profile, bluff: bluffing }, legal, ranges.length, {
       answer: threeBetReads ? answerScale(state, memory, skill) : 1,
       facingShove,
       equity,
@@ -768,18 +831,18 @@ export function decideAction(
     // Usually fold; occasionally bluff-raise, or peel one cheaply when close.
     if (
       legal.canRaise &&
-      roll < profile.bluff * 0.5 &&
+      roll < bluffing * 0.5 * (checkRaising ? HABIT.checkRaiserBluff : 1) &&
       (!riverBluffGate || shippedReadsUnder(continueThreshold))
     ) {
       return {
         type: 'raise',
         amount: sizedRaise(
           state,
-          disguised(0.6, 0.7, skill),
+          disguised(0.6, 0.7, skill) * sizeScale,
           legal.minRaiseTo,
           legal.maxRaiseTo,
           rng,
-          profile.aggression,
+          sizing,
         ),
       }
     }
@@ -794,19 +857,23 @@ export function decideAction(
   if (raiseValue && legal.canRaise && roll < 0.45 + profile.aggression * 0.5) {
     return {
       type: 'raise',
-      amount: sizedRaise(state, 0.7, legal.minRaiseTo, legal.maxRaiseTo, rng, profile.aggression),
+      amount: sizedRaise(state, 0.7 * sizeScale, legal.minRaiseTo, legal.maxRaiseTo, rng, sizing),
     }
   }
-  if (raiseThin && legal.canRaise && roll < profile.aggression * 0.4) {
+  const thinRaiseChance =
+    profile.aggression * 0.4 +
+    (habit === 'threeBettor' && preflop ? HABIT.threeBettor : 0) +
+    (checkRaising ? HABIT.checkRaiser : 0)
+  if (raiseThin && legal.canRaise && roll < thinRaiseChance) {
     return {
       type: 'raise',
       amount: sizedRaise(
         state,
-        disguised(0.5, 0.7, skill),
+        disguised(0.5, 0.7, skill) * sizeScale,
         legal.minRaiseTo,
         legal.maxRaiseTo,
         rng,
-        profile.aggression,
+        sizing,
       ),
     }
   }
@@ -855,7 +922,11 @@ function reRaiseAction(
   } = read
   const open = openShare(state)
   // The range a raise from here would represent, and where this holding sits.
-  const raiseShare = Math.min(levelShare(raises + 1, open) * answer, PREFLOP_RANGES.widest)
+  const light = profile.habit === 'threeBettor' && raises === 1
+  const raiseShare = Math.min(
+    levelShare(raises + 1, open) * answer * (light ? HABIT.threeBettorShare : 1),
+    PREFLOP_RANGES.widest,
+  )
   const percentile = clamp(preflopPercentile(player.hole) + misread * 0.5, 0, 1)
   const valueRaise = percentile >= 1 - raiseShare
   const thinRaise = percentile >= 1 - raiseShare * 1.5
@@ -867,7 +938,7 @@ function reRaiseAction(
       legal.minRaiseTo,
       legal.maxRaiseTo,
       rng,
-      profile.aggression,
+      profile.habit === 'smallBall' ? 0 : profile.aggression,
     ),
   })
 
@@ -881,7 +952,12 @@ function reRaiseAction(
       return { type: 'fold' }
     }
     if (legal.canRaise && valueRaise && roll < 0.45 + profile.aggression * 0.5) return raise(0.7)
-    if (legal.canRaise && thinRaise && roll < profile.aggression * 0.4) return raise(0.5)
+    if (
+      legal.canRaise &&
+      thinRaise &&
+      roll < profile.aggression * 0.4 + (light ? HABIT.threeBettor : 0)
+    )
+      return raise(0.5)
     return legal.canCall ? { type: 'call' } : { type: 'check' }
   }
 
