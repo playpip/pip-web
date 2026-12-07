@@ -11,19 +11,27 @@ import { RANGED_AI_FROM_SKILL } from '@/config/aiGates'
 import type { AiExperiment, AiProfile } from './policy'
 
 /**
- * The switches ranged tables play with, the version `pnpm bot-duel` calls
- * `wpf3`: weighted opponent ranges with the second round of tuning, and
- * re-raises before the flop read and made from percentile ranges, an
- * opponent's re-raise scaled by their own 3-bet rate. Every one acts at Hold'em
- * only, so a ranged table of any other game plays exactly as before.
+ * `wpf3`, what the ranged tables played until 2026-12-07: weighted opponent
+ * ranges with the second round of tuning, and re-raises before the flop read
+ * and made from percentile ranges, an opponent's re-raise scaled by their own
+ * 3-bet rate. Every one acts at Hold'em only.
  */
-export const RANGED_AI: AiExperiment = {
+export const WPF3: AiExperiment = {
   fastShowdown: true,
   weightedRanges: true,
   rangeTuning: true,
   preflopRanges: true,
   threeBetReads: true,
 }
+
+/**
+ * The switches ranged tables play with, the version `pnpm bot-duel` calls
+ * `wpf4`: `wpf3`, and a hand that is well ahead is bet nearly every time
+ * (`SURE_VALUE` in config/aiGates). Against `wpf3` on the same cards it wins
+ * 1.2 to 1.9 big blinds per 100 hands a chair at The Main Event and Downtown
+ * Casino (20,000 deals, two seeds, both clear of zero).
+ */
+export const RANGED_AI: AiExperiment = { ...WPF3, sureValue: true }
 
 /**
  * The profile a seat plays at this table: its own, with `RANGED_AI` on when the

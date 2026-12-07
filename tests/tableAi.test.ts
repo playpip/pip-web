@@ -2,7 +2,7 @@
 // `RANGED_AI_FROM_SKILL`, and at the Daily at any tier, a table plays the AI it
 // always has, decision for decision: the fingerprint is the one pinned in
 // tests/aiExperiment.test.ts. From the line up it plays `RANGED_AI`, the
-// version the measurement scripts call `wpf3`.
+// version the measurement scripts call `wpf4`.
 //
 // Nothing here names the line's value, so moving it is one edit in
 // config/aiGates.ts and these still say what they mean.
@@ -63,14 +63,14 @@ test('the hardest table below the line, and the hardest Daily, make the shipped 
   )
 })
 
-test('the softest table from the line up plays wpf3, the version that was measured', (t) => {
+test('the softest table from the line up plays wpf4, the version that was measured', (t) => {
   const over = ALL_VENUES.filter(ranged).sort((a, b) => skillOf(a) - skillOf(b))[0]
   t.is(
     fingerprint((p) => tableAi(p, over)),
     RANGED,
   )
   t.is(
-    fingerprint((p) => versionProfile('wpf3', p)),
+    fingerprint((p) => versionProfile('wpf4', p)),
     RANGED,
   )
 })

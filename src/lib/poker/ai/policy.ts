@@ -6,6 +6,7 @@
 import {
   HABIT,
   LINE,
+  SURE_VALUE,
   OPENING,
   POSTFLOP_GATE,
   PREFLOP_RANGES,
@@ -101,6 +102,12 @@ export interface AiExperiment {
    * range as read (`answerScale`), never narrower than the table's.
    */
   threeBetReads?: boolean
+  /**
+   * Bet a hand that is well ahead nearly every time, scaled by skill
+   * (`SURE_VALUE` in config/aiGates), instead of at the personality's value
+   * frequency whatever the hand. Draws nothing extra.
+   */
+  sureValue?: boolean
 }
 
 /**
@@ -536,7 +543,12 @@ export function decideAction(
     const strongEnoughToLead = preflop
       ? misjudged >= PREFLOP_RAISE_STRENGTH
       : equity > fairShare * leadGate
-    const wantsValue = strongEnoughToLead && roll < 0.35 + profile.aggression * 0.55
+    let valueRate = 0.35 + profile.aggression * 0.55
+    if (profile.experiment?.sureValue && !preflop && equity > fairShare * SURE_VALUE.gate) {
+      const closes = state.street === 'river' || opponents.every((o) => o.hasActed)
+      valueRate += (1 - valueRate) * skill * (closes ? 1 : SURE_VALUE.early)
+    }
+    const wantsValue = strongEnoughToLead && roll < valueRate
     // The bluff ceiling scales with the field for the same reason, and it is the
     // half that was quietly wrong in the other direction: four-handed, "under
     // 0.4" is almost every holding, so the bot fired its full bluff frequency

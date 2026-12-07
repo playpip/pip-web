@@ -227,7 +227,8 @@ equity + pot odds + a personality.
   so against a player who re-raises half their hands it 4-bets wider.
 - **Which AI sits at a table** (`ai/tableAi.ts`): a table whose skill is
   `RANGED_AI_FROM_SKILL` (`config/aiGates.ts`, the one place the line is drawn)
-  or more plays `RANGED_AI`, the `wpf3` switches; every softer table plays with
+  or more plays `RANGED_AI`, the `wpf4` switches (`wpf3`, and since 2026-12-07 `sureValue`:
+  a hand well ahead is bet nearly every time, `SURE_VALUE` in config/aiGates); every softer table plays with
   none, decision for decision as before. The Daily keeps no switches at every
   tier, whatever its skill, so its seeded replay stands. `tableAi` is applied
   where the tables' players decide, the game store and a multiplayer room's

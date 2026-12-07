@@ -4,7 +4,7 @@
 // version the ranged tables play to the one that was measured.
 //
 // `v1` is the AI with no switches, the one the Daily and every table below
-// `RANGED_AI_FROM_SKILL` play; `wpf3` is what the tables from it up play
+// `RANGED_AI_FROM_SKILL` play; `wpf4` is what the tables from it up play
 // (`tableAi.ts`). Every other version is v1 with switches from
 // `AiProfile.experiment` turned on, so none of them can change v1: the Daily
 // replays it off a seed, and it has to stay exactly as it is.
@@ -15,7 +15,7 @@
 // so that a test can name a version without reaching into the scripts.
 
 import type { AiExperiment, AiProfile } from './policy'
-import { RANGED_AI } from './tableAi'
+import { RANGED_AI, WPF3 } from './tableAi'
 
 export interface AiVersion {
   about: string
@@ -55,7 +55,11 @@ export const AI_VERSIONS: Record<string, AiVersion> = {
     experiment: { fastShowdown: true, weightedRanges: true, rangeTuning: true },
   },
   wpf3: {
-    about: 'wrange2, with re-raises read by 3-bet rate: what the ranged tables play',
+    about: 'wrange2, with re-raises read by 3-bet rate',
+    experiment: WPF3,
+  },
+  wpf4: {
+    about: 'wpf3, betting a hand that is well ahead nearly every time: what the ranged tables play',
     experiment: RANGED_AI,
   },
   open8: {

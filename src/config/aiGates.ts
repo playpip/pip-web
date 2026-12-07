@@ -112,6 +112,24 @@ export const LINE = {
   checkRaiseRead: 0.15,
 } as const
 
+/**
+ * Betting a hand that is well ahead (`AiExperiment.sureValue`). The value-bet
+ * frequency is a personality number, `0.35 + aggression * 0.55`, whatever the
+ * hand: so the top of the ladder checked the nuts back on the river one time
+ * in four, and the middle one time in three, which is chips left on the table
+ * with nothing bought for them (the Pip Rating's calibration found it,
+ * docs/rating.md, 2026-12-07).
+ *
+ * Past `gate` times a fair share of the pot (0.75 heads-up), the frequency
+ * closes the gap to always by `skill`: all of it when the check would end the
+ * street or it is the river, `early` of it with players still to act on the
+ * flop or turn, where a check can still be a trap.
+ */
+export const SURE_VALUE = {
+  gate: 1.5,
+  early: 0.5,
+} as const
+
 /** How strongly each character habit shows (see `Habit` in ai/policy). */
 export const HABIT = {
   /** Chance the barreler bets a checked turn, whatever it holds. */
