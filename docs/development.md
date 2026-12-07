@@ -69,6 +69,7 @@ pnpm bot-duel --a v1@cardroom --b v1@garage     # one rung against another
 pnpm exploit-sim --ai exact                     # the scripted heroes, against a version
 pnpm persona-stats casino                       # can a tracker tell the cast apart?
 pnpm persona-stats pub --form quiet             # ...with everyone on one night's form
+pnpm persona-stats mainevent --table-ai         # ...seated on the AI that venue plays (the ranged AI from the Pool Hall up)
 pnpm sim ladder --cast --forms --n 1000         # does a nightly form move a rung? (vs --cast)
 pnpm ai-bench --ai v1,fast,wrange               # milliseconds per decision, by version
 ```
