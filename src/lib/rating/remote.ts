@@ -45,7 +45,16 @@ export async function submitRating(who: {
     const hands = sendable(readQueue(), Date.now())
     const { data, error } = await sb.functions.invoke<ServerRating & { error?: string }>(
       'submit-rating',
-      { body: { hands, name: who.name, avatar: who.avatar, hidden: who.hidden } },
+      {
+        // `sentAt` lets the server correct hands from a device whose clock is wrong.
+        body: {
+          hands,
+          name: who.name,
+          avatar: who.avatar,
+          hidden: who.hidden,
+          sentAt: Date.now(),
+        },
+      },
     )
     if (error) {
       const reason = await (error as { context?: Response }).context

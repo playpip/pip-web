@@ -13,6 +13,13 @@ const AGE_MARGIN_MS = 60 * 60 * 1000
 
 const KEY = 'pip.ratingQueue'
 
+/**
+ * The most hands kept waiting. Far more than one submission carries, so a
+ * guest who plays for a week before making an account brings that play with
+ * them; it goes up a submission at a time.
+ */
+export const QUEUE_MAX = 1500
+
 export function readQueue(): SubmittedHand[] {
   try {
     const raw = localStorage.getItem(KEY)
@@ -26,7 +33,7 @@ export function readQueue(): SubmittedHand[] {
 function write(list: SubmittedHand[]): void {
   try {
     if (list.length === 0) localStorage.removeItem(KEY)
-    else localStorage.setItem(KEY, JSON.stringify(list.slice(-MAX_HANDS_PER_SUBMIT)))
+    else localStorage.setItem(KEY, JSON.stringify(list.slice(-QUEUE_MAX)))
   } catch {
     // Storage full or blocked: the rating on the device still moves.
   }
@@ -38,7 +45,8 @@ export function enqueue(hand: SubmittedHand): void {
 
 /**
  * What to send now: the queue without hands the server would refuse as too
- * old, and only as many of the oldest as fit under the hourly limit. One
+ * old, and only as many of the oldest as fit in one submission and under the
+ * hourly limit. One
  * refused hand refuses a whole submission, and a submission over the hourly
  * limit can never pass, so either would cost every hand queued.
  */
@@ -46,7 +54,7 @@ export function sendable(queue: readonly SubmittedHand[], now: number): Submitte
   const fresh = queue.filter((h) => h.at >= now - MAX_HAND_AGE_MS + AGE_MARGIN_MS)
   const out: SubmittedHand[] = []
   let decisions = 0
-  for (const hand of fresh) {
+  for (const hand of fresh.slice(0, MAX_HANDS_PER_SUBMIT)) {
     decisions += hand.decisions.length
     if (decisions > MAX_DECISIONS_PER_HOUR) break
     out.push(hand)

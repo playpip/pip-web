@@ -1,6 +1,11 @@
 import test from 'ava'
 import type { SubmittedHand } from '../src/lib/rating/maths'
-import { MAX_DECISIONS_PER_HOUR, MAX_HAND_AGE_MS, validateHands } from '../src/lib/rating/maths'
+import {
+  MAX_DECISIONS_PER_HOUR,
+  MAX_HAND_AGE_MS,
+  MAX_HANDS_PER_SUBMIT,
+  validateHands,
+} from '../src/lib/rating/maths'
 import { sendable } from '../src/lib/rating/queue'
 
 const NOW = Date.UTC(2026, 10, 5, 12)
@@ -38,4 +43,12 @@ test('a backlog over the hourly limit sends the oldest that fit, never more', (t
 test('an ordinary queue goes up as it is', (t) => {
   const queue = [hand(NOW - 9000, 2), hand(NOW - 6000), hand(NOW - 3000, 3)]
   t.deepEqual(sendable(queue, NOW), queue)
+})
+
+test('a backlog longer than one submission goes up a submission at a time', (t) => {
+  const queue = Array.from({ length: 450 }, (_, i) => hand(NOW - (450 - i) * 5_000))
+  const out = sendable(queue, NOW)
+  t.is(out.length, MAX_HANDS_PER_SUBMIT)
+  t.is(out[0], queue[0])
+  t.true(validateHands(out, 0, NOW).ok)
 })

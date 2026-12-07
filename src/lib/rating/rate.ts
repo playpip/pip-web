@@ -8,7 +8,7 @@ import { dailyDateKey } from '@/lib/daily'
 import { useProfile } from '@/store/profile'
 import { useSync } from '@/store/sync'
 import { adoptServer, ratingEnabled, type RatedDecision } from './local'
-import { enqueue } from './queue'
+import { enqueue, readQueue } from './queue'
 import { submitRating } from './remote'
 
 /** How long after a hand to send, so a session goes up in a few requests, not one per hand. */
@@ -65,5 +65,8 @@ export async function sendRating(): Promise<void> {
   const server = await submitRating({ name, avatar, hidden: rating.hidden })
   if (!server || server.core == null) return
   const now = useProfile.getState()
-  now.setRating(adoptServer(now.rating, server, dailyDateKey()))
+  const waiting = readQueue()
+  now.setRating(adoptServer(now.rating, server, dailyDateKey(), waiting))
+  // More than one submission's worth was queued (a guest's backlog): keep going.
+  if (waiting.length > 0 && !timer) timer = setTimeout(() => void sendRating(), SEND_AFTER_MS)
 }

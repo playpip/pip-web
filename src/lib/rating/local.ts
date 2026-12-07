@@ -76,13 +76,21 @@ export function recordRatedHand(
   }
 }
 
-/** The server's answer replaces the arithmetic: the board's number is the one shown. */
+/**
+ * The server's answer replaces the arithmetic: the board's number is the one
+ * shown. `pending` is the hands still waiting to go up (a guest's backlog
+ * part sent, a hand finished while the request was out): they are played on
+ * top, so the number does not fall back to before them and climb again.
+ */
 export function adoptServer(
   rating: PipRating,
   server: { core: unknown; peak: number | null; hidden: boolean },
   today: string,
+  pending: readonly { decisions: readonly RatedDecision[] }[] = [],
 ): PipRating {
-  const core = parseCore(server.core)
+  let core = parseCore(server.core)
+  for (const hand of pending)
+    for (const d of hand.decisions) core = applyDecision(core, d.kind, d.loss, d.stake)
   return {
     ...rating,
     core,

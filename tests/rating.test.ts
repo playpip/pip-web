@@ -5,6 +5,7 @@ import {
   applySubmission,
   cleanAvatar,
   cleanName,
+  CLOCK_FIX_MS,
   decideSubmission,
   emptyCore,
   EXPERIENCE_CAPS,
@@ -31,6 +32,7 @@ import {
   ratingKindOf,
   ratingOf,
   rawRatingOf,
+  REMEMBERED_HANDS,
   type RatingCore,
   type Rejection,
   validateServed,
@@ -521,4 +523,94 @@ test('the device shows no peak for a provisional rating the server sent', async 
     '2026-12-07',
   )
   t.is(adopted.peak, null)
+})
+
+test('a second device’s older hands count once, and never twice', (t) => {
+  // The phone's hands are counted first; the laptop's, played before them, arrive after.
+  const phone = hands(5, 0.5, 10, NOW - 60_000)
+  const laptop = hands(5, 0.5, 10, NOW - 600_000)
+  const first = decideSubmission(phone, null, null, NOW)
+  t.true(first.ok)
+  if (!first.ok) return
+  const later = NOW + MIN_SUBMIT_GAP_MS
+  const second = decideSubmission(laptop, first.state, first.numbers, later)
+  t.true(second.ok)
+  if (!second.ok) return
+  t.is(second.numbers.ratedDecisions, 10)
+  t.is(second.state.lastHandAt, phone[4].at)
+
+  // Either device sending its hands again adds nothing.
+  for (const again of [phone, laptop, [...laptop, ...phone]]) {
+    const r = decideSubmission(again, second.state, second.numbers, later + MIN_SUBMIT_GAP_MS)
+    t.false(r.ok)
+    if (!r.ok) t.is(r.reason, 'already-counted')
+  }
+})
+
+test('a row from before hands were remembered keeps the old rule', (t) => {
+  // floorAt = lastHandAt, nothing remembered: older hands are taken as counted.
+  const state = { ...freshState(), lastHandAt: NOW - 60_000, floorAt: NOW - 60_000 }
+  const r = decideSubmission(hands(5, 0.5, 10, NOW - 600_000), state, null, NOW)
+  t.false(r.ok)
+  if (!r.ok) t.is(r.reason, 'already-counted')
+})
+
+test('hands past what the server remembers are taken as counted', (t) => {
+  let state = freshState()
+  let row = null
+  let now = NOW - 13 * 24 * 60 * 60 * 1000
+  let firstAt = 0
+  for (let i = 0; i < 4; i++) {
+    const sent = hands(200, 0.3, 10, now)
+    firstAt ||= sent[0].at
+    now = sent[199].at + MIN_SUBMIT_GAP_MS + 60 * 60 * 1000
+    const r = decideSubmission(sent, state, row, now)
+    if (!r.ok) throw new Error(r.reason)
+    state = r.state
+    row = r.numbers
+  }
+  t.is(state.recent.length, REMEMBERED_HANDS)
+  t.true(state.floorAt > firstAt)
+  const old = decideSubmission(hands(1, 0, 10, firstAt), state, row, now + MIN_SUBMIT_GAP_MS)
+  t.false(old.ok)
+})
+
+test('a device with a wrong clock is corrected, not refused', (t) => {
+  // An hour fast: every hand would be `from-the-future`.
+  const fast = 60 * 60 * 1000
+  const sent = hands(5, 0.5, 10, NOW - 60_000 + fast)
+  const refused = decideSubmission(sent, null, null, NOW)
+  t.false(refused.ok)
+  const fixed = decideSubmission(sent, null, null, NOW, [], NOW + fast)
+  t.true(fixed.ok)
+  if (!fixed.ok) return
+  t.is(fixed.numbers.ratedDecisions, 5)
+  t.is(fixed.state.lastHandAt, sent[4].at - fast)
+
+  // Sent again after a lost answer, with the network a little slower: still once.
+  const again = decideSubmission(
+    sent,
+    fixed.state,
+    fixed.numbers,
+    NOW + MIN_SUBMIT_GAP_MS,
+    [],
+    NOW + MIN_SUBMIT_GAP_MS + fast - 700,
+  )
+  t.false(again.ok)
+  if (!again.ok) t.is(again.reason, 'already-counted')
+
+  // A clock inside the margin is left alone.
+  const near = decideSubmission(hands(2, 0, 10), null, null, NOW, [], NOW + CLOCK_FIX_MS - 1)
+  t.true(near.ok)
+  if (near.ok) t.is(near.state.lastHandAt, NOW - 5_000)
+})
+
+test('hands still waiting to go up are played on top of the server’s answer', async (t) => {
+  const { adoptServer, emptyRating } = await import('@/lib/rating/local')
+  const server = { core: play(emptyCore(), 100, 0.3), peak: null, hidden: false }
+  const bare = adoptServer(emptyRating(), server, '2026-12-07')
+  const waiting = hands(20, 5, 10)
+  const withPending = adoptServer(emptyRating(), server, '2026-12-07', waiting)
+  t.is(withPending.core.decisions, bare.core.decisions + 20)
+  t.true(ratingOf(withPending.core) < ratingOf(bare.core))
 })

@@ -272,6 +272,21 @@ export const CLOCK_SKEW_MS = 120_000
 /** How old a hand may be when it arrives. A device offline for a week still counts. */
 export const MAX_HAND_AGE_MS = 14 * 24 * 60 * 60 * 1000
 
+/**
+ * A device clock further than this from the server's is taken as wrong, and
+ * every hand's time is moved by the difference (`sentAt` against the server's
+ * clock). Without it a clock a few minutes fast has every hand refused as
+ * `from-the-future`, for good.
+ */
+export const CLOCK_FIX_MS = 30_000
+
+/**
+ * How many counted hands the server remembers by their finish time, so a hand
+ * from a second device that finished before the newest one counted can still
+ * count, once. Anything older than the oldest remembered is taken as counted.
+ */
+export const REMEMBERED_HANDS = 500
+
 /** Submissions no closer together than this. */
 export const MIN_SUBMIT_GAP_MS = 15_000
 
@@ -312,26 +327,43 @@ export type Rejection =
  * Check a submission's shape and timing. Pure: `lastHandAt` is the last hand
  * the server counted for this player (0 for none), `now` the server's clock.
  * Any failure rejects the whole submission, so a client cannot slip a bad hand
- * in among good ones. A well-formed hand at or before `lastHandAt` is left out
- * rather than refused: another device has counted past it (a tab closed before
- * its last send), and refusing would cost the newer hands sent with it. Only a
- * submission with nothing newer is `already-counted`.
+ * in among good ones. A well-formed hand that has been counted is left out
+ * rather than refused: refusing would cost the newer hands sent with it. Only
+ * a submission with nothing new is `already-counted`.
+ *
+ * What has been counted (`seen`): every hand at or before `floor`, and every
+ * finish time in `recent`. With neither given, that is everything at or before
+ * `lastHandAt`. With them, a hand another device played before the newest one
+ * counted still counts, once (`REMEMBERED_HANDS`).
+ *
+ * `shift` is added to every hand's time first: the correction for a device
+ * clock that is wrong (`CLOCK_FIX_MS`). A corrected time moves a little with
+ * the network, so a corrected hand within `MIN_HAND_GAP_MS` of a counted one
+ * is taken as that hand.
  */
 export function validateHands(
   input: unknown,
   lastHandAt: number,
   now: number,
+  seen: { floor?: number; recent?: readonly number[]; shift?: number } = {},
 ): { ok: true; hands: SubmittedHand[] } | { ok: false; reason: Rejection } {
+  const floor = seen.floor ?? lastHandAt
+  const recent = seen.recent ?? []
+  const shift = seen.shift ?? 0
+  const near = shift === 0 ? 0 : MIN_HAND_GAP_MS
+  const counted = (at: number) =>
+    at <= floor || recent.some((r) => (near === 0 ? r === at : Math.abs(r - at) < near))
   if (!Array.isArray(input)) return { ok: false, reason: 'not-a-list' }
   if (input.length === 0) return { ok: false, reason: 'empty' }
   if (input.length > MAX_HANDS_PER_SUBMIT) return { ok: false, reason: 'too-many-hands' }
   const hands: SubmittedHand[] = []
-  let previous = lastHandAt
+  let previous = 0
   for (const raw of input) {
     if (!raw || typeof raw !== 'object') return { ok: false, reason: 'bad-hand' }
-    const { at, decisions } = raw as { at?: unknown; decisions?: unknown }
-    if (typeof at !== 'number' || !Number.isFinite(at) || !Array.isArray(decisions))
+    const { at: sentAt, decisions } = raw as { at?: unknown; decisions?: unknown }
+    if (typeof sentAt !== 'number' || !Number.isFinite(sentAt) || !Array.isArray(decisions))
       return { ok: false, reason: 'bad-hand' }
+    const at = sentAt + shift
     if (decisions.length === 0 || decisions.length > MAX_DECISIONS_PER_HAND)
       return { ok: false, reason: 'too-many-decisions' }
     if (at > now + CLOCK_SKEW_MS) return { ok: false, reason: 'from-the-future' }
@@ -354,9 +386,12 @@ export function validateHands(
         return { ok: false, reason: 'bad-loss' }
       out.push({ kind, loss, stake })
     }
-    if (at <= lastHandAt) continue
+    if (counted(at)) continue
     if (at <= previous && hands.length > 0) return { ok: false, reason: 'out-of-order' }
-    if (previous > 0 && at - previous < MIN_HAND_GAP_MS) return { ok: false, reason: 'too-fast' }
+    // The gap from the hand before: the one before it here, or the newest one
+    // counted when this hand is newer than that.
+    const before = hands.length > 0 ? previous : at > lastHandAt ? lastHandAt : 0
+    if (before > 0 && at - before < MIN_HAND_GAP_MS) return { ok: false, reason: 'too-fast' }
     hands.push({ at, decisions: out })
     previous = at
   }
@@ -448,7 +483,12 @@ export function parseCore(value: unknown): RatingCore {
 /** What the server keeps per player, privately (`rating_state`). */
 export interface ServerState {
   core: RatingCore
+  /** The newest hand counted, by its finish time. */
   lastHandAt: number
+  /** Every hand at or before this is taken as counted. */
+  floorAt: number
+  /** Finish times of the last `REMEMBERED_HANDS` hands counted, oldest first. */
+  recent: number[]
   lastSubmitAt: number | null
   hourStart: number | null
   hourDecisions: number
@@ -469,6 +509,8 @@ export function freshState(): ServerState {
   return {
     core: emptyCore(),
     lastHandAt: 0,
+    floorAt: 0,
+    recent: [],
     lastSubmitAt: null,
     hourStart: null,
     hourDecisions: 0,
@@ -504,6 +546,10 @@ export const RETRYABLE: readonly Rejection[] = ['too-soon', 'hourly-limit']
  * timing checks: the server saw them played, and they finish at their own
  * pace beside whatever the device is sending. An empty client list with served
  * hands waiting counts just those.
+ *
+ * `sentAt` is the device's clock as it sent this. Further than `CLOCK_FIX_MS`
+ * from `now`, the device's clock is wrong and its hands' times are corrected
+ * by the difference before anything is checked.
  */
 export function decideSubmission(
   input: unknown,
@@ -511,6 +557,7 @@ export function decideSubmission(
   row: PublicNumbers | null,
   now: number,
   served: readonly SubmittedHand[] = [],
+  sentAt?: number,
 ):
   | { ok: false; reason: Rejection; state: ServerState }
   | { ok: true; state: ServerState; numbers: PublicNumbers; clamped: boolean } {
@@ -521,7 +568,12 @@ export function decideSubmission(
 
   let sent: SubmittedHand[] = []
   if (fromClient) {
-    const checked = validateHands(input, state.lastHandAt, now)
+    const skew = typeof sentAt === 'number' && Number.isFinite(sentAt) ? now - sentAt : 0
+    const checked = validateHands(input, state.lastHandAt, now, {
+      floor: state.floorAt,
+      recent: state.recent,
+      shift: Math.abs(skew) > CLOCK_FIX_MS ? skew : 0,
+    })
     if (!checked.ok) {
       return {
         ok: false,
@@ -537,6 +589,11 @@ export function decideSubmission(
   if (hourDecisions > MAX_DECISIONS_PER_HOUR) return { ok: false, reason: 'hourly-limit', state }
 
   const { core, rating, clamped } = applySubmission(state.core, [...served, ...sent])
+  // Remember what was counted; what falls off the end raises the floor.
+  const all = [...state.recent, ...sent.map((h) => h.at)].sort((a, b) => a - b)
+  const dropped = all.length - REMEMBERED_HANDS
+  const recent = dropped > 0 ? all.slice(dropped) : all
+  const floorAt = dropped > 0 ? Math.max(state.floorAt, all[dropped - 1]) : state.floorAt
   const week = weekStartOf(now)
   const before = row?.rating ?? ratingOf(state.core)
   const numbers: PublicNumbers = {
@@ -560,7 +617,9 @@ export function decideSubmission(
     numbers,
     state: {
       core,
-      lastHandAt: sent.length > 0 ? sent[sent.length - 1].at : state.lastHandAt,
+      lastHandAt: Math.max(state.lastHandAt, ...sent.map((h) => h.at)),
+      floorAt,
+      recent,
       lastSubmitAt: fromClient ? now : state.lastSubmitAt,
       hourStart: inHour ? state.hourStart : now,
       hourDecisions,

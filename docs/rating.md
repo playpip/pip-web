@@ -148,8 +148,10 @@ decision.
 
 - On the device: `profile.rating` (persisted, synced; the side with more rated decisions wins
   the merge, like a drill rating) and a queue of unsent hands in `localStorage`
-  `pip.ratingQueue` (at most 200 hands). A guest's hands queue too and go up only once they
-  sign in, so the server replays them rather than starting the account at one hand. Before a
+  `pip.ratingQueue` (at most 1,500 hands, sent 200 at a time, 20 seconds apart). A guest's
+  hands queue too and go up only once they sign in, so the server replays them rather than
+  starting the account at one hand. Hands still waiting are played on top of the server's
+  answer (`adoptServer`), so the number on the device does not fall back while a backlog goes up. Before a
   send, hands within an hour of the 14-day limit are dropped and only the oldest that fit
   under the hourly limit go, because one refused hand refuses the whole submission.
 - On the server: `public.ratings`, the board (name, face, rating, peak, rated decisions,
@@ -173,9 +175,17 @@ that slow, bounded and visible, not impossible.
   from 0 to 20 big blinds and never more than its stake, a stake from 1 to 200. One bad
   value refuses the whole submission.
 - **Timing**: hands in order, at least 2 seconds apart, no more than 2 minutes in the future,
-  no more than 14 days old. A hand no newer than the last one counted is left out, not refused
-  (no hand counts twice): another device counted past it, and refusing would cost the newer
-  hands sent with it. A submission with nothing newer is refused as `already-counted`.
+  no more than 14 days old. **No hand counts twice**: the server remembers the finish times of
+  the last 500 hands it counted (`rating_state.counted`) and takes everything at or before
+  `counted_from` as counted. A counted hand is left out, not refused, so the new hands sent
+  with it still count; a submission with nothing new is refused as `already-counted`. So a
+  second device's unsent hands, or a guest's backlog brought to an account that has played
+  since, still count once (2026-12-07; before that anything older than the newest hand
+  counted was dropped).
+- **A wrong device clock is corrected** (2026-12-07). The device sends its own clock
+  (`sentAt`); more than 30 seconds from the server's, every hand's time is moved by the
+  difference before the checks. Before this a clock a few minutes fast had every hand
+  refused as `from-the-future`.
 - **Rate**: one submission per 15 seconds, at most 900 decisions an hour.
 - **Max change**: once established, one submission moves the rating at most 60 points.
 - **Flag**: after 200 decisions, a record that rates 2600 or better (about 0.1% of the
