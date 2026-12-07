@@ -24,6 +24,23 @@ export interface ChangelogWeek {
 /** Newest first, the order the page renders. */
 export const CHANGELOG: ChangelogWeek[] = [
   {
+    week: '2026-11-30',
+    from: '1.56.1',
+    to: '1.67.1',
+    title: 'Your rating at the table, flairs, and streak rewards',
+    items: [
+      'Your Pip Rating shows at the table and moves hand by hand, multiplayer hands included. It also shows at multiplayer seats, in the friends list, in the welcome flow and in the recap, with a ladder from Novice to Master.',
+      'Share your rating as a picture from the leaderboard or Home.',
+      'Flairs: one small mark after your name. Some are free, some cost chips, some come with a streak or the membership.',
+      'Choose the painting behind your profile, from forty free ones. Every painting in Pip was redrawn in one style.',
+      'Streak rewards: day 7 lets you pick one of three, some days pay extra buy-ins, and a few days lend a members’ item for three to five days.',
+      'Pearl’s shop: save up for an item and Home tells you when your chips cover it. The Style dialog became a bigger picker with a table that wears the look.',
+      'A shorter home page, with the rest on a new features page. Menu pages line up in one column, and guides and the odds calculator open inside the app.',
+      'Leaving a slow game is for good, and the way out is in the bar. A slow game you already joined moves to Earlier in the inbox.',
+      'Security updates to Next.js and three other packages.',
+    ],
+  },
+  {
     week: '2026-11-23',
     from: '1.52.10',
     to: '1.56.0',
