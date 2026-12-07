@@ -35,7 +35,7 @@ Unearned chips show as hollow outlines (the hatch pattern used for face-down car
 so the shelf reads as a collection with visible gaps — the pull is seeing what's
 missing, not a nag.
 
-## The set (88 chips)
+## The set (92 chips)
 
 ### Venue chips — one per rung, earned by **winning** the venue (10)
 
@@ -87,14 +87,14 @@ The Seven Deuce). Detection reuses `nicknameKeyFor` from `handNames`, so the
 whisper you see when dealt the hand and the chip you earn for winning with it
 are always the same set.
 
-### Scalp chips: beat a challenger heads-up (22)
+### Scalp chips: beat a challenger heads-up (26)
 
 | id | Chip | Earned by |
 |----|------|-----------|
 | `scalp-doris` … `scalp-sal` | The character's name (violet) | Win the challenge duel against them |
 
 One chip per **challengeable** cast member, generated from `CHALLENGEABLE_CAST` in
-`src/lib/challenge.ts` so the collection tracks the cast one-to-one. That list is 22,
+`src/lib/challenge.ts` so the collection tracks the cast one-to-one. That list is 26 (22 until four high-table regulars joined, 2026-12-07),
 not the cast's 25: Uncle Ray, Pearl and Sable are pinned to a venue and never appear
 as challengers, so giving them a chip would make the collection impossible to finish.
 

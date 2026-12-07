@@ -544,6 +544,102 @@ export const CAST: readonly Character[] = [
       read: ['Sal felt that one coming.'],
     },
   },
+  // Four who travel with a style and nothing else (2026-12-07): the style is
+  // the whole character, so the bio names it.
+  {
+    id: 'noor',
+    name: 'Half-Pot Noor',
+    bio: 'Never bet more than half the pot in her life. Bets that much twice as often.',
+    avatar: av('noor', 'd1f4d0'),
+    bands: ['high'],
+    habit: 'smallBall',
+    lines: {
+      seat: [
+        'Half-Pot Noor stacks her chips in small, even piles.',
+        'Half-Pot Noor orders a half portion and a full pot of tea.',
+      ],
+      win: [
+        'Half-Pot Noor took it a little at a time. It is all there now.',
+        '“Small pot,” says Half-Pot Noor, of a pot that was not.',
+      ],
+      bust: [
+        'Half-Pot Noor’s small bets met one large one.',
+        'Half-Pot Noor leaves a modest tip and no forwarding address.',
+      ],
+      challenge: 'Half-Pot Noor has a small proposal. They are always small, at first.',
+    },
+  },
+  {
+    id: 'lucan',
+    name: 'Lucan',
+    bio: 'Has never just called a raise. Suspects it is not allowed.',
+    avatar: av('lucan', 'b6e3f4'),
+    bands: ['high'],
+    habit: 'threeBettor',
+    lines: {
+      seat: [
+        'Lucan sits down and raises his chair an inch.',
+        'Lucan counts out a re-raise before anyone has raised.',
+      ],
+      win: [
+        'Lucan raised it back. He usually does; this time he had it.',
+        '“Again,” says Lucan, and the pot comes his way.',
+      ],
+      bust: [
+        'Lucan re-raised into the one hand that wanted him to.',
+        'Lucan leaves the way he played: over the top.',
+      ],
+      challenge: 'Lucan heard you raise. He would like to answer.',
+    },
+  },
+  {
+    id: 'zofia',
+    name: 'Zofia',
+    bio: 'Whatever you have decided about her, she heard you decide it.',
+    avatar: av('zofia', 'ffd5dc'),
+    bands: ['high'],
+    delta: { bluff: 0.06, aggression: 0.05 },
+    habit: 'shifter',
+    lines: {
+      seat: [
+        'Zofia watches who watches her.',
+        'Zofia plays the first hour for an audience and the second for money.',
+      ],
+      win: [
+        'Zofia had it this time. That was the trick.',
+        '“You were right about me,” says Zofia. “Yesterday.”',
+      ],
+      bust: [
+        'Zofia changed gears one hand late.',
+        'Zofia leaves you a read. It is out of date already.',
+      ],
+      challenge: 'Zofia knows what you think of her. She would like to discuss it.',
+    },
+  },
+  {
+    id: 'thabo',
+    name: 'Stacks Thabo',
+    bio: 'Bets the pot and then some. The name is a description.',
+    avatar: av('thabo', 'f4e7b6'),
+    bands: ['high'],
+    delta: { tightness: -0.06, aggression: 0.05 },
+    habit: 'overbettor',
+    lines: {
+      seat: [
+        'Stacks Thabo brings more chips than the rack was built for.',
+        'Stacks Thabo slides his stack forward to see how it looks there.',
+      ],
+      win: [
+        'Stacks Thabo bet more than the pot. Nobody wanted to find out.',
+        '“Too much?” asks Stacks Thabo, stacking it.',
+      ],
+      bust: [
+        'Stacks Thabo bet big into bigger.',
+        'Stacks Thabo’s last bet was his largest. It would be.',
+      ],
+      challenge: 'Stacks Thabo has a big bet and nobody to make it at.',
+    },
+  },
 
   // --- pinned characters ------------------------------------------------------
   {

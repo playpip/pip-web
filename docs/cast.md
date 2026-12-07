@@ -107,8 +107,41 @@ A few characters play a **habit** their bio already describes (`habit` on the
 character, `Habit` in `lib/poker/ai/policy`): Mo barrels the turn, Rosa calls
 down, Dmitri traps, Vivienne bets the pots she closes. It is personality, not
 skill, so it holds at every table they sit at, and it is the thing a regular
-would learn about them and use. Give a character a habit only when the bio says
-it.
+would learn about them and use. Give a character a habit or a style only when the
+bio says it.
+
+Those four are **tells**: learn one and it pays. Five more are **styles**, the way
+strong players differ while all of them win. A style moves where the chips go in,
+not how well the hand was read:
+
+| Style | What it does |
+|-------|--------------|
+| `shifter` | Plays against its own image. The table's memory of its betting is the read everybody has of it: seen betting a lot, it stops bluffing and bets thinner for value; seen honest, it bluffs and presses its draws. |
+| `threeBettor` | Re-raises an open with far more of the hands it would have called. |
+| `smallBall` | Opens and bets small, and a little more often. |
+| `overbettor` | Bets big on the turn and river, with a slightly stronger value range. |
+| `checkRaiser` | Raises the bets it checked to, on the flop and turn. |
+
+Every style is a multiplier that is exactly 1 without it and draws nothing from the
+`rng`, so a seat without one decides what it always did (`tests/line.test.ts` holds
+that, and each style against the same profile without it). A style is held to
+breaking even against its room: measure with `pnpm persona-stats <venue> --table-ai`,
+which seats the AI that venue really plays.
+
+## The high tables
+
+Six regulars for five chairs meant every room from the Penthouse to the Main Event
+sat nearly the same table, and on the AI those rooms play, Ingrid, Kenji and Celeste
+could not be told from the room's own profile. Since 2026-12-07 four more travel the
+high band, each with a style the bio names: Half-Pot Noor (small-ball), Lucan
+(three-bets), Zofia (shifts gears) and Stacks Thabo (overbets). The original six keep
+the dials they always had, so the regulars a player knows play as they always did;
+the variety arrives with new faces rather than by changing old ones.
+
+Difficulty did not move: over 400 tournaments a room the same proxy player won 260
+of 1,600 before and 244 after (`pnpm sim penthouse montecarlo vegas mainevent --cast
+--n 400`), inside the noise of about 21 either way. Vegas, the one room that moved
+on that seed, was 187 of 1,200 before and 177 after over three seeds.
 
 ## The challenge line
 
