@@ -30,7 +30,7 @@ export const BLOG_POSTS: BlogPost[] = [
     slug: 'grading-a-bluff',
     title: 'Why a bluff that works can outgrade a value bet',
     description:
-      'The same bet on the same flop, played four times: with nothing or with top pair, folded to or called. Pip’s hand review turns every card face up and grades each one, and the best grade goes to the worst cards. The arithmetic, why the Pip Rating will not grade a bet, and what the review cannot see in a room with friends.',
+      'The same bet on the same flop, played four times: with nothing or with top pair, folded to or called. Pip’s hand review turns every card face up and grades each one, and the best grade goes to the worst cards. The arithmetic, why the Pip Rating will not grade a bluff, and what the review cannot see in a room with friends.',
     date: '2026-11-30',
   },
   {
