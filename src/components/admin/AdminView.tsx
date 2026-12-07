@@ -799,16 +799,25 @@ export function AdminView({
               <Tiles>
                 <Tile label="Downloads" value={num(a.totals.downloads)} />
                 <Tile label="Downloaded again" value={num(a.totals.redownloads)} />
-                <Tile label="Updates" value={num(a.totals.updates)} />
-                <Tile label="Memberships bought in the app" value={num(a.totals.subscriptions)} />
+                <Tile label="Store page views" value={num(a.totals.pageViews)} />
+                <Tile label="Seen in the store" value={num(a.totals.impressions)} />
               </Tiles>
-              <Panel title="Downloads">
-                <TimeChart
-                  kind="bars"
-                  rows={a.daily}
-                  series={[{ key: 'downloads', label: 'Downloads' }]}
-                />
-              </Panel>
+              <Panels>
+                <Panel title="Downloads">
+                  <TimeChart
+                    kind="bars"
+                    rows={a.daily}
+                    series={[{ key: 'downloads', label: 'Downloads' }]}
+                  />
+                </Panel>
+                <Panel title="Seen in the store">
+                  <TimeChart
+                    kind="bars"
+                    rows={a.daily}
+                    series={[{ key: 'impressions', label: 'Seen in the store' }]}
+                  />
+                </Panel>
+              </Panels>
             </>
           )}
         </From>

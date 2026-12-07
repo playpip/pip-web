@@ -10,18 +10,26 @@
 // the database holds do not come through here at all; the page reads those
 // straight from `admin_metrics()`.
 //
+// POST { days } with header `x-export-key: <ADMIN_EXPORT_KEY>` instead of a
+// token → { metrics, stripe }: what `admin_metrics()` returns, less the list
+// of player reports, and the Stripe entry. This is the CMO's Monday export
+// (cmo/data/pull-exports.mjs), which has no account to sign in with. The key
+// reads totals and nothing else. Unset, this door is shut.
+//
 // Secrets, set with `supabase secrets set`, every one optional:
 //   UMAMI_API_KEY                 Umami Cloud, Settings -> API keys
 //   GSC_SERVICE_ACCOUNT_JSON      the Search Console service account's key file
 //   BING_WEBMASTER_API_KEY        Bing Webmaster Tools, Settings -> API Access
 //   STRIPE_SECRET_KEY             already here for billing
-//   ASC_PRIVATE_KEY, ASC_KEY_ID, ASC_ISSUER_ID, ASC_VENDOR_NUMBER   App Store Connect
+//   ASC_PRIVATE_KEY, ASC_KEY_ID, ASC_ISSUER_ID   App Store Connect
+//   ADMIN_EXPORT_KEY              lets the CMO's weekly export in (below)
 //   X_API_KEY, X_API_SECRET, X_ACCESS_TOKEN, X_ACCESS_SECRET        X, user context
 // They are the same keys the CMO's Monday export uses (cmo/data/pull-exports.mjs),
 // and the calls below are that script's, asked for a moving window.
 //
 // This is Deno, on Supabase. Nothing under src/ may import from here.
 
+import { sameSecret } from '../_shared/email.ts'
 import { admin } from '../_shared/service.ts'
 
 const CORS = {
@@ -467,14 +475,50 @@ async function stripe(days: number) {
 
 // --- App Store Connect ------------------------------------------------------
 
-/** Apple's Product Type Identifiers, grouped as the CMO's export groups them. */
-const APP_UNITS: Record<string, string[]> = {
-  downloads: ['1', '1F', '1T', '1E', '1EP', '1EU'],
-  redownloads: ['3', '3F', '3T'],
-  updates: ['7', '7F', '7T'],
-  subscriptions: ['IAY'],
-}
+const ASC_API = 'https://api.appstoreconnect.apple.com'
+/** "Pip: Poker" on the App Store. Not a secret: it is in the store's own address. */
+const APP_STORE_ID = '6819732662'
 
+type AppDay = {
+  downloads: number
+  redownloads: number
+  impressions: number
+  pageViews: number
+  sessions: number
+}
+const APP_DAY: AppDay = { downloads: 0, redownloads: 0, impressions: 0, pageViews: 0, sessions: 0 }
+
+/**
+ * Which of Apple's Analytics Reports are read, and what each row adds to. The
+ * Sales summary is not read at all: every day of it since launch has come back
+ * "no sales" while these showed the downloads (cmo/data/pull-exports.mjs).
+ */
+const APP_REPORTS: Record<string, (row: Record<string, string>) => [keyof AppDay, number] | null> =
+  {
+    'App Downloads Standard': (r) =>
+      /^first/i.test(r['download type'] ?? '')
+        ? ['downloads', Number(r.counts || 0)]
+        : /^redownload/i.test(r['download type'] ?? '')
+          ? ['redownloads', Number(r.counts || 0)]
+          : null,
+    'App Store Discovery and Engagement Standard': (r) =>
+      /^impression/i.test(r.event ?? '')
+        ? ['impressions', Number(r.counts || 0)]
+        : /^page ?view/i.test(r.event ?? '')
+          ? ['pageViews', Number(r.counts || 0)]
+          : null,
+    'App Sessions Standard': (r) => ['sessions', Number(r.sessions || 0)],
+  }
+
+/**
+ * Downloads, store views and sessions by day, from Apple's Analytics Reports:
+ * the standing request writes one instance a day, and a one-time snapshot
+ * holds the days before it began. An instance never changes once written, so
+ * each is read from Apple once and kept in `admin_cache` for good; a later
+ * read only fetches the days that are new.
+ *
+ * Apple drops rows under its privacy threshold, so these are floors.
+ */
 async function appStore(days: number) {
   const now = Math.floor(Date.now() / 1000)
   const token = await signJwt(
@@ -484,67 +528,116 @@ async function appStore(days: number) {
     secret('ASC_PRIVATE_KEY'),
     'ES256',
   )
-  const headers = { authorization: `Bearer ${token}`, accept: 'application/a-gzip' }
-  // A day's report is out the next morning, Pacific time; two days back always is.
-  const last = startOfDay(Date.now()) - 2 * DAY
-  const span = Math.min(days, 90)
-
-  async function one(date: string) {
-    const params = new URLSearchParams({
-      'filter[frequency]': 'DAILY',
-      'filter[reportType]': 'SALES',
-      'filter[reportSubType]': 'SUMMARY',
-      'filter[vendorNumber]': secret('ASC_VENDOR_NUMBER'),
-      'filter[reportDate]': date,
-      'filter[version]': '1_1',
-    })
-    const res = await fetch(`https://api.appstoreconnect.apple.com/v1/salesReports?${params}`, {
-      headers,
-      signal: AbortSignal.timeout(25_000),
-    })
-    const row = { day: date, downloads: 0, redownloads: 0, updates: 0, subscriptions: 0 }
-    if (!res.ok) {
-      const text = await res.text()
-      // A day nobody downloaded anything is a 404 that says so, and so is a
-      // report not out yet. Either way the day has nothing to add.
-      if (res.status === 404) return row
-      throw new Error(`${res.status} from salesReports on ${date}: ${text.slice(0, 200)}`)
+  const headers = { authorization: `Bearer ${token}` }
+  const list = async (path: string) => {
+    const out: Any[] = []
+    let url: string | undefined = `${ASC_API}${path}`
+    while (url) {
+      const page: Any = await getJson(url, { headers })
+      out.push(...page.data)
+      url = page.links?.next
     }
-    const text = await new Response(res.body?.pipeThrough(new DecompressionStream('gzip'))).text()
-    const [head, ...lines] = text
-      .trim()
-      .split('\n')
-      .map((l) => l.split('\t'))
-    const type = head.findIndex((h) => h.trim() === 'Product Type Identifier')
-    const units = head.findIndex((h) => h.trim() === 'Units')
-    for (const line of lines) {
-      const n = Number(line[units] ?? 0)
-      for (const [group, types] of Object.entries(APP_UNITS)) {
-        if (types.includes((line[type] ?? '').trim())) row[group as 'downloads'] += n
+    return out
+  }
+
+  const requests = (await list(`/v1/apps/${APP_STORE_ID}/analyticsReportRequests`)).filter(
+    (r) => !r.attributes.stoppedDueToInactivity,
+  )
+  if (!requests.length) throw new Error('No analytics report request on this app yet')
+
+  const today = startOfDay(Date.now())
+  const from = day(today - (days - 1) * DAY)
+  // Every instance on offer: [cache key, report name, instance id, processing date, is the snapshot].
+  const wanted: { key: string; name: string; id: string; date: string; snapshot: boolean }[] = []
+  for (const request of requests) {
+    const snapshot = request.attributes.accessType === 'ONE_TIME_SNAPSHOT'
+    const reports = (await list(`/v1/analyticsReportRequests/${request.id}/reports`)).filter(
+      (r) => r.attributes.name in APP_REPORTS,
+    )
+    await Promise.all(
+      reports.map(async (report) => {
+        const instances = await list(
+          `/v1/analyticsReports/${report.id}/instances?filter[granularity]=DAILY&limit=200`,
+        )
+        for (const instance of instances) {
+          const date = instance.attributes.processingDate as string
+          // A daily instance holds the few days before it was written; the
+          // snapshot holds everything before the standing request.
+          if (!snapshot && date < from) continue
+          wanted.push({
+            key: `asc:${report.attributes.name}:${date}${snapshot ? ':snapshot' : ''}`,
+            name: report.attributes.name,
+            id: instance.id,
+            date,
+            snapshot,
+          })
+        }
+      }),
+    )
+  }
+
+  const { data: kept } = await admin.from('admin_cache').select('key, payload').like('key', 'asc:%')
+  const have = new Map(
+    (kept ?? []).map((r) => [r.key as string, r.payload as Record<string, Partial<AppDay>>]),
+  )
+
+  async function fetchInstance(w: (typeof wanted)[number]) {
+    const sums: Record<string, Partial<AppDay>> = {}
+    for (const segment of await list(`/v1/analyticsReportInstances/${w.id}/segments`)) {
+      const res = await fetch(segment.attributes.url, { signal: AbortSignal.timeout(25_000) })
+      if (!res.ok) throw new Error(`${res.status} downloading a ${w.name} segment`)
+      const text = await new Response(res.body?.pipeThrough(new DecompressionStream('gzip'))).text()
+      const [head, ...lines] = text
+        .trim()
+        .split('\n')
+        .map((l) => l.split('\t'))
+      const names = head.map((h) => h.trim().toLowerCase())
+      for (const line of lines) {
+        const row = Object.fromEntries(names.map((n, i) => [n, line[i]?.trim() ?? '']))
+        const add = APP_REPORTS[w.name](row)
+        if (!row.date || !add) continue
+        sums[row.date] ??= {}
+        sums[row.date][add[0]] = (sums[row.date][add[0]] ?? 0) + add[1]
       }
     }
-    return row
+    await admin
+      .from('admin_cache')
+      .upsert({ key: w.key, payload: sums, fetched_at: new Date().toISOString() })
+    have.set(w.key, sums)
+  }
+  const missing = wanted.filter((w) => !have.has(w.key))
+  // Six at a time: enough to be quick, few enough not to be refused.
+  for (let i = 0; i < missing.length; i += 6) {
+    await Promise.all(missing.slice(i, i + 6).map(fetchInstance))
   }
 
-  const dates: string[] = []
-  for (let i = span - 1; i >= 0; i--) dates.push(day(last - i * DAY))
-  const daily: Awaited<ReturnType<typeof one>>[] = []
-  // Six at a time: enough to be quick, few enough not to be refused.
-  for (let i = 0; i < dates.length; i += 6) {
-    daily.push(...(await Promise.all(dates.slice(i, i + 6).map(one))))
+  // A day can be in the snapshot and a daily instance both, or in two daily
+  // ones: the newest instance that carries it wins, per report, so nothing
+  // counts twice.
+  const byDay = new Map<string, AppDay>()
+  for (const name of Object.keys(APP_REPORTS)) {
+    const mine = wanted
+      .filter((w) => w.name === name)
+      .sort((a, b) => Number(b.snapshot) - Number(a.snapshot) || a.date.localeCompare(b.date))
+    const latest = new Map<string, Partial<AppDay>>()
+    for (const w of mine) {
+      for (const [date, sums] of Object.entries(have.get(w.key) ?? {})) latest.set(date, sums)
+    }
+    for (const [date, sums] of latest) {
+      byDay.set(date, { ...APP_DAY, ...byDay.get(date), ...sums })
+    }
   }
-  const total = (key: 'downloads' | 'redownloads' | 'updates' | 'subscriptions') =>
-    daily.reduce((n, r) => n + r[key], 0)
-  return {
-    until: day(last),
-    totals: {
-      downloads: total('downloads'),
-      redownloads: total('redownloads'),
-      updates: total('updates'),
-      subscriptions: total('subscriptions'),
-    },
-    daily,
+
+  // Apple writes a day two days on, and no row at all for a day with nothing in it.
+  const seen = [...byDay.keys()].sort()
+  const until = seen.at(-1) ?? day(today - 2 * DAY)
+  const daily: ({ day: string } & AppDay)[] = []
+  for (let t = today - (days - 1) * DAY; day(t) <= until; t += DAY) {
+    daily.push({ day: day(t), ...APP_DAY, ...byDay.get(day(t)) })
   }
+  const totals = { ...APP_DAY }
+  for (const d of daily) for (const k of Object.keys(APP_DAY) as (keyof AppDay)[]) totals[k] += d[k]
+  return { until, totals, daily }
 }
 
 // --- X ------------------------------------------------------------------------
@@ -667,7 +760,7 @@ const SOURCES: Record<string, Source> = {
   bing: { needs: ['BING_WEBMASTER_API_KEY'], ttl: 6 * HOUR, refreshable: true, run: bing },
   stripe: { needs: ['STRIPE_SECRET_KEY'], ttl: HOUR / 2, refreshable: true, run: stripe },
   appStore: {
-    needs: ['ASC_PRIVATE_KEY', 'ASC_KEY_ID', 'ASC_ISSUER_ID', 'ASC_VENDOR_NUMBER'],
+    needs: ['ASC_PRIVATE_KEY', 'ASC_KEY_ID', 'ASC_ISSUER_ID'],
     ttl: 6 * HOUR,
     refreshable: true,
     run: appStore,
@@ -713,6 +806,27 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
   if (req.method !== 'POST') return json({ error: 'method' }, 405)
 
+  const body = (await req.json().catch(() => ({}))) as { days?: unknown; refresh?: unknown }
+  const days = WINDOWS.includes(Number(body.days)) ? Number(body.days) : 30
+
+  const exportKey = req.headers.get('x-export-key')
+  if (exportKey !== null) {
+    const expected = Deno.env.get('ADMIN_EXPORT_KEY')
+    if (!expected || !sameSecret(exportKey, expected)) return json({ error: 'forbidden' }, 401)
+    // `only` names one source to read instead: a way to check a source answers
+    // without signing in as a player.
+    const only = String((body as { only?: unknown }).only ?? '')
+    if (only in SOURCES) return json({ [only]: await read(only, SOURCES[only], days, false) })
+    const [metrics, stripe] = await Promise.all([
+      admin.rpc('admin_metrics', { p_days: days }),
+      read('stripe', SOURCES.stripe, days, false),
+    ])
+    if (metrics.error) return json({ error: 'metrics', message: metrics.error.message }, 500)
+    // Counts only: what players wrote about each other stays in the database.
+    if (metrics.data?.social) delete metrics.data.social.reports
+    return json({ metrics: metrics.data, stripe })
+  }
+
   // Asked of the auth server, not decoded here: a deleted user's token is still
   // well-formed until it expires.
   const token = req.headers.get('Authorization')?.replace(/^Bearer\s+/i, '')
@@ -728,8 +842,6 @@ Deno.serve(async (req) => {
     .maybeSingle()
   if (!badge) return json({ error: 'team' }, 403)
 
-  const body = (await req.json().catch(() => ({}))) as { days?: unknown; refresh?: unknown }
-  const days = WINDOWS.includes(Number(body.days)) ? Number(body.days) : 30
   const refresh = body.refresh === true
 
   const entries = await Promise.all(

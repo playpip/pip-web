@@ -25,7 +25,7 @@ places they come from check the badge on the server and refuse without it. Hidin
 | Traffic | Umami, through the `admin-stats` Edge Function |
 | Google Search, Bing | Search Console and Bing Webmaster Tools, through `admin-stats` |
 | Revenue, subscriptions started and ended, lifetime sales | Stripe, through `admin-stats`, by the `project = pip` tag |
-| App Store | App Store Connect daily sales, through `admin-stats` |
+| App Store | App Store Connect analytics reports (downloads, store views), through `admin-stats` |
 | X | Our posts from the last 30 days, through `admin-stats` |
 | Hands played, rooms opened | The room server's `GET /hands` and `GET /rooms-opened` |
 
@@ -54,7 +54,7 @@ page then says which secret is missing. They are the same keys the CMO's Monday 
 supabase secrets set UMAMI_API_KEY=…
 supabase secrets set GSC_SERVICE_ACCOUNT_JSON="$(cat service-account.json)"
 supabase secrets set BING_WEBMASTER_API_KEY=…
-supabase secrets set ASC_PRIVATE_KEY="$(cat AuthKey_XXXX.p8)" ASC_KEY_ID=… ASC_ISSUER_ID=… ASC_VENDOR_NUMBER=…
+supabase secrets set ASC_PRIVATE_KEY="$(cat AuthKey_XXXX.p8)" ASC_KEY_ID=… ASC_ISSUER_ID=…
 supabase secrets set X_API_KEY=… X_API_SECRET=… X_ACCESS_TOKEN=… X_ACCESS_SECRET=…
 ```
 
@@ -64,6 +64,25 @@ not read invoices, "Subscriptions paid" says so and the rest still shows.
 Answers are kept in `admin_cache` so a page load does not call six services: half an hour for
 Umami and Stripe, six hours for search and the App Store, twelve for X. **Refresh** skips the
 cache for everything but X, which bills per post read.
+
+The keys are the ones the CMO's export already holds as GitHub secrets on `playpip/cmo`. The
+`admin-secrets.yaml` workflow there copies them across in one run; it needs a
+`SUPABASE_ACCESS_TOKEN` secret on that repo.
+
+**The App Store numbers are Apple's Analytics Reports, not the Sales summary**, which has come back
+"no sales" for every day since launch. Apple drops rows under its privacy threshold, so the counts
+are floors. Each daily report is read from Apple once and kept in `admin_cache` (keys `asc:…`).
+
+## The weekly export
+
+The CMO reads the same numbers as a file. Her Monday pull (`cmo/data/pull-exports.mjs`) posts to
+`admin-stats` with the header `x-export-key`, and gets back what `admin_metrics()` returns, less the
+list of player reports, plus the Stripe entry. It lands in `cmo/data/admin/<date>.json`.
+
+The key is `ADMIN_EXPORT_KEY`, set on the function and as a secret on `playpip/cmo`. It reads
+totals and nothing else. The function asks `admin_metrics()` as the service role, which `is_team()`
+also says yes to. Because that caller has no token, the function runs with `verify_jwt = false` and
+checks every caller itself.
 
 ## Deploying
 

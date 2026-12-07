@@ -127,7 +127,8 @@ verify_jwt = false
 [functions.submit-rating]
 verify_jwt = true
 
-# The admin panel's outside numbers (docs/admin.md). Team Pip only: the function
-# checks the caller's `team` badge after the gateway has checked the token.
+# The admin panel's outside numbers (docs/admin.md). Team Pip only. The function
+# checks its callers itself: a player's token and `team` badge, or the weekly
+# export's key, which is not a token, so the gateway cannot check for one.
 [functions.admin-stats]
-verify_jwt = true
+verify_jwt = false

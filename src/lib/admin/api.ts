@@ -185,7 +185,13 @@ export interface Stripe {
 
 export interface AppStore {
   until: string
-  totals: { downloads: number; redownloads: number; updates: number; subscriptions: number }
+  totals: {
+    downloads: number
+    redownloads: number
+    impressions: number
+    pageViews: number
+    sessions: number
+  }
   daily: ({ day: string } & AppStore['totals'])[]
 }
 
