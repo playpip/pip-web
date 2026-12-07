@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { LegalPage, Section, Src } from '@/components/marketing/LegalPage'
+import { Correction, LegalPage, Section, Src } from '@/components/marketing/LegalPage'
 import { BLOG_POSTS, formatPostDate, postMetadata } from '@/config/blog'
 import {
   BLUFF_AIR,
@@ -38,6 +38,16 @@ export default function GradingABluffPost() {
       subtitle={formatPostDate(post.date)}
       back={{ href: '/blog', label: 'All posts' }}
     >
+      <Correction date="7 December 2026">
+        <p>
+          Since 7 December the Pip Rating grades one bet after the flop: when it is checked to you
+          and your hand is well ahead of what they can hold, betting costs nothing and checking
+          costs rating. A bluff like the one below is still not graded, because its worth is how
+          often the other player folds. The line saying the rating grades no bet after the flop was
+          true when it went up.
+        </p>
+      </Correction>
+
       <Section title="One bet, four grades">
         <p>
           Blinds of {BLUFF_BLINDS.small} and {BLUFF_BLINDS.big}. The flop comes {show(BLUFF_FLOP)}{' '}

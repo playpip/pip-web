@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { Correction, LegalPage, Section, Src } from '@/components/marketing/LegalPage'
 import { BLOG_POSTS, formatPostDate, postMetadata } from '@/config/blog'
 import { membershipFor } from '@/config/membership'
+import { VALUE } from '@/lib/rating/value'
 import {
   ANCHOR_LOSS,
   ANCHOR_RATING,
@@ -43,6 +44,19 @@ export default function PipRatingPost() {
       subtitle={formatPostDate(post.date)}
       back={{ href: '/blog', label: 'All posts' }}
     >
+      <Correction date="7 December 2026">
+        <p>
+          Since 7 December the rating grades one kind of bet. When it is checked to you after the
+          flop and your hand has a {pct(VALUE.ahead)} chance or better against what they can hold, a
+          bet costs nothing and a check costs a share of the pot, up to {pct(VALUE.share)} of it
+          with a hand that cannot lose. Bluffs, and any other bet, are still not graded, for the
+          reason below. With this counted, the best player we could script rated about 1,470 to
+          1,670 in a run on 7 December, because it checks a hand that far ahead about a third of the
+          time. The lines below saying the rating grades no bet after the flop, and putting that
+          player at 1,670 to 2,160, were true when they went up.
+        </p>
+      </Correction>
+
       <Correction date="27 November 2026">
         <p>
           Since 27 November multiplayer Hold’em counts too: rooms with friends, open tables and slow
