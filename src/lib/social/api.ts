@@ -123,15 +123,20 @@ export async function readMyProfile(): Promise<MyProfile | null | undefined> {
   const { data: session } = await sb.auth.getSession()
   const me = session.session?.user.id
   if (!me) return undefined
-  const { data, error } = await sb
-    .from('player_profiles')
-    .select('handle, display_name, avatar, ring, bio, shown, searchable, show_member')
-    .eq('user_id', me)
-    .maybeSingle()
+  // The badge rows are not readable from here, so Team Pip is asked for by
+  // name: it decides whether the Admin link shows (docs/admin.md).
+  const [{ data, error }, team] = await Promise.all([
+    sb
+      .from('player_profiles')
+      .select('handle, display_name, avatar, ring, bio, shown, searchable, show_member')
+      .eq('user_id', me)
+      .maybeSingle(),
+    sb.rpc('is_team'),
+  ])
   if (error) return undefined
   if (!data) return null
   return {
-    ...toRow(data as RawRow),
+    ...toRow({ ...(data as RawRow), badges: team.data === true ? ['team'] : [] }),
     bio: data.bio as string,
     shown: parseShown(data.shown),
     searchable: data.searchable as boolean,
