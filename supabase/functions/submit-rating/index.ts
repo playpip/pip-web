@@ -146,6 +146,8 @@ Deno.serve(async (req) => {
     if (stored || result.state.rejected > 0)
       await admin.from('rating_state').upsert(toRow(result.state))
     const retry = RETRYABLE.includes(result.reason)
+    // Why, for whoever reads `rating_state.rejected`: the count alone cannot say.
+    if (!retry) console.warn(`submit-rating: refused ${userId}: ${result.reason}`)
     return json({ error: result.reason, retry }, retry ? 429 : 422)
   }
 

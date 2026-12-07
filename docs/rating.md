@@ -42,7 +42,9 @@ Edit `maths.ts` and copy it across.
 4. **New players** start at 1000: a prior worth 100 big blinds of stake (about twenty
    decisions) that fades like any old decision. **Provisional** until 50 rated decisions;
    the sheet says "Rated after N more hands" (N is the decisions left, an upper bound on
-   hands for a player who calls or folds every hand).
+   hands for a player who calls or folds every hand). The **peak** starts at the first
+   established rating: a provisional number is never a peak (fixed 2026-12-07; before that
+   the first submission's provisional rating stayed as a floor under it).
 5. **Experience caps** (`EXPERIENCE_CAPS`). The number shown is held under Strong (1599)
    until 300 rated decisions, under Expert (1999) until 1,000, and under Master (2399) until
    2,500. The play underneath counts in full (`rawRatingOf`), so the number catches up when a

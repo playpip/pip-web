@@ -25,6 +25,8 @@ import {
   RATING_CEILING,
   RATING_FLOOR,
   ratedLoss,
+  ratedStake,
+  STAKE_CAP_BB,
   ratingFromLoss,
   ratingKindOf,
   ratingOf,
@@ -467,4 +469,56 @@ test('the Edge Function runs exactly the rule the device runs', (t) => {
   )
   t.is(server, device, 'copy src/lib/rating/maths.ts to supabase/functions/_shared/rating.ts')
   t.notRegex(device, /^import /m, 'the shared rule must stay import-free to run under Deno')
+})
+
+test('the peak starts when the rating is established, not before', (t) => {
+  // A lucky first few hands: a high provisional number.
+  let at = NOW - 10 * 24 * 60 * 60 * 1000
+  const send = (
+    state: Parameters<typeof decideSubmission>[1],
+    row: Parameters<typeof decideSubmission>[2],
+    loss: number,
+  ) => {
+    const sent = Array.from({ length: 10 }, (_, i) => ({
+      at: at + (i + 1) * 5000,
+      decisions: [{ kind: 'flop-call' as const, loss, stake: 20 }],
+    }))
+    at += 10 * 5000 + MIN_SUBMIT_GAP_MS
+    const r = decideSubmission(sent, state, row, at)
+    if (!r.ok) throw new Error(r.reason)
+    return r
+  }
+  let r = send(null, null, 0)
+  const lucky = r.numbers.rating
+  t.true(lucky > 1400)
+  t.is(r.numbers.peak, lucky)
+  let best = 0
+  for (let i = 0; i < 40; i++) {
+    r = send(r.state, r.numbers, 1.2)
+    if (!isProvisional(r.numbers.ratedDecisions)) best = Math.max(best, r.numbers.rating)
+  }
+  t.true(r.numbers.rating < 700)
+  t.is(r.numbers.peak, best)
+  t.true(r.numbers.peak < lucky)
+})
+
+test('a pot past the stake cap is sent at the cap, so the server takes it', (t) => {
+  const stake = ratedStake({ pot: 5000, toCall: 1000 }, 20)
+  t.is(stake, STAKE_CAP_BB)
+  const checked = validateHands(
+    [{ at: NOW, decisions: [{ kind: 'river-call', loss: 0, stake }] }],
+    0,
+    NOW,
+  )
+  t.true(checked.ok)
+})
+
+test('the device shows no peak for a provisional rating the server sent', async (t) => {
+  const { adoptServer, emptyRating } = await import('@/lib/rating/local')
+  const adopted = adoptServer(
+    emptyRating(),
+    { core: emptyCore(), peak: 1561, hidden: false },
+    '2026-12-07',
+  )
+  t.is(adopted.peak, null)
 })

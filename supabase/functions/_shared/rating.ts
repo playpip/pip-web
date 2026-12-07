@@ -542,7 +542,12 @@ export function decideSubmission(
   const numbers: PublicNumbers = {
     rating,
     // The peak is an established rating's best; a provisional number is not one.
-    peak: isProvisional(core.decisions) ? (row?.peak ?? rating) : Math.max(row?.peak ?? 0, rating),
+    // Until then the column just follows the rating, and the peak starts from
+    // the first established number rather than from anything before it.
+    peak:
+      row && !isProvisional(state.core.decisions) && !isProvisional(core.decisions)
+        ? Math.max(row.peak, rating)
+        : rating,
     ratedDecisions: core.decisions,
     weekStart: week,
     weekStartRating: row && row.weekStart === week ? row.weekStartRating : before,

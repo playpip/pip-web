@@ -86,7 +86,8 @@ export function adoptServer(
   return {
     ...rating,
     core,
-    peak: server.peak ?? peakOf(core, rating.peak),
+    // A provisional rating has no peak, whatever the row's column holds.
+    peak: isProvisional(core.decisions) ? null : (server.peak ?? peakOf(core, rating.peak)),
     hidden: server.hidden,
     history: withPoint(rating.history, { date: today, rating: ratingOf(core) }),
   }

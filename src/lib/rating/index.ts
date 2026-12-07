@@ -7,7 +7,7 @@
 // kind it was.
 
 import type { GradedDecision } from '@/lib/review/grade'
-import { decisionLoss, type RatingKind } from './maths'
+import { decisionLoss, decisionStake, type RatingKind } from './maths'
 
 export * from './maths'
 
@@ -29,9 +29,13 @@ export function ratingKindOf(d: Pick<GradedDecision, 'street' | 'folded'>): Rati
   return `${d.street}-${d.folded ? 'fold' : 'call'}`
 }
 
-/** What one decision weighs: the big blinds in the pot it was made in, price included. */
+/**
+ * What one decision weighs: the big blinds in the pot it was made in, price
+ * included, held to the cap. The server refuses a stake past the cap, and one
+ * refused decision refuses every hand sent with it.
+ */
 export function ratedStake(d: Pick<GradedDecision, 'pot' | 'toCall'>, bigBlind: number): number {
-  return bigBlind > 0 ? (d.pot + d.toCall) / bigBlind : 0
+  return bigBlind > 0 ? decisionStake((d.pot + d.toCall) / bigBlind) : 0
 }
 
 /**
