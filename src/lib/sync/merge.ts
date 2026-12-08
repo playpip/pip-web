@@ -22,7 +22,7 @@ import type {
   ShapeRecord,
   VenueRecord,
 } from '@/store/profile'
-import type { SeatStats } from '@/lib/reads'
+import { maxSeatStats } from '@/lib/reads'
 import { emptyReviewStats } from '@/lib/review/stats'
 import { mergeStreaks, streakFromDaily } from '@/lib/streak'
 import { mergeTaste } from '@/lib/membership/taste'
@@ -447,18 +447,6 @@ function mergeDaily(a: ProfileData['daily'], b: ProfileData['daily']) {
   if (a.place !== null && b.place === null) return a
   if (b.place !== null && a.place === null) return b
   return a.hands >= b.hands ? a : b
-}
-
-function maxSeatStats(a: SeatStats, b: SeatStats): SeatStats {
-  return {
-    handsDealt: Math.max(a.handsDealt, b.handsDealt),
-    vpipHands: Math.max(a.vpipHands, b.vpipHands),
-    raises: Math.max(a.raises, b.raises),
-    calls: Math.max(a.calls, b.calls),
-    betsFaced: Math.max(a.betsFaced, b.betsFaced),
-    foldsToBet: Math.max(a.foldsToBet, b.foldsToBet),
-    showdowns: Math.max(a.showdowns, b.showdowns),
-  }
 }
 
 function minDefined(a: number | null, b: number | null): number | null {

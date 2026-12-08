@@ -29,7 +29,14 @@ import { queueGameUpload } from '@/lib/games/upload'
 import { ratedDecisionsOf } from '@/lib/rating/hand'
 import { detectAwards, type AwardDef } from '@/lib/awards'
 import { challengerFor, isChallengeTable } from '@/lib/challenge'
-import { emptySeatStats, type SeatStats } from '@/lib/reads'
+import {
+  emptySeatStats,
+  fillSeatStats,
+  recordAction,
+  recordShowdown,
+  type SeatStats,
+  subtractSeatStats,
+} from '@/lib/reads'
 import { heroDecision, readFrom, scoreDecisions, type HandRead } from '@/lib/coach'
 import { gradeDecision, isGraded, type GradedDecision } from '@/lib/review/grade'
 import {
@@ -561,10 +568,7 @@ function recordStep(prev: HandState, action: Action, next: HandState) {
     // Tendencies (feeds the reads in the player dialog).
     const stats = statsFor(actor.id)
     const facingBet = (legal?.callAmount ?? 0) > 0
-    if (facingBet) stats.betsFaced++
-    if (action.type === 'fold' && facingBet) stats.foldsToBet++
-    if (action.type === 'call') stats.calls++
-    if (action.type === 'bet' || action.type === 'raise') stats.raises++
+    recordAction(stats, action.type, { postflop: prev.street !== 'preflop', facingBet })
     const voluntary =
       prev.street === 'preflop' &&
       (action.type === 'bet' || action.type === 'raise' || (action.type === 'call' && facingBet))
@@ -779,11 +783,7 @@ export const useGame = create<GameState>((set, get) => {
     const nextSeats = seats.map((s) => ({ ...s, stack: stackById.get(s.id) ?? s.stack }))
 
     const result = hand.result
-    if (result?.showdown) {
-      for (const p of hand.players) {
-        if (p.status !== 'folded' && p.status !== 'out') statsFor(p.id).showdowns++
-      }
-    }
+    recordShowdown(statsFor, hand)
     // The scoring runs here rather than in the render path: it is several Monte
     // Carlo estimates and the hand is already over, so nobody is waiting on it.
     //
@@ -838,15 +838,7 @@ export const useGame = create<GameState>((set, get) => {
     // cumulative, so push only the delta since the last flush.
     const heroLive = seatStatsLive[HUMAN_ID]
     if (heroLive) {
-      profile.mergeTendencies({
-        handsDealt: heroLive.handsDealt - heroTendencyFlushed.handsDealt,
-        vpipHands: heroLive.vpipHands - heroTendencyFlushed.vpipHands,
-        raises: heroLive.raises - heroTendencyFlushed.raises,
-        calls: heroLive.calls - heroTendencyFlushed.calls,
-        betsFaced: heroLive.betsFaced - heroTendencyFlushed.betsFaced,
-        foldsToBet: heroLive.foldsToBet - heroTendencyFlushed.foldsToBet,
-        showdowns: heroLive.showdowns - heroTendencyFlushed.showdowns,
-      })
+      profile.mergeTendencies(subtractSeatStats(heroLive, heroTendencyFlushed))
       heroTendencyFlushed = { ...heroLive }
     }
 
@@ -857,16 +849,7 @@ export const useGame = create<GameState>((set, get) => {
       if (s.isHuman || !s.characterId) continue
       const live = seatStatsLive[s.id]
       if (!live) continue
-      const base = castFlushed[s.id] ?? emptySeatStats()
-      const delta = {
-        handsDealt: live.handsDealt - base.handsDealt,
-        vpipHands: live.vpipHands - base.vpipHands,
-        raises: live.raises - base.raises,
-        calls: live.calls - base.calls,
-        betsFaced: live.betsFaced - base.betsFaced,
-        foldsToBet: live.foldsToBet - base.foldsToBet,
-        showdowns: live.showdowns - base.showdowns,
-      }
+      const delta = subtractSeatStats(live, castFlushed[s.id] ?? {})
       if (Object.values(delta).some((v) => v !== 0)) castDeltas[s.characterId] = delta
       castFlushed[s.id] = { ...live }
     }
@@ -1211,7 +1194,7 @@ export const useGame = create<GameState>((set, get) => {
         hands: get().handIndex,
         rollDelta: prizeFor(venue, place) + runTally.bounty - venue.buyIn,
         runStats,
-        lifetimeBefore: subtractStats(profile.tendencies, runStats),
+        lifetimeBefore: subtractSeatStats(profile.tendencies, runStats),
         lifetimeAfter: profile.tendencies,
         biggestPot: runTally.biggestPot,
         bigPotHand: runTally.bigPotHand,
@@ -1421,9 +1404,12 @@ export const useGame = create<GameState>((set, get) => {
       // Mid-hand, the counters and their flush baselines both come back, so the
       // hand's actions so far still count and the hands before it don't count
       // twice.
-      seatStatsLive = live ? { ...live.stats } : {}
+      // A table saved before a counter existed resumes with it at zero.
+      seatStatsLive = live
+        ? Object.fromEntries(Object.entries(live.stats).map(([id, s]) => [id, fillSeatStats(s)]))
+        : {}
       tableReads = snapshot.reads ?? createTableMemory()
-      heroTendencyFlushed = live ? { ...live.heroFlushed } : emptySeatStats()
+      heroTendencyFlushed = fillSeatStats(live?.heroFlushed)
       castFlushed = live ? { ...live.castFlushed } : {}
       currentEvents = live ? live.events.slice() : []
       vpipThisHand = new Set(live?.vpip)
@@ -1607,23 +1593,6 @@ export const useGame = create<GameState>((set, get) => {
 })
 
 // --- helpers ---------------------------------------------------------------
-
-/**
- * Lifetime tendencies as they stood before this run: the current totals minus
- * the run itself. Exact rather than approximate, because the run's hands are
- * flushed onto the lifetime totals one at a time from the same counter.
- */
-function subtractStats(total: SeatStats, part: SeatStats): SeatStats {
-  return {
-    handsDealt: total.handsDealt - part.handsDealt,
-    vpipHands: total.vpipHands - part.vpipHands,
-    raises: total.raises - part.raises,
-    calls: total.calls - part.calls,
-    betsFaced: total.betsFaced - part.betsFaced,
-    foldsToBet: total.foldsToBet - part.foldsToBet,
-    showdowns: total.showdowns - part.showdowns,
-  }
-}
 
 function computeHeroEquity(hand: HandState): number | null {
   return heroEquity(hand, HUMAN_ID)

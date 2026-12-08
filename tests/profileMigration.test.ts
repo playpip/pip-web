@@ -341,3 +341,36 @@ test('a player who switched the win odds off keeps them off', (t) => {
   const current = { ...v11(), showOdds: false }
   t.false(migrateProfile(current, PERSIST_VERSION).showOdds)
 })
+
+test('v36: stats saved before the reads were split keep their counts and gain the new counters at zero', (t) => {
+  const old = {
+    handsDealt: 300,
+    vpipHands: 80,
+    raises: 40,
+    calls: 60,
+    betsFaced: 120,
+    foldsToBet: 50,
+    showdowns: 45,
+  }
+  const p = migrateProfile(
+    {
+      created: true,
+      name: 'Player',
+      avatar: null,
+      roll: 800,
+      tendencies: { ...old },
+      castRecords: { doris: { stats: { ...old }, kos: 2 } },
+    },
+    35,
+  )
+  const added = {
+    postActions: 0,
+    postBets: 0,
+    postBetsFaced: 0,
+    postFolds: 0,
+    shownBets: 0,
+    shownBluffs: 0,
+  }
+  t.deepEqual(p.tendencies, { ...old, ...added })
+  t.deepEqual(p.castRecords.doris, { stats: { ...old, ...added }, kos: 2 })
+})
