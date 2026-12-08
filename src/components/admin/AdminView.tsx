@@ -61,6 +61,15 @@ function money(amounts: Record<string, number> | null | undefined): string {
     .join(' + ')
 }
 
+/** Two sets of per-currency amounts as one. */
+function sum(...sets: (Record<string, number> | null | undefined)[]): Record<string, number> {
+  const out: Record<string, number> = {}
+  for (const set of sets) {
+    for (const [currency, n] of Object.entries(set ?? {})) out[currency] = (out[currency] ?? 0) + n
+  }
+  return out
+}
+
 const clock = (iso: string) =>
   new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
 
@@ -332,6 +341,20 @@ export function AdminView({
   const span = `last ${WINDOW_LABEL[days]}`
   const before = `vs the ${WINDOW_LABEL[days]} before`
   const stripe = sources?.stripe.state === 'ok' ? sources.stripe.data : null
+  // Memberships bought in the apps: Stripe never sees them, so their worth is
+  // read from RevenueCat and added to Stripe's (admin-stats, `stores`).
+  const stores = sources?.stores?.state === 'ok' ? sources.stores.data : null
+  const storeMembers = members.plans
+    .filter((p) => p.source !== 'stripe')
+    .reduce((n, p) => n + p.n, 0)
+  // Said on the tile, so a web-only figure is never read as the whole.
+  const webOnly = storeMembers > 0 && !stores ? ' · Stripe only' : ''
+  const mrrNote = (s: NonNullable<typeof stripe>) =>
+    [
+      ...Object.entries(sum(s.plans, stores?.plans)).map(([plan, n]) => `${num(n)} ${plan}`),
+      ...(stores?.sandbox ? [`${num(stores.sandbox)} sandbox, not counted`] : []),
+      ...(stores?.unpriced ? [`${num(stores.unpriced)} in the apps with no price`] : []),
+    ].join(' · ') + webOnly
   const umami = sources?.umami.state === 'ok' ? sources.umami.data : null
   const gsc = sources?.searchConsole.state === 'ok' ? sources.searchConsole.data : null
   const thisWeek = rooms?.opened ? Object.entries(rooms.opened).sort().at(-1) : undefined
@@ -416,8 +439,12 @@ export function AdminView({
           />
           <Tile
             label="Monthly recurring revenue"
-            value={stripe ? money(stripe.mrr) : '…'}
-            sub={stripe ? `${num(stripe.active)} subscriptions` : 'From Stripe'}
+            value={stripe ? money(sum(stripe.mrr, stores?.mrr)) : '…'}
+            sub={
+              stripe
+                ? `${num(stripe.active + (stores?.active ?? 0))} subscriptions${webOnly}`
+                : 'From Stripe and the stores'
+            }
           />
           <Tile
             label={`Visitors, ${span}`}
@@ -533,10 +560,8 @@ export function AdminView({
             <Tiles>
               <Tile
                 label="Monthly recurring revenue"
-                value={money(s.mrr)}
-                sub={Object.entries(s.plans)
-                  .map(([plan, n]) => `${num(n)} ${plan}`)
-                  .join(' · ')}
+                value={money(sum(s.mrr, stores?.mrr))}
+                sub={mrrNote(s)}
               />
               <Tile
                 label={`Subscriptions started, ${span}`}
