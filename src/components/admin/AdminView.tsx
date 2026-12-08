@@ -17,6 +17,7 @@ import {
   WINDOWS,
   type Window,
 } from '@/lib/admin/api'
+import { type CurrencyCode, MEMBERSHIP_PRICES } from '@/config/membership'
 import { totalHands } from '@/lib/handCount'
 import { RATING_BANDS } from '@/lib/rating'
 import { sound } from '@/lib/sound'
@@ -59,6 +60,26 @@ function money(amounts: Record<string, number> | null | undefined): string {
       }).format(minor / 100),
     )
     .join(' + ')
+}
+
+/**
+ * Per-currency amounts as one figure in pounds, marked as an estimate. The
+ * rates are the ones the prices were set from, not today's. A currency with no
+ * rate stays as its own figure beside it.
+ */
+function estimate(amounts: Record<string, number> | null | undefined): string {
+  const entries = Object.entries(amounts ?? {}).filter(([, v]) => v !== 0)
+  if (entries.every(([currency]) => currency.toUpperCase() === 'GBP')) return money(amounts)
+  let pence = 0
+  const rest: Record<string, number> = {}
+  for (const [currency, minor] of entries) {
+    const price = MEMBERSHIP_PRICES[currency.toUpperCase() as CurrencyCode]
+    if (price) pence += minor / price.ratePerGbp
+    else rest[currency] = minor
+  }
+  if (pence === 0) return money(amounts)
+  const pounds = `≈ ${money({ gbp: Math.round(pence) })}`
+  return Object.keys(rest).length > 0 ? `${pounds} + ${money(rest)}` : pounds
 }
 
 /** Two sets of per-currency amounts as one. */
@@ -351,6 +372,7 @@ export function AdminView({
   const webOnly = storeMembers > 0 && !stores ? ' · Stripe only' : ''
   const mrrNote = (s: NonNullable<typeof stripe>) =>
     [
+      ...(Object.keys(sum(s.mrr, stores?.mrr)).length > 1 ? [money(sum(s.mrr, stores?.mrr))] : []),
       ...Object.entries(sum(s.plans, stores?.plans)).map(([plan, n]) => `${num(n)} ${plan}`),
       ...(stores?.sandbox ? [`${num(stores.sandbox)} sandbox, not counted`] : []),
       ...(stores?.unpriced ? [`${num(stores.unpriced)} in the apps with no price`] : []),
@@ -439,7 +461,7 @@ export function AdminView({
           />
           <Tile
             label="Monthly recurring revenue"
-            value={stripe ? money(sum(stripe.mrr, stores?.mrr)) : '…'}
+            value={stripe ? estimate(sum(stripe.mrr, stores?.mrr)) : '…'}
             sub={
               stripe
                 ? `${num(stripe.active + (stores?.active ?? 0))} subscriptions${webOnly}`
@@ -560,7 +582,7 @@ export function AdminView({
             <Tiles>
               <Tile
                 label="Monthly recurring revenue"
-                value={money(sum(s.mrr, stores?.mrr))}
+                value={estimate(sum(s.mrr, stores?.mrr))}
                 sub={mrrNote(s)}
               />
               <Tile

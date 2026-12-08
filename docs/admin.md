@@ -46,6 +46,10 @@ Things to know when reading it:
   (what they pay, before the store's cut, as Stripe's figure is before its fee), and not in
   "Subscriptions started" or "Subscriptions paid", which are Stripe's alone. A sandbox or
   TestFlight purchase is a member and no revenue; the tile says how many.
+- **Monthly recurring revenue is one figure in pounds, and an estimate** ("≈") when members
+  pay in more than one currency. It converts at `ratePerGbp` in `src/config/membership.ts`,
+  the rates the prices were set from, not today's. The Money tile lists the real amounts per
+  currency under it. A currency with no rate there stays as its own figure beside the pounds.
 - **Search Console ends three days back**: the last days are still filling in.
 
 ## The outside sources
