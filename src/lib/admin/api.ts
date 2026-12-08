@@ -183,6 +183,18 @@ export interface Stripe {
   lifetime: { count: number; countWindow: number; all: Money; window: Money }
 }
 
+/** Memberships bought in the apps, priced through RevenueCat. */
+export interface Stores {
+  /** Paying subscriptions: what `mrr` adds up. */
+  active: number
+  /** Sandbox and TestFlight purchases: members, and no money. */
+  sandbox: number
+  /** Live with no price to count: a free trial, or a refund. */
+  unpriced: number
+  plans: Record<string, number>
+  mrr: Money
+}
+
 export interface AppStore {
   until: string
   totals: {
@@ -224,6 +236,7 @@ export interface Sources {
   searchConsole: Source<SearchConsole>
   bing: Source<Bing>
   stripe: Source<Stripe>
+  stores: Source<Stores>
   appStore: Source<AppStore>
   x: Source<XPosts>
 }

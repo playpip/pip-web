@@ -11,8 +11,8 @@
 // straight from `admin_metrics()`.
 //
 // POST { days } with header `x-export-key: <ADMIN_EXPORT_KEY>` instead of a
-// token → { metrics, stripe }: what `admin_metrics()` returns, less the list
-// of player reports, and the Stripe entry. This is the CMO's Monday export
+// token → { metrics, stripe, stores }: what `admin_metrics()` returns, less the
+// list of player reports, and the Stripe and store entries. This is the CMO's Monday export
 // (cmo/data/pull-exports.mjs), which has no account to sign in with. The key
 // reads totals and nothing else. Unset, this door is shut.
 //
@@ -21,6 +21,7 @@
 //   GSC_SERVICE_ACCOUNT_JSON      the Search Console service account's key file
 //   BING_WEBMASTER_API_KEY        Bing Webmaster Tools, Settings -> API Access
 //   STRIPE_SECRET_KEY             already here for billing
+//   REVENUECAT_SECRET_KEY         already here for revenuecat-webhook
 //   ASC_PRIVATE_KEY, ASC_KEY_ID, ASC_ISSUER_ID   App Store Connect
 //   ADMIN_EXPORT_KEY              lets the CMO's weekly export in (below)
 //   X_API_KEY, X_API_SECRET, X_ACCESS_TOKEN, X_ACCESS_SECRET        X, user context
@@ -31,6 +32,7 @@
 
 import { sameSecret } from '../_shared/email.ts'
 import { admin } from '../_shared/service.ts'
+import { type StoreSubscriber, storeWorth } from './stores.ts'
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -473,6 +475,57 @@ async function stripe(days: number) {
   }
 }
 
+// --- the App Store and Google Play, through RevenueCat ----------------------
+
+/**
+ * What the memberships bought in the apps are worth a month. Stripe knows
+ * nothing of them, so without this the revenue is the web's alone.
+ *
+ * The members are the live store rows in `memberships`; the price each pays is
+ * asked of RevenueCat, one subscriber at a time, since the row keeps only the
+ * product. Sandbox and TestFlight purchases are members and are not money.
+ */
+async function stores() {
+  const { data: rows, error } = await admin
+    .from('memberships')
+    .select('user_id, price_id')
+    .in('source', ['app_store', 'play_store'])
+    .in('status', ['active', 'trialing'])
+    .gt('current_period_end', new Date().toISOString())
+    .limit(500)
+  if (error) throw new Error(error.message)
+
+  const headers = { authorization: `Bearer ${secret('REVENUECAT_SECRET_KEY')}` }
+  const mrr: Money = {}
+  const plans: Record<string, number> = {}
+  let active = 0
+  let sandbox = 0
+  let unpriced = 0
+  const members = rows ?? []
+  // A few at a time: RevenueCat limits how fast one key may ask.
+  for (let i = 0; i < members.length; i += 5) {
+    const worths = await Promise.all(
+      members.slice(i, i + 5).map(async (m) => {
+        const res = await getJson(
+          `https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(m.user_id)}`,
+          { headers },
+        )
+        return storeWorth(String(m.price_id ?? ''), (res.subscriber ?? {}) as StoreSubscriber)
+      }),
+    )
+    for (const w of worths) {
+      if (w.kind === 'sandbox') sandbox++
+      else if (w.kind === 'unpriced') unpriced++
+      else {
+        active++
+        add(mrr, w.currency, Math.round(w.monthlyMinor))
+        plans[w.plan] = (plans[w.plan] ?? 0) + 1
+      }
+    }
+  }
+  return { active, sandbox, unpriced, plans, mrr }
+}
+
 // --- App Store Connect ------------------------------------------------------
 
 const ASC_API = 'https://api.appstoreconnect.apple.com'
@@ -759,6 +812,7 @@ const SOURCES: Record<string, Source> = {
   },
   bing: { needs: ['BING_WEBMASTER_API_KEY'], ttl: 6 * HOUR, refreshable: true, run: bing },
   stripe: { needs: ['STRIPE_SECRET_KEY'], ttl: HOUR / 2, refreshable: true, run: stripe },
+  stores: { needs: ['REVENUECAT_SECRET_KEY'], ttl: HOUR / 2, refreshable: true, run: stores },
   appStore: {
     needs: ['ASC_PRIVATE_KEY', 'ASC_KEY_ID', 'ASC_ISSUER_ID'],
     ttl: 6 * HOUR,
@@ -817,14 +871,15 @@ Deno.serve(async (req) => {
     // without signing in as a player.
     const only = String((body as { only?: unknown }).only ?? '')
     if (only in SOURCES) return json({ [only]: await read(only, SOURCES[only], days, false) })
-    const [metrics, stripe] = await Promise.all([
+    const [metrics, stripe, stores] = await Promise.all([
       admin.rpc('admin_metrics', { p_days: days }),
       read('stripe', SOURCES.stripe, days, false),
+      read('stores', SOURCES.stores, days, false),
     ])
     if (metrics.error) return json({ error: 'metrics', message: metrics.error.message }, 500)
     // Counts only: what players wrote about each other stays in the database.
     if (metrics.data?.social) delete metrics.data.social.reports
-    return json({ metrics: metrics.data, stripe })
+    return json({ metrics: metrics.data, stripe, stores })
   }
 
   // Asked of the auth server, not decoded here: a deleted user's token is still
