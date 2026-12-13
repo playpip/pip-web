@@ -115,6 +115,8 @@ export const SITE_CARD: SocialImage = {
  */
 export const APP_STORE_ID = '6819732662'
 export const APP_STORE_URL = `https://apps.apple.com/app/pip-poker/id${APP_STORE_ID}`
+/** The listing, opened on its "Write a Review" sheet. Settings → Rate Pip. */
+export const APP_STORE_REVIEW_URL = `${APP_STORE_URL}?action=write-review`
 
 /**
  * Safari's Smart App Banner on iPhone, spread into a page's or layout's

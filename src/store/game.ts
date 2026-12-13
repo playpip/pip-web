@@ -26,6 +26,7 @@ import { ratingOf } from '@/lib/rating'
 import { ratingEnabled } from '@/lib/rating/local'
 import { rateHand } from '@/lib/rating/rate'
 import { queueGameUpload } from '@/lib/games/upload'
+import { askForReviewAfterWin } from '@/lib/storeReview'
 import { ratedDecisionsOf } from '@/lib/rating/hand'
 import { detectAwards, type AwardDef } from '@/lib/awards'
 import { challengerFor, isChallengeTable } from '@/lib/challenge'
@@ -995,6 +996,21 @@ export const useGame = create<GameState>((set, get) => {
         lastBounty: bountyWon,
         recap: makeRecap(venue, 1, bestFinishBefore),
       })
+      // In the iPhone app, a win is the one moment Pip may ask for an App
+      // Store rating (lib/storeReview.ts has the rules). The welcome table's
+      // win is the player's first, and is left alone.
+      if (!venue.welcome) {
+        const won = useProfile.getState()
+        const wonHand = get().handIndex
+        askForReviewAfterWin(
+          {
+            handsPlayed: won.stats.handsPlayed,
+            tournamentsWon: won.stats.tournamentsWon,
+            firstPlayedAt: won.rollHistory[0]?.t ?? null,
+          },
+          () => get().status === 'won' && get().handIndex === wonHand,
+        )
+      }
       return
     }
 

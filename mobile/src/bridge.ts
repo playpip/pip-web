@@ -10,6 +10,7 @@ import * as Haptics from 'expo-haptics'
 import { Platform } from 'react-native'
 import { identify, products, purchase, purchasesConfigured, restore, type Plan } from './purchases'
 import { pushToken } from './push'
+import { requestReview } from './review'
 import { appleAvailable, googleConfigured, type Provider, signIn } from './signIn'
 
 // Every sound cue plus the two tournament endings. Matches `Buzz` in the web
@@ -39,6 +40,7 @@ type NativeMessage =
   | { type: 'restore'; id: string; userId: string }
   | { type: 'pushToken'; id: string }
   | { type: 'signedIn'; userId: string }
+  | { type: 'review' }
 
 /** Answers a request the page made, by its id. App.tsx delivers it. */
 export type Reply = (id: string, payload: unknown) => void
@@ -56,11 +58,15 @@ export type Reply = (id: string, payload: unknown) => void
  *
  * `push` means `pushToken` is answered (src/push.ts) and a tapped notification
  * opens its page in the web view (App.tsx).
+ *
+ * `review` means `review` shows the App Store's rating sheet (src/review.ts).
+ * iOS only: that is the store the app is in.
  */
 const SUPPORTS = [
   'haptic',
   'media',
   'push',
+  ...(Platform.OS === 'ios' ? ['review'] : []),
   ...(appleAvailable ? ['signIn:apple'] : []),
   ...(googleConfigured ? ['signIn:google'] : []),
   ...(purchasesConfigured ? ['purchase'] : []),
@@ -162,6 +168,10 @@ export function handleMessage(data: string, reply: Reply) {
       // No answer: the page doesn't wait on it. A failure here leaves the
       // membership where Restore can still find it.
       identify(message.userId).catch(() => {})
+      return
+    case 'review':
+      // No answer: iOS decides whether the sheet shows, and doesn't say.
+      requestReview().catch(() => {})
       return
   }
 }

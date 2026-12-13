@@ -32,6 +32,9 @@ and the page sends messages with `window.ReactNativeWebView.postMessage`.
 | `products` → prices | The store's prices for monthly and yearly (`src/purchases.ts`) |
 | `purchase { plan, userId }` | Buys through RevenueCat as that Supabase user |
 | `restore { userId }` | Restore purchases, which Apple requires |
+| `pushToken` → token | Asks to allow notifications and hands back the Expo push token (`src/push.ts`) |
+| `signedIn { userId }` | Tells RevenueCat who is signed in |
+| `review` | Asks iOS for the App Store's rating sheet (`src/review.ts`) |
 
 Web deploys reach the app straight away and the app only updates on a store
 release, so the shell ignores any message type it doesn't know, and lists the
@@ -124,6 +127,16 @@ the app leaves it out of `supports` and the website hides it.
    over-the-air update. The build reports `push` in `PipApp.supports`; the web asks for
    permission on the first visit to the lobby (`pushToken` in `src/bridge.ts`), and a tapped
    notification opens its page (`App.tsx`). New kinds of push need no new build.
+
+**The rating sheet**
+- `expo-store-review` is native code, so it needs a store build. The build reports `review`
+  in `PipApp.supports`, and the web asks after a tournament win, rarely (the rules are in
+  `src/lib/storeReview.ts` in the web app). It is Apple's sheet with Apple's words; a
+  custom "rate us" prompt is against App Review guideline 5.6.1.
+- iOS shows it at most three times a year per player and not at all in TestFlight. A
+  development build shows it every time, with Submit greyed out, which is how to check it.
+- Settings → Rate Pip is a plain link to the listing's review page (`APP_STORE_REVIEW_URL`
+  in `src/config/site.ts`), so it works in every build.
 
 **Builds**
 ```bash

@@ -28,6 +28,11 @@ export type NativeMessage =
    * signing in moves to their account. Builds that predate it ignore it.
    */
   | { type: 'signedIn'; userId: string }
+  /**
+   * Ask iOS for the App Store's rating sheet. No answer: iOS decides whether
+   * it shows. lib/storeReview.ts decides when to send it.
+   */
+  | { type: 'review' }
 
 /**
  * Requests that expect an answer. Each carries an id, added by `askApp`, and
@@ -49,6 +54,7 @@ export type NativeRequest =
  * lack the permissions, so hide the camera and mic controls without it.
  * `push` means the build can ask for notification permission and hand back its
  * Expo push token (`pushToken`), and opens a tapped notification's page.
+ * `review` means the build shows the App Store's rating sheet when asked.
  */
 export type AppCapability =
   | 'haptic'
@@ -57,6 +63,7 @@ export type AppCapability =
   | 'purchase'
   | 'media'
   | 'push'
+  | 'review'
 
 interface PipAppFlag {
   platform: 'ios' | 'android'

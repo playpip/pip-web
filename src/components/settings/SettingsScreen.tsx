@@ -10,6 +10,7 @@ import { DeleteAccount } from '@/components/settings/AccountRows'
 import {
   AboutLine,
   DisplayGroup,
+  RateGroup,
   ResetButton,
   SoundGroup,
   TableGroup,
@@ -50,6 +51,7 @@ export function SettingsScreen() {
           <SoundGroup />
           <NotificationsGroup />
           <TableGroup />
+          <RateGroup />
         </div>
 
         <div className="mx-auto mt-4 flex max-w-sm flex-col gap-6">

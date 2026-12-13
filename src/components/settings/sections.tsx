@@ -8,16 +8,21 @@ import { usePathname } from 'next/navigation'
 import { motion } from 'framer-motion'
 import {
   ArrowLeftRight,
+  ChevronRight,
   Lightbulb,
   MessageCircle,
   Percent,
   RotateCcw,
+  Star,
   Type,
   Vibrate,
   Volume2,
 } from 'lucide-react'
 import { SettingsGroup, SettingsRow, SwitchRow } from '@/components/settings/group'
 import { TransferDialog } from '@/components/settings/TransferDialog'
+import { APP_STORE_REVIEW_URL } from '@/config/site'
+import { appPlatform } from '@/lib/nativeApp'
+import { useInApp } from '@/lib/useInApp'
 import { useTextScale } from '@/components/text-scale-provider'
 import { isTableRoute, TABLE_MAX_TEXT_SCALE, TEXT_SCALES, textScaleLabel } from '@/lib/textScale'
 import { useProfile } from '@/store/profile'
@@ -56,6 +61,35 @@ export function TableGroup() {
     <SettingsGroup label="At the table">
       <TableTalkRow />
       <HandCoachingRow />
+    </SettingsGroup>
+  )
+}
+
+/**
+ * The way to rate Pip that is always there, in the iPhone app only. The
+ * App Store's own sheet comes up by itself now and then after a win
+ * (lib/storeReview.ts), but iOS decides whether it shows, so a button must
+ * not depend on it: this is a plain link to the listing's review page. The
+ * shell hands an off-site link to the system, which opens the App Store.
+ */
+export function RateGroup() {
+  const app = useInApp()
+  if (!app || appPlatform() !== 'ios') return null
+  return (
+    <SettingsGroup label="Pip">
+      <a
+        href={APP_STORE_REVIEW_URL}
+        onClick={() => sound.play('tap')}
+        className="block w-full text-left transition hover:bg-foreground/[0.04] active:bg-foreground/[0.06]"
+      >
+        <SettingsRow
+          icon={Star}
+          tint="pip"
+          label="Rate Pip"
+          hint="Leave a rating or a few words on the App Store."
+          control={<ChevronRight className="size-4 shrink-0 text-muted-foreground" />}
+        />
+      </a>
     </SettingsGroup>
   )
 }
