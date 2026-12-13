@@ -1,6 +1,6 @@
 {
   "name": "clean-poker",
-  "version": "1.69.6",
+  "version": "1.69.7",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@11.0.9",
