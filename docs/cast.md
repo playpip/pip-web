@@ -74,7 +74,8 @@ reproducible table — the Daily Deal does.
 The reads system (`docs/game-flow.md`, `lib/reads.ts`) now remembers. Each hand,
 every character's observed tendencies are flushed into the profile
 (`castRecords[id].stats` — same `SeatStats` shape), so the reads in the player
-dialog are **career-long**: *"Frank's still bluffing too much"* survives a reload.
+dialog are **career-long**: *"Frank's still bluffing too much"* survives a reload,
+and is counted from the hands Frank had to show (docs/game-flow.md → "Reads").
 Knockouts you deal are counted per character (`kos`) and shown quietly in the
 player dialog ("214 hands together · busted them 3×").
 

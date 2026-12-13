@@ -46,9 +46,9 @@ Holds the live `HandState`, `seats` (human + AI meta), `venue`, `status`
 `message`, the human's finishing `place`, the current `smallBlind`/`bigBlind` +
 `blindLevel`/`handIndex` (escalation), `lastHand` (the previous hand's timeline
 for the history dialog), `lastBounty`, `talk` (a rare one-line character moment —
-see docs/cast.md), and `seatStats` — observed per-opponent tendencies (VPIP,
-aggression, folds to pressure) that become the plain-English **reads** in the
-player dialog after ~8 hands (`src/lib/reads.ts`, unit-tested). Opponents are
+see docs/cast.md), and `seatStats` — observed per-opponent tendencies that become
+the plain-English **reads** in the player dialog after ~8 hands (`src/lib/reads.ts`,
+unit-tested; see "Reads" below). Opponents are
 cast characters (`config/cast.ts`); their tendencies also flush into the
 profile's `castRecords`, so reads are career-long. `recap` holds the summary of
 the run that just ended (tournaments only) and is null at every other moment.
@@ -293,3 +293,43 @@ profile required — the route is standalone and shareable.
 | What the end-of-run recap says | `lib/recap.ts` (+ tests) |
 | Persisted profile shape | `store/profile.ts` (bump `PERSIST_VERSION`, add migration) |
 | How a hand looks on screen | `components/table/` |
+
+## Reads
+
+What the player dialog shows under "Your reads" (`src/lib/reads.ts`), and what the
+table coach is told about each opponent (docs/ask-coach.md). Up to four, each from
+the street it is about:
+
+| Read | Counted from | Labels |
+|------|--------------|--------|
+| Hands played | hands dealt, and the ones they put chips into before the flop | Plays a lot of hands · Picks their spots · Waits for real hands |
+| Betting | every action after the flop, and the bets and raises among them | Keeps betting after the flop · Mixes betting and checking · Mostly checks and calls |
+| Folding | bets faced after the flop, and the folds | Folds under pressure · Gives up a fair share · Hard to push off a hand |
+| Bluffs | hands turned over at showdown after betting or raising the turn or river, and the ones that were a bluff | Often caught bluffing · Caught bluffing now and then · Has it when they bet |
+
+Three rules, each from a way the reads used to mislead (2026-12-06):
+
+- **A read speaks for its own street.** Folds to a bet used to count every street,
+  so they were mostly unplayed hands before the flop, and "Folds under pressure"
+  said "tight" a second time. How many hands somebody plays says nothing about
+  what their bet means once they are in one, so the two are counted apart.
+- **What a bet means is read from the hands they showed.** A shown hand is a bluff
+  when its owner bet or raised the turn or river and it beats fewer than half of
+  the hands somebody could hold on the final board (`shownBluff`). Only showdowns
+  count: that is all a table ever sees. About two such hands come up in a hundred
+  dealt, so this read is the slowest to appear: it waits for ten such hands, and
+  is career-long for the cast.
+- **A read is a count, and says so.** Each carries the numbers behind it
+  ("Plays 14% of 212 hands"), and each rate is shrunk toward a typical player's
+  before it picks a label, so a label only leaves the middle when the sample can
+  carry it: eight folded hands in a row do not make a nit.
+
+The bands are set against how the cast measures (`pnpm persona-stats`): under the
+old ones (30% and 55% of hands played) every character above the pub read "Waits
+for real hands". Hands played are not adjusted for the size of the table, so a
+record made mostly short-handed reads looser than the same player six-handed.
+
+`SeatStats` keeps the older every-street counters too (`raises`, `calls`,
+`betsFaced`, `foldsToBet`): the player's own play-style chart and report read
+those. Stats saved before v33 have the new counters at zero, so their reads after
+the flop appear once they have been watched again.

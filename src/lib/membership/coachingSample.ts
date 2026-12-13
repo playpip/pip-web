@@ -24,6 +24,12 @@ export const COACHING_SAMPLE: DeepCoachInput = {
     betsFaced: 180,
     foldsToBet: 63,
     showdowns: 60,
+    postActions: 420,
+    postBets: 110,
+    postBetsFaced: 120,
+    postFolds: 40,
+    shownBets: 22,
+    shownBluffs: 4,
   },
   stats: {
     handsPlayed: 400,

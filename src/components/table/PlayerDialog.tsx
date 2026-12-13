@@ -97,7 +97,10 @@ export function PlayerDialog({
               <div className="flex flex-col gap-2">
                 {reads.map((read) => (
                   <div key={read.label} className="flex items-center justify-between gap-3">
-                    <span className="text-sm">{read.label}</span>
+                    <span className="flex flex-col">
+                      <span className="text-sm">{read.label}</span>
+                      <span className="text-xs text-muted-foreground/70">{read.detail}</span>
+                    </span>
                     <span className="h-1 w-16 shrink-0 overflow-hidden rounded-full bg-foreground/10">
                       <span
                         className="block h-full rounded-full bg-foreground/50"
