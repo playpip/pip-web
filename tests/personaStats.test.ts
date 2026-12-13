@@ -15,7 +15,8 @@ import {
   zOf,
 } from '../scripts/persona-stats'
 import { emptySeatStats } from '../scripts/table-stats'
-import { rosterFor } from '@/config/cast'
+import { profileFor, rosterFor } from '@/config/cast'
+import { tableAi } from '@/lib/poker/ai/tableAi'
 import { venueById, type Venue } from '@/config/venues'
 
 const garage = venueById('garage') as Venue
@@ -68,4 +69,28 @@ test('the separation test: a seat matches itself, and plainly different rates se
   t.true(zOf(a.stat.vpip, b.stat.vpip) > 5)
   t.is(zOf(a.stat.pfr, b.stat.pfr), 0, 'no chances, no evidence')
   t.deepEqual(lookalikes({ a, b, c: a }), [['a', 'c']])
+})
+
+test('--table-ai seats what the game seats: the ranged AI from the Pool Hall up, the plain profile below', (t) => {
+  for (const [id, ranged] of [
+    ['garage', false],
+    ['poolhall', true],
+    ['mainevent', true],
+  ] as const) {
+    const venue = venueById(id) as Venue
+    const field = participantsFor(venue, 'usual', true)
+    t.deepEqual(field[0].profile, tableAi(venue.ai, venue), `${id}: the control seat`)
+    for (const [i, ch] of rosterFor(venue).entries()) {
+      t.deepEqual(
+        field[i + 1].profile,
+        tableAi(profileFor(venue, ch, 'usual'), venue),
+        `${id}: ${ch.id}`,
+      )
+    }
+    t.is(
+      field[0].profile.experiment?.sureValue === true,
+      ranged,
+      `${id}: ranged AI ${ranged ? 'on' : 'off'}`,
+    )
+  }
 })

@@ -9,6 +9,7 @@
 //   pnpm persona-stats --hands 30000      # hands per table (default 20000)
 //   pnpm persona-stats --json             # machine-readable
 //   pnpm persona-stats pub --form quiet   # every character on one form (config/cast `Form`)
+//   pnpm persona-stats vegas --table-ai   # the AI that venue's table really plays (lib/poker/ai/tableAi)
 //
 // Six-handed cash at 100bb, reset every hand. The seats rotate in blocks of
 // `BLOCK` hands, the table keeping its memory within a block, so every
@@ -22,7 +23,11 @@
 // a tracker would find. Below it a player might still notice, just not from
 // these stats.
 //
-// The AI version is `fast`, which makes exactly v1's decisions sooner.
+// The AI version is `fast`, which makes exactly v1's decisions sooner. A table
+// from `RANGED_AI_FROM_SKILL` up (the Pool Hall on) plays the ranged AI instead
+// (`tableAi`), which reads and re-raises differently, so `--table-ai` is the one
+// to read those venues' cast with: it is slower, and it is what a player there
+// sits against.
 
 import { spawn } from 'node:child_process'
 import os from 'node:os'
@@ -38,6 +43,7 @@ import {
 } from '@/config/cast'
 import { VENUES, type Venue, venueById } from '@/config/venues'
 import { createTableMemory, observeAction } from '@/lib/poker/ai/memory'
+import { tableAi } from '@/lib/poker/ai/tableAi'
 import { type AiProfile, decideAction } from '@/lib/poker/ai/policy'
 import { mulberry32 } from '@/lib/poker/cards'
 import { applyAction, isHandComplete, startHand } from '@/lib/poker/engine'
@@ -67,14 +73,17 @@ export interface Participant {
 }
 
 /** The venue's roster with their profiles on one form, and the control seat. */
-export function participantsFor(venue: Venue, form: Form = 'usual'): Participant[] {
+export function participantsFor(
+  venue: Venue,
+  form: Form = 'usual',
+  tableOwn = false,
+): Participant[] {
   const cast: Character[] = rosterFor(venue)
+  const seat = (profile: AiProfile) =>
+    tableOwn ? tableAi(profile, venue) : versionProfile('fast', profile)
   return [
-    { id: CONTROL, profile: versionProfile('fast', venue.ai) },
-    ...cast.map((ch) => ({
-      id: ch.id,
-      profile: versionProfile('fast', profileFor(venue, ch, form)),
-    })),
+    { id: CONTROL, profile: seat(venue.ai) },
+    ...cast.map((ch) => ({ id: ch.id, profile: seat(profileFor(venue, ch, form)) })),
   ]
 }
 
@@ -168,11 +177,11 @@ const IS_ENTRY =
 const BLOCKS_PER_CHUNK = 10
 
 if (IS_ENTRY && process.env.PERSONA_SLICE) {
-  const { venueId, seed, blocks, chunkStart, chunkEnd, form } = JSON.parse(
+  const { venueId, seed, blocks, chunkStart, chunkEnd, form, tableOwn } = JSON.parse(
     process.env.PERSONA_SLICE,
   )
   const venue = venueById(venueId) as Venue
-  const field = participantsFor(venue, form)
+  const field = participantsFor(venue, form, tableOwn)
   const out: PersonaTotals[] = []
   for (let c = chunkStart; c < chunkEnd; c++) {
     const end = Math.min((c + 1) * BLOCKS_PER_CHUNK, blocks)
@@ -189,7 +198,14 @@ function merge(a: PersonaTotals, b: PersonaTotals): PersonaTotals {
   return out
 }
 
-function runParallel(venueId: string, seed: number, blocks: number, workers: number, form: Form) {
+function runParallel(
+  venueId: string,
+  seed: number,
+  blocks: number,
+  workers: number,
+  form: Form,
+  tableOwn: boolean,
+) {
   const chunks = Math.ceil(blocks / BLOCKS_PER_CHUNK)
   const per = Math.max(1, Math.ceil(chunks / workers))
   const jobs: Promise<PersonaTotals[]>[] = []
@@ -201,6 +217,7 @@ function runParallel(venueId: string, seed: number, blocks: number, workers: num
       chunkStart,
       chunkEnd: Math.min(chunkStart + per, chunks),
       form,
+      tableOwn,
     }
     jobs.push(
       new Promise((resolve, reject) => {
@@ -266,8 +283,9 @@ if (IS_ENTRY && !process.env.PERSONA_SLICE) {
 
   for (const venue of venues) {
     const t0 = Date.now()
-    const field = participantsFor(venue, form)
-    const totals = await runParallel(venue.id, seed, blocks, workers, form)
+    const tableOwn = args.includes('--table-ai')
+    const field = participantsFor(venue, form, tableOwn)
+    const totals = await runParallel(venue.id, seed, blocks, workers, form, tableOwn)
     if (args.includes('--json')) {
       console.log(
         JSON.stringify({
