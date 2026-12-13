@@ -56,6 +56,7 @@ import { VenueArt } from '@/components/menu/VenueArt'
 import { TappedFor } from '@/components/membership/TappedFor'
 import { MultiplayerSpotlight } from '@/components/membership/MultiplayerSpotlight'
 import { YourFinding } from '@/components/membership/YourFinding'
+import { ReviewSample } from '@/components/membership/ReviewSample'
 import {
   CURRENCIES,
   type CurrencyCode,
@@ -354,6 +355,7 @@ function PillarGrid({ features }: { features: MembershipFeature[] }) {
                   {FREE_REPORT_COPY.offer}
                 </p>
               )}
+              {feature.id === 'review' && <ReviewSample />}
             </article>
           </Reveal>
         )
