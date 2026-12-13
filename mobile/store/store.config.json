@@ -1,7 +1,7 @@
 {
   "configVersion": 0,
   "apple": {
-    "version": "1.0.0",
+    "version": "1.0.2",
     "copyright": "2026 Ava Technologies Global Ltd",
     "categories": [
       [
@@ -60,7 +60,7 @@
           "bluff"
         ],
         "promoText": "Texas Hold'em with your friends, or against a cast of regulars. Play money only, no ads. The whole ladder is free, and so is your first full report on how you play.",
-        "releaseNotes": "Pip's first release on the App Store.",
+        "releaseNotes": "Small improvements, and a new Rate Pip row in Settings.",
         "marketingUrl": "https://playpip.io",
         "supportUrl": "https://playpip.io/support",
         "privacyPolicyUrl": "https://playpip.io/privacy",
@@ -106,7 +106,7 @@
           "bluff"
         ],
         "promoText": "Texas Hold'em with your friends, or against a cast of regulars. Play money only, no ads. The whole ladder is free, and so is your first full report on how you play.",
-        "releaseNotes": "Pip's first release on the App Store.",
+        "releaseNotes": "Small improvements, and a new Rate Pip row in Settings.",
         "marketingUrl": "https://playpip.io",
         "supportUrl": "https://playpip.io/support",
         "privacyPolicyUrl": "https://playpip.io/privacy",
