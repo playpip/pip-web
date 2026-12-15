@@ -24,6 +24,21 @@ export interface ChangelogWeek {
 /** Newest first, the order the page renders. */
 export const CHANGELOG: ChangelogWeek[] = [
   {
+    week: '2026-12-07',
+    from: '1.67.2',
+    to: '1.69.9',
+    title: 'The Pip Rating counts value bets, and the regulars got styles',
+    items: [
+      'Checking back a hand that is well ahead now costs Pip Rating, and betting it counts. Bluffs stay unrated.',
+      'The Pip Rating counts every hand once, from any device and whatever its clock says, and a big pot no longer drops the hands sent with it. Your peak starts once your rating is established.',
+      'From the Pool Hall up, the regulars bet a hand that is well ahead nearly every time, where they used to check it back.',
+      'Five playing styles for the regulars, and four new travellers at the high tables who play them.',
+      'The reads in the player dialog speak for each street, show how many hands they rest on, and read bluffs from the hands players showed.',
+      'The membership page shows an example of one bet as the review grades it.',
+      'In the iPhone app, a Rate Pip row in Settings, and Apple’s rating sheet after a win, at most once every four months.',
+    ],
+  },
+  {
     week: '2026-11-30',
     from: '1.56.1',
     to: '1.67.1',
