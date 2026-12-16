@@ -30,7 +30,7 @@ import { motion } from 'framer-motion'
 import { Star, X } from 'lucide-react'
 import { CardBack } from '@/components/CardBack'
 import { MEMBER_BACKS, MEMBER_SHOP_BACKS } from '@/config/cardBacks'
-import { checkoutReady, membershipFor } from '@/config/membership'
+import { checkoutReady, MEMBERSHIP_PILLARS, membershipFor } from '@/config/membership'
 import { track, trackOnce } from '@/lib/analytics'
 import { heldBack, reportTeaser, type ReportTeaser } from '@/lib/review/teaser'
 import { useFreeReport } from '@/lib/useFreeReport'
@@ -41,6 +41,13 @@ import { sound } from '@/lib/sound'
 
 /** Three of the page hero's five, so the card and the page look related. */
 const FAN = [MEMBER_SHOP_BACKS[0], MEMBER_BACKS[0], MEMBER_SHOP_BACKS[1]]
+
+/**
+ * The page’s own opening sentence. The card used to lead with
+ * multiplayer while `/membership` leads with getting better, so a tap landed
+ * on a page selling something else. Same words, so the two cannot drift.
+ */
+const BETTER_LEDE = MEMBERSHIP_PILLARS.find((p) => p.id === 'better')?.lede
 
 /** Runs finished before the card asks. */
 const OFFER_AFTER_RUNS = 3
@@ -123,9 +130,9 @@ export function MembershipCard({ delay = 0 }: { delay?: number }) {
             Pip Membership
           </span>
           <p className="mt-1 text-sm leading-relaxed">
-            {roomsConfigured()
-              ? 'Multiplayer with your friends, camera and all. Plus the side tables, the other games, the drills that price a hand and the lessons past Level 1. The ladder stays free either way.'
-              : 'The side tables, the other games, the drills that price a hand and the lessons past Level 1. The ladder stays free either way.'}
+            {BETTER_LEDE}
+            {roomsConfigured() && ' And host your friends as often as you like.'} The ladder stays
+            free either way.
           </p>
           <span className="mt-2 inline-block text-sm font-medium underline-offset-2 group-hover:underline">
             What it adds
