@@ -18,9 +18,11 @@ import {
   cleanName,
   decideSubmission,
   parseCore,
+  parseCounted,
   type PublicNumbers,
   RETRYABLE,
   type ServerState,
+  storedCounted,
   validateServed,
 } from '../_shared/rating.ts'
 
@@ -105,9 +107,7 @@ Deno.serve(async (req) => {
         lastHandAt: Number(stateRow.last_hand_at) || 0,
         // A row from before hands were remembered: everything up to its last hand is counted.
         floorAt: Number(stateRow.counted_from ?? stateRow.last_hand_at) || 0,
-        recent: Array.isArray(stateRow.counted)
-          ? stateRow.counted.map(Number).filter(Number.isFinite)
-          : [],
+        ...parseCounted(stateRow.counted),
         lastSubmitAt: stateRow.last_submit_at ? Date.parse(stateRow.last_submit_at) : null,
         hourStart: stateRow.hour_start ? Date.parse(stateRow.hour_start) : null,
         hourDecisions: stateRow.hour_decisions ?? 0,
@@ -149,7 +149,7 @@ Deno.serve(async (req) => {
     core: s.core,
     last_hand_at: s.lastHandAt,
     counted_from: s.floorAt,
-    counted: s.recent,
+    counted: storedCounted(s),
     last_submit_at: s.lastSubmitAt === null ? null : new Date(s.lastSubmitAt).toISOString(),
     hour_start: s.hourStart === null ? null : new Date(s.hourStart).toISOString(),
     hour_decisions: s.hourDecisions,

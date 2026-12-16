@@ -22,12 +22,14 @@ import {
   MIN_HAND_GAP_MS,
   MIN_SUBMIT_GAP_MS,
   parseCore,
+  parseCounted,
   PROVISIONAL_DECISIONS,
   RATING_CEILING,
   RATING_FLOOR,
   ratedLoss,
   ratedStake,
   STAKE_CAP_BB,
+  storedCounted,
   ratingFromLoss,
   ratingKindOf,
   ratingOf,
@@ -613,4 +615,60 @@ test('hands still waiting to go up are played on top of the server’s answer', 
   const withPending = adoptServer(emptyRating(), server, '2026-12-07', waiting)
   t.is(withPending.core.decisions, bare.core.decisions + 20)
   t.true(ratingOf(withPending.core) < ratingOf(bare.core))
+})
+
+test('a hand sent again counts once, whatever the clock correction does in between', (t) => {
+  // A clock 31 seconds slow is corrected; the resend reads 29 seconds, which is not.
+  const slow = 31_000
+  const sent = hands(10, 0.5, 10, NOW - slow - 60_000)
+  const first = decideSubmission(sent, null, null, NOW, [], NOW - slow)
+  t.true(first.ok)
+  if (!first.ok) return
+  t.is(first.numbers.ratedDecisions, 10)
+  const later = NOW + MIN_SUBMIT_GAP_MS + 5_000
+  const straddle = decideSubmission(sent, first.state, first.numbers, later, [], later - 29_000)
+  t.false(straddle.ok, 'the same ten hands are not counted again')
+  if (!straddle.ok) t.is(straddle.reason, 'already-counted')
+
+  // An hour fast, and the resend 3 seconds slower on the network than the first.
+  const fast = 60 * 60 * 1000
+  const ahead = hands(5, 0.5, 10, NOW - 60_000 + fast)
+  const once = decideSubmission(ahead, null, null, NOW, [], NOW + fast)
+  t.true(once.ok)
+  if (!once.ok) return
+  const slower = decideSubmission(ahead, once.state, once.numbers, later, [], later + fast - 3_000)
+  t.false(slower.ok)
+  if (!slower.ok) t.is(slower.reason, 'already-counted')
+
+  // A new hand sent with the old ones still counts.
+  const next = [...ahead, { at: ahead[4].at + 60_000, decisions: ahead[0].decisions }]
+  const more = decideSubmission(next, once.state, once.numbers, later + 60_000, [], later + fast)
+  t.true(more.ok)
+  if (more.ok) t.is(more.numbers.ratedDecisions, 6)
+})
+
+test('what is stored of counted hands reads back, old rows included', (t) => {
+  const r = decideSubmission(hands(3, 0.5), null, null, NOW, [], NOW + 60 * 60 * 1000)
+  if (!r.ok) throw new Error(r.reason)
+  const stored = JSON.parse(JSON.stringify(storedCounted(r.state)))
+  t.deepEqual(parseCounted(stored), { recent: r.state.recent, sent: r.state.sent })
+  t.is(r.state.sent.length, 3)
+  // A row from before device times were kept: finish times only.
+  t.deepEqual(parseCounted([1, 2, '3', 'x']), { recent: [1, 2, 3], sent: [] })
+  t.deepEqual(parseCounted(null), { recent: [], sent: [] })
+})
+
+test('the device times kept stop at what the server remembers', (t) => {
+  let state = freshState()
+  let row = null
+  let now = NOW - 13 * 24 * 60 * 60 * 1000
+  for (let i = 0; i < 3; i++) {
+    const sent = hands(200, 0.3, 10, now)
+    now = sent[199].at + MIN_SUBMIT_GAP_MS + 60 * 60 * 1000
+    const r = decideSubmission(sent, state, row, now)
+    if (!r.ok) throw new Error(r.reason)
+    state = r.state
+    row = r.numbers
+  }
+  t.is(state.sent.length, REMEMBERED_HANDS)
 })

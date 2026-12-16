@@ -203,7 +203,10 @@ that slow, bounded and visible, not impossible.
 - **A wrong device clock is corrected** (2026-12-07). The device sends its own clock
   (`sentAt`); more than 30 seconds from the server's, every hand's time is moved by the
   difference before the checks. Before this a clock a few minutes fast had every hand
-  refused as `from-the-future`.
+  refused as `from-the-future`. The server also keeps each counted hand's time as the
+  device sent it (`counted.sent`), so a hand sent again after a lost answer is known by
+  that and counts once, even when the correction came out different the second time
+  (2026-12-16).
 - **Rate**: one submission per 15 seconds, at most 900 decisions an hour.
 - **Max change**: once established, one submission moves the rating at most 60 points.
 - **Flag**: after 200 decisions, a record that rates 2600 or better (about 0.1% of the

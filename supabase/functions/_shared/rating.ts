@@ -344,24 +344,35 @@ export type Rejection =
  * `shift` is added to every hand's time first: the correction for a device
  * clock that is wrong (`CLOCK_FIX_MS`). A corrected time moves a little with
  * the network, so a corrected hand within `MIN_HAND_GAP_MS` of a counted one
- * is taken as that hand.
+ * is taken as that hand. A hand sent again carries the same time from the
+ * device, whatever the correction, so a time in `sent` (the device's own times
+ * for what was counted) is counted too, and `sent` comes back for the next.
  */
 export function validateHands(
   input: unknown,
   lastHandAt: number,
   now: number,
-  seen: { floor?: number; recent?: readonly number[]; shift?: number } = {},
-): { ok: true; hands: SubmittedHand[] } | { ok: false; reason: Rejection } {
+  seen: {
+    floor?: number
+    recent?: readonly number[]
+    sent?: readonly number[]
+    shift?: number
+  } = {},
+): { ok: true; hands: SubmittedHand[]; sent: number[] } | { ok: false; reason: Rejection } {
   const floor = seen.floor ?? lastHandAt
   const recent = seen.recent ?? []
   const shift = seen.shift ?? 0
   const near = shift === 0 ? 0 : MIN_HAND_GAP_MS
-  const counted = (at: number) =>
-    at <= floor || recent.some((r) => (near === 0 ? r === at : Math.abs(r - at) < near))
+  const sentBefore = new Set(seen.sent ?? [])
+  const counted = (at: number, sentAt: number) =>
+    at <= floor ||
+    sentBefore.has(sentAt) ||
+    recent.some((r) => (near === 0 ? r === at : Math.abs(r - at) < near))
   if (!Array.isArray(input)) return { ok: false, reason: 'not-a-list' }
   if (input.length === 0) return { ok: false, reason: 'empty' }
   if (input.length > MAX_HANDS_PER_SUBMIT) return { ok: false, reason: 'too-many-hands' }
   const hands: SubmittedHand[] = []
+  const sent: number[] = []
   let previous = 0
   for (const raw of input) {
     if (!raw || typeof raw !== 'object') return { ok: false, reason: 'bad-hand' }
@@ -391,17 +402,18 @@ export function validateHands(
         return { ok: false, reason: 'bad-loss' }
       out.push({ kind, loss, stake })
     }
-    if (counted(at)) continue
+    if (counted(at, sentAt)) continue
     if (at <= previous && hands.length > 0) return { ok: false, reason: 'out-of-order' }
     // The gap from the hand before: the one before it here, or the newest one
     // counted when this hand is newer than that.
     const before = hands.length > 0 ? previous : at > lastHandAt ? lastHandAt : 0
     if (before > 0 && at - before < MIN_HAND_GAP_MS) return { ok: false, reason: 'too-fast' }
     hands.push({ at, decisions: out })
+    sent.push(sentAt)
     previous = at
   }
   if (hands.length === 0) return { ok: false, reason: 'already-counted' }
-  return { ok: true, hands }
+  return { ok: true, hands, sent }
 }
 
 /**
@@ -494,6 +506,12 @@ export interface ServerState {
   floorAt: number
   /** Finish times of the last `REMEMBERED_HANDS` hands counted, oldest first. */
   recent: number[]
+  /**
+   * The same hands' times as the device sent them, before any clock correction,
+   * the last `REMEMBERED_HANDS` of them. A hand sent again matches here even
+   * when the correction moved between sends.
+   */
+  sent: number[]
   lastSubmitAt: number | null
   hourStart: number | null
   hourDecisions: number
@@ -510,12 +528,34 @@ export interface PublicNumbers {
   flagged: boolean
 }
 
+/**
+ * `rating_state.counted` as stored: `{ at, sent }`, or a bare list of finish
+ * times from before `sent` was kept (no device times then, so a resend is
+ * matched by finish time alone, as it was). Anything else is nothing remembered.
+ */
+export function parseCounted(value: unknown): { recent: number[]; sent: number[] } {
+  const times = (v: unknown) =>
+    Array.isArray(v) ? v.map(Number).filter((n) => Number.isFinite(n)) : []
+  if (Array.isArray(value)) return { recent: times(value), sent: [] }
+  if (value && typeof value === 'object') {
+    const { at, sent } = value as { at?: unknown; sent?: unknown }
+    return { recent: times(at), sent: times(sent) }
+  }
+  return { recent: [], sent: [] }
+}
+
+/** What `rating_state.counted` stores, read back by `parseCounted`. */
+export function storedCounted(state: ServerState): { at: number[]; sent: number[] } {
+  return { at: state.recent, sent: state.sent }
+}
+
 export function freshState(): ServerState {
   return {
     core: emptyCore(),
     lastHandAt: 0,
     floorAt: 0,
     recent: [],
+    sent: [],
     lastSubmitAt: null,
     hourStart: null,
     hourDecisions: 0,
@@ -572,11 +612,13 @@ export function decideSubmission(
     return { ok: false, reason: 'too-soon', state }
 
   let sent: SubmittedHand[] = []
+  let sentTimes: number[] = []
   if (fromClient) {
     const skew = typeof sentAt === 'number' && Number.isFinite(sentAt) ? now - sentAt : 0
     const checked = validateHands(input, state.lastHandAt, now, {
       floor: state.floorAt,
       recent: state.recent,
+      sent: state.sent,
       shift: Math.abs(skew) > CLOCK_FIX_MS ? skew : 0,
     })
     if (!checked.ok) {
@@ -587,6 +629,7 @@ export function decideSubmission(
       }
     }
     sent = checked.hands
+    sentTimes = checked.sent
   }
 
   const inHour = state.hourStart !== null && now - state.hourStart < HOUR
@@ -599,6 +642,7 @@ export function decideSubmission(
   const dropped = all.length - REMEMBERED_HANDS
   const recent = dropped > 0 ? all.slice(dropped) : all
   const floorAt = dropped > 0 ? Math.max(state.floorAt, all[dropped - 1]) : state.floorAt
+  const sentKept = [...state.sent, ...sentTimes].slice(-REMEMBERED_HANDS)
   const week = weekStartOf(now)
   const before = row?.rating ?? ratingOf(state.core)
   const numbers: PublicNumbers = {
@@ -625,6 +669,7 @@ export function decideSubmission(
       lastHandAt: Math.max(state.lastHandAt, ...sent.map((h) => h.at)),
       floorAt,
       recent,
+      sent: sentKept,
       lastSubmitAt: fromClient ? now : state.lastSubmitAt,
       hourStart: inHour ? state.hourStart : now,
       hourDecisions,
