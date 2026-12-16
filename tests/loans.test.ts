@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import test from 'ava'
 import {
   activeLoans,
@@ -71,4 +72,15 @@ test('a lent members item is usable in the shop for a non-member while the loan 
   const loans = lend({}, 'ring-gilt', '2026-12-06', 3)
   t.is(shopStatus(item, ctx(ownedNow([], loans, '2026-12-07'))), 'usable')
   t.is(shopStatus(item, ctx(ownedNow([], loans, '2026-12-09'))), 'members')
+})
+
+test('an ended taster waits for the membership before coming off', (t) => {
+  // `member` is false until the row comes back. Ending loans against that
+  // placeholder took a members' item off a member who was wearing it.
+  const source = readFileSync(new URL('../src/components/AppBoot.tsx', import.meta.url), 'utf-8')
+  const effect = source.slice(source.indexOf('const checked = useMembership'))
+  const guard = effect.indexOf('if (!checked) return')
+  t.true(guard >= 0, 'the loan effect returns until the membership is checked')
+  t.true(guard < effect.indexOf('endLoans('), 'the guard comes before endLoans')
+  t.regex(effect, /\}, \[checked, member\]\)/)
 })
