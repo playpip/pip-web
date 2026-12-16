@@ -69,6 +69,7 @@ import {
   type MembershipFeature,
   checkoutReady,
   formatPrice,
+  lifetimeOnSale,
   sellableFeatures,
 } from '@/config/membership'
 import {
@@ -621,8 +622,9 @@ function Questions({ coming }: { coming: MembershipFeature[] }) {
             </p>
           ) : ready ? (
             <p>
-              Yes. Pick monthly or yearly above and you go to Stripe’s checkout page to pay. You
-              will need a free Pip account first, and the button makes one if you have not.
+              Yes. Pick {lifetimeOnSale() ? 'monthly, yearly or lifetime' : 'monthly or yearly'}{' '}
+              above and you go to Stripe’s checkout page to pay. You will need a free Pip account
+              first, and the button makes one if you have not.
             </p>
           ) : (
             <p>
