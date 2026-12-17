@@ -150,8 +150,10 @@ export default function PrivacyPage() {
             requests, challenges and invites. There is no messaging. You can block or report anyone
             from their profile. A report is stored with both accounts and an optional note for us to
             read, and a profile three different people report in a week is hidden until we have
-            looked. Deleting your account deletes your profile, your friendships and your inbox with
-            it.
+            looked. We can also hide an account ourselves (it plays on as “Player”, off the
+            leaderboard and out of search), clear a bio, reset a handle or suspend an account so it
+            cannot sign in, and we keep a note of what we did and why. Deleting your account deletes
+            your profile, your friendships, your inbox and those notes with it.
           </p>
         </Section>
       )}
