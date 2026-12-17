@@ -71,12 +71,16 @@ export function AppBoot() {
     return () => sound.onPlay(null)
   }, [])
 
-  // Tasters that have run out come off (lib/loans). Checked on open and when
-  // the membership is known: a member keeps what the membership includes.
+  // Tasters that have run out come off (lib/loans), once the membership is
+  // known: a member keeps what the membership includes. Not before. `member`
+  // is false until the row comes back, and ending a loan against that
+  // placeholder took the item off a member who was wearing it.
   const member = useMembership((state) => state.member)
+  const checked = useMembership((state) => state.checked)
   useEffect(() => {
+    if (!checked) return
     const { endLoans, owned } = useProfile.getState()
     endLoans(dailyDateKey(), (id) => member || owned.includes(id))
-  }, [member])
+  }, [checked, member])
   return null
 }
