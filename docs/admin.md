@@ -1,7 +1,8 @@
 # The admin panel
 
-`/game/admin`: Team Pip's numbers on one page (Will, 2026-12-07). The sidebar shows
-**Admin** to a signed-in player with the Team Pip badge and to nobody else.
+`/game/admin`: Team Pip's numbers on one page (Will, 2026-12-07), and since 2026-12-16 a
+second tab, **[Players](#players)**, for reports, bad names and looking an account up. The
+sidebar shows **Admin** to a signed-in player with the Team Pip badge and to nobody else.
 
 ## Who may look
 
@@ -93,10 +94,58 @@ totals and nothing else. The function asks `admin_metrics()` as the service role
 also says yes to. Because that caller has no token, the function runs with `verify_jwt = false` and
 checks every caller itself.
 
+## Players
+
+The second tab (Will, 2026-12-16). Code: `src/lib/admin/players.ts`,
+`src/components/admin/PlayersView.tsx`, `supabase/migrations/20261216120000_admin_moderation.sql`.
+
+- **Look up** an account by handle, name, email or account id. The name is looked for in the
+  three places one is held: the profile, the leaderboard row and the synced profile.
+- **Names to look at**: every account whose name, handle or bio the word filter
+  (`pip_text_ok`, [social.md](./social.md)) refuses, with a **Flag** button. The filter guards
+  the name on a profile, but **the leaderboard and the tables take the name the device syncs,
+  which nothing checks**. This list is how those are found. A name the filter does not know
+  will not be on it: look the account up and flag it by hand, and add the word to the filter.
+- **Reports**, open or dealt with, each with **Close**.
+- **One account's page**: when it joined and was last seen, games and hands, rating,
+  membership, reports and blocks both ways (who reported and blocked them, and whom they
+  reported and blocked), what it is called in each place, and the record of what the team did.
+
+### A flagged account is hidden, not banned
+
+One flag, `player_profiles.flagged`: the one three reports in a week already set. Flagged means:
+
+| Where | What happens |
+|---|---|
+| Leaderboard | Off it. Two triggers keep `ratings.flagged` in step, whoever set the flag |
+| Search, Suggested, profile page, inboxes, games | Gone, as before ([social.md](./social.md)) |
+| Open tables list | A table it hosts is not listed, and its friends are not told (`rooms/src/index.ts`) |
+| At any table, and in quick match | It sits as "Player", with no rating or flair (`seatCard` in `rooms/src/rating.ts`) |
+
+The player can still sign in, play, and join a room by its code. They are not told.
+**Unflag** clears the profile and the rating together. Three people reporting a profile in a
+week flags it again, so close its open reports first.
+
+### The other actions
+
+| Action | What it does |
+|---|---|
+| Close reports | One, or every open one about an account |
+| Clear bio | Empties it |
+| Reset handle | Gives the profile the next free `player_<n>` |
+| Suspend | Sets `auth.users.banned_until`: no sign-in and no refreshed session, so every device is out within the hour. Also flags. Refused for a Team Pip account |
+| Lift suspension | Clears the ban only. The account stays flagged until unflagged |
+
+Every action is written to `admin_actions` with who did it and an optional note, and shows
+on the account's page. The room server's part needs deploying (`pnpm rooms:deploy`, or the
+push to `main`) before a flag reaches the tables.
+
+There is no rename: the name comes from the player's device and would be sent again.
+
 ## Deploying
 
 ```bash
-supabase db push                       # is_team, admin_metrics, admin_cache
+supabase db push                       # is_team, admin_metrics, admin_cache, the Players functions
 supabase functions deploy admin-stats
 ```
 
@@ -104,6 +153,7 @@ supabase functions deploy admin-stats
 
 - From the database: add it to `admin_metrics` in a new migration, to `Metrics` in
   `src/lib/admin/api.ts`, and to `AdminView`. Totals only: the one list the function
-  returns is open player reports, by handle.
+  returns is open player reports, by handle. Anything about one player belongs in the
+  Players functions instead, which the weekly export never calls.
 - From a new service: add a source to `SOURCES` in `admin-stats` with the secrets it needs and
   how long its answer keeps, its shape to `Sources`, and a section wrapped in `From`.

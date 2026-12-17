@@ -34,7 +34,8 @@ list of games, each one open to go through (docs/games.md). On by default. Only 
   blocker hosts. The blocked person is not told.
 - **Reports** go to `player_reports` with `room_code` null and an optional note. If three
   different people report a profile in a week, it is `flagged`: hidden from search, profile
-  pages and inboxes until someone clears it by hand.
+  pages, inboxes, the leaderboard and the open tables list until someone on Team Pip unflags
+  it in the admin panel ([admin.md](./admin.md) → Players).
 - **Names, handles and bios** go through one word filter: `pip_text_ok` in the migration, with
   an exact copy in `src/lib/social/clean.ts` for the form. Bios can't hold links.
   `tests/social.test.ts` fails if the two copies drift apart.
@@ -128,9 +129,8 @@ From `pip-web/`:
    until the outbox has social rows.
 3. `gh variable set NEXT_PUBLIC_SOCIAL --body 1 -R playpip/pip-web`, then redeploy. The build
    step in `.github/workflows/deploy-cloudflare-pages.yaml` passes it through by name.
-4. Someone has to read reports. `select * from player_reports where not resolved order by
-   created_at`, and clear `player_profiles.flagged` by hand. The App Store expects reports on
-   user content to be dealt with within a day.
+4. Someone has to read reports: the admin panel's Players tab ([admin.md](./admin.md)).
+   The App Store expects reports on user content to be dealt with within a day.
 
 ## Not yet
 

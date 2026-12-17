@@ -24,7 +24,7 @@ import { sound } from '@/lib/sound'
 import { cn } from '@/lib/utils'
 import { BarList, type Row, TimeChart } from './charts'
 
-const num = (n: number | null | undefined) => (n ?? 0).toLocaleString('en-GB')
+export const num = (n: number | null | undefined) => (n ?? 0).toLocaleString('en-GB')
 const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : null)
 const pctText = (part: number, whole: number) => {
   const p = pct(part, whole)
@@ -94,7 +94,7 @@ function sum(...sets: (Record<string, number> | null | undefined)[]): Record<str
 const clock = (iso: string) =>
   new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
 
-const shortDate = (iso: string) =>
+export const shortDate = (iso: string) =>
   new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
 
 function duration(seconds: number): string {
@@ -124,7 +124,15 @@ function planLabel(p: Metrics['members']['plans'][number]): string {
 
 // --- pieces -------------------------------------------------------------------
 
-function Section({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
+export function Section({
+  title,
+  note,
+  children,
+}: {
+  title: string
+  note?: string
+  children: ReactNode
+}) {
   return (
     <section className="flex flex-col gap-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-1">
@@ -136,7 +144,7 @@ function Section({ title, note, children }: { title: string; note?: string; chil
   )
 }
 
-function Tiles({ children }: { children: ReactNode }) {
+export function Tiles({ children }: { children: ReactNode }) {
   return (
     <div className="grid grid-cols-1 gap-3 @[20rem]:grid-cols-2 @[46rem]:grid-cols-4">
       {children}
@@ -145,7 +153,7 @@ function Tiles({ children }: { children: ReactNode }) {
 }
 
 /** One figure. `prior` adds how it moved against the window before. */
-function Tile({
+export function Tile({
   label,
   value,
   prior,
@@ -183,7 +191,7 @@ function Tile({
   )
 }
 
-function Panel({
+export function Panel({
   title,
   children,
   className,
@@ -205,7 +213,7 @@ function Panel({
   )
 }
 
-function Panels({ children }: { children: ReactNode }) {
+export function Panels({ children }: { children: ReactNode }) {
   return <div className="grid grid-cols-1 gap-3 @[52rem]:grid-cols-2">{children}</div>
 }
 
@@ -347,6 +355,7 @@ export function AdminView({
   sources,
   sourcesState,
   rooms,
+  onPlayers,
 }: {
   days: Window
   onDays: (days: Window) => void
@@ -357,6 +366,8 @@ export function AdminView({
   sources: Sources | null
   sourcesState: 'loading' | 'failed'
   rooms: Rooms | null
+  /** Open the Players tab, where reports are dealt with. */
+  onPlayers: () => void
 }) {
   const { accounts, retention, members, play, rating, social, email } = metrics
   const span = `last ${WINDOW_LABEL[days]}`
@@ -946,26 +957,16 @@ export function AdminView({
           />
         </Tiles>
         <Panel title={`Open reports (${num(social.openReports)})`}>
-          {social.reports.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              None open. {num(social.blocks)} blocks · {num(social.flaggedProfiles)} flagged
-              profiles.
-            </p>
-          ) : (
-            <ul className="flex flex-col divide-y divide-foreground/[0.07]">
-              {social.reports.map((r) => (
-                <li key={r.id} className="flex flex-col gap-0.5 py-2.5 text-sm">
-                  <span className="[overflow-wrap:anywhere]">
-                    <span className="font-medium">@{r.reported ?? 'unknown'}</span> for {r.reason}
-                    {r.note ? `: ${r.note}` : ''}
-                  </span>
-                  <span className="text-xs text-muted-foreground">
-                    {shortDate(r.at)} · by @{r.reporter ?? 'unknown'} · room {r.room}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
+          <p className="text-sm text-muted-foreground">
+            {num(social.blocks)} blocks · {num(social.flaggedProfiles)} hidden profiles.{' '}
+            <button
+              type="button"
+              onClick={onPlayers}
+              className="text-foreground underline-offset-4 hover:underline"
+            >
+              Deal with them in Players
+            </button>
+          </p>
         </Panel>
       </Section>
     </div>

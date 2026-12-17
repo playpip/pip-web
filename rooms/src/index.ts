@@ -36,6 +36,7 @@ import { MAX_SLOW_GAMES } from '@/lib/multiplayer/slow'
 import { identify, isMember } from './auth'
 import { claimFree, freeLeft, releaseFree } from './free'
 import { blocksOf } from './safety'
+import { seatCard, seatName } from './rating'
 import { corsHeaders, json, originAllowed, playerStub, type Env } from './env'
 import { offLinkValid, serviceHeaders } from './notify'
 import type { InitBody } from './room'
@@ -243,6 +244,9 @@ async function createRoom(
     if (open >= MAX_SLOW_GAMES) return json({ error: 'too-many' }, 409, cors)
   }
   const hostBlocks = await blocksOf(env, userId)
+  // A flagged account can host, but not under its own name or on the open
+  // tables list (docs/admin.md → Players).
+  const card = await seatCard(env, userId)
 
   for (let attempt = 0; attempt < 5; attempt++) {
     const code = newRoomCode(cryptoInt)
@@ -251,13 +255,13 @@ async function createRoom(
       code,
       kind,
       venueId: venue.id,
-      host: { userId, name: hello.name, avatar: hello.avatar, ring: hello.ring },
+      host: { userId, name: seatName(hello.name, card), avatar: hello.avatar, ring: hello.ring },
       settings,
       hostBlocks,
       // The host's membership decides the table: without it, at most four
       // seats and no camera or voice (Will, 2026-11-02).
       freeHost: !member,
-      listed,
+      listed: listed && !card.flagged,
     }
     const res = await stub.fetch('https://room/init', {
       method: 'POST',

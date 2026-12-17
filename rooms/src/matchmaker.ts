@@ -24,6 +24,7 @@ import {
 } from '@/lib/multiplayer/protocol'
 import { roomVenue } from '@/lib/multiplayer/room'
 import { identify, isMember } from './auth'
+import { seatCard, seatName } from './rating'
 import type { Env } from './env'
 import { claimFree, releaseFree, type FreeClaim } from './free'
 import type { InitBody } from './room'
@@ -172,7 +173,8 @@ export class Matchmaker extends DurableObject<Env> {
       if (other !== ws && o.userId === userId) other.close(4001, 'replaced')
     }
     ws.serializeAttachment({ userId, venueId: a.venueId, free } satisfies Attachment)
-    const joiner = { userId, name: msg.name, avatar: msg.avatar, ring: msg.ring }
+    const name = seatName(msg.name, await seatCard(this.env, userId))
+    const joiner = { userId, name, avatar: msg.avatar, ring: msg.ring }
     await this.exclusively(async (current) => enqueue(current, joiner, Date.now()), a.venueId)
   }
 

@@ -18,12 +18,17 @@ import {
 } from '@/lib/admin/api'
 import { syncConfigured } from '@/lib/sync/client'
 import { useSync } from '@/store/sync'
+import { cn } from '@/lib/utils'
+import { sound } from '@/lib/sound'
 import { AdminView } from './AdminView'
+import { PlayersView } from './PlayersView'
 
 export function AdminScreen() {
   const router = useRouter()
   const ready = useSync((s) => s.ready)
   const signedIn = useSync((s) => s.status === 'signed-in')
+  // Numbers, or Players: reports, flagged names and one account's page.
+  const [tab, setTab] = useState<'numbers' | 'players'>('numbers')
   const [days, setDays] = useState<Window>(30)
   const [metrics, setMetrics] = useState<Metrics | null>(null)
   const [problem, setProblem] = useState<'team' | 'offline' | null>(null)
@@ -78,8 +83,38 @@ export function AdminScreen() {
   return (
     <PageShell leading="back" backLabel="Back" onBack={() => router.push('/game')}>
       <div className="@container flex w-full flex-col">
+        {!message && (
+          <div
+            role="tablist"
+            aria-label="Admin"
+            className="mb-6 flex gap-1 self-start rounded-2xl bg-foreground/[0.05] p-1"
+          >
+            {(['numbers', 'players'] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                role="tab"
+                aria-selected={tab === t}
+                onClick={() => {
+                  sound.play('tap')
+                  setTab(t)
+                }}
+                className={cn(
+                  'min-h-9 rounded-xl px-4 text-sm font-medium transition',
+                  tab === t
+                    ? 'bg-foreground/[0.1] text-foreground'
+                    : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                {t === 'numbers' ? 'Numbers' : 'Players'}
+              </button>
+            ))}
+          </div>
+        )}
         {message ? (
           <p className="px-1 text-sm text-muted-foreground">{message}</p>
+        ) : tab === 'players' ? (
+          <PlayersView />
         ) : metrics ? (
           <AdminView
             days={days}
@@ -90,6 +125,7 @@ export function AdminScreen() {
             sources={sources}
             sourcesState={sourcesState}
             rooms={rooms}
+            onPlayers={() => setTab('players')}
           />
         ) : (
           <p className="px-1 text-sm text-muted-foreground">Loading…</p>
