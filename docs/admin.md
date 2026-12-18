@@ -1,7 +1,8 @@
 # The admin panel
 
-`/game/admin`: Team Pip's numbers on one page (Will, 2026-12-07), and since 2026-12-16 a
-second tab, **[Players](#players)**, for reports, bad names and looking an account up. The
+`/game/admin`: Team Pip's numbers on one page (Will, 2026-12-07), since 2026-12-16 a
+second tab, **[Players](#players)**, for reports, bad names and looking an account up, and
+since 2026-12-17 a third, **[Financials](#financials)**, for what Pip costs and makes. The
 sidebar shows **Admin** to a signed-in player with the Team Pip badge and to nobody else.
 
 ## Who may look
@@ -142,10 +143,46 @@ push to `main`) before a flag reaches the tables.
 
 There is no rename: the name comes from the player's device and would be sent again.
 
+## Financials
+
+The third tab (Will, 2026-12-17). Code: `src/lib/admin/finance.ts` (network),
+`src/lib/admin/financeMaths.ts` (the sums, tested in `tests/adminFinance.test.ts`),
+`src/components/admin/FinanceView.tsx`, `supabase/migrations/20261217120000_admin_finance.sql`.
+
+What Pip costs to run and what it brings in are **typed in by the team and kept in
+`finance_lines`**. Nothing fills the table by itself. A line is a cost or income, in pounds,
+with a name, an optional category and note, and one of three timings:
+
+| Timing | Counts |
+|---|---|
+| Monthly | In full every month, from its first month to its last |
+| Yearly | A twelfth every month, from its first month to its last, not all at once when paid |
+| One-off | In full, in its own month |
+
+A line with no last month is still running. To stop a cost, give it a last month; deleting
+it takes it out of the past months too.
+
+Things to know when reading it:
+
+- **Pounds only.** A bill in another currency goes in as what left the bank in pounds.
+- **Months are UTC**, as the rest of the page is, and the table shows the last twelve.
+- **Running costs** are the monthly and yearly cost lines live this month. One-offs, such as
+  an ad, are in the month table and in "by category" and not in running costs.
+- **Profit in the month table is recorded income less every cost.** Income is not read from
+  Stripe: record what was paid out to the bank, or a recurring income line.
+- **"Recurring revenue" and "Left after running costs" are the live figure**, not the
+  recorded one: the same monthly recurring revenue the Numbers tab shows (Stripe and the
+  apps, before their fees, at `ratePerGbp`), so both are estimates ("≈"). A currency with no
+  rate, or the apps not answering, is left out and the tile says not every source is counted.
+
+The table has no policies: `admin_finance()`, `admin_finance_save(id, line)` and
+`admin_finance_delete(id)` read and write it, and each refuses a caller without the badge.
+There is no record of who changed what beyond `created_by` on the line.
+
 ## Deploying
 
 ```bash
-supabase db push                       # is_team, admin_metrics, admin_cache, the Players functions
+supabase db push                       # is_team, admin_metrics, admin_cache, the Players and Financials functions
 supabase functions deploy admin-stats
 ```
 

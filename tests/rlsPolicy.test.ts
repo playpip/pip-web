@@ -178,6 +178,10 @@ const DEFINERS_WITH_ARGUMENTS: Record<string, string> = {
   admin_resolve_report: 'closes or reopens a report, only for a caller with the team badge',
   admin_act: 'flags, tidies or suspends an account, only for a caller with the team badge',
   admin_flag: 'helper, revoked from every client role',
+  // The Financials tab (20261217120000_admin_finance.sql, docs/admin.md). They
+  // reach no player's rows at all: only `finance_lines`, the team's own books.
+  admin_finance_save: 'adds or changes a finance line, only for a caller with the team badge',
+  admin_finance_delete: 'removes a finance line, only for a caller with the team badge',
 }
 
 /** Admin functions with no team check of their own, and why that is safe. */

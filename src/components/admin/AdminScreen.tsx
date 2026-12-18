@@ -21,14 +21,19 @@ import { useSync } from '@/store/sync'
 import { cn } from '@/lib/utils'
 import { sound } from '@/lib/sound'
 import { AdminView } from './AdminView'
+import { FinanceView } from './FinanceView'
 import { PlayersView } from './PlayersView'
+
+const TABS = { numbers: 'Numbers', players: 'Players', finance: 'Financials' } as const
+type Tab = keyof typeof TABS
 
 export function AdminScreen() {
   const router = useRouter()
   const ready = useSync((s) => s.ready)
   const signedIn = useSync((s) => s.status === 'signed-in')
-  // Numbers, or Players: reports, flagged names and one account's page.
-  const [tab, setTab] = useState<'numbers' | 'players'>('numbers')
+  // Numbers, Players (reports, flagged names and one account's page), or
+  // Financials: what Pip costs to run and what is left.
+  const [tab, setTab] = useState<Tab>('numbers')
   const [days, setDays] = useState<Window>(30)
   const [metrics, setMetrics] = useState<Metrics | null>(null)
   const [problem, setProblem] = useState<'team' | 'offline' | null>(null)
@@ -89,7 +94,7 @@ export function AdminScreen() {
             aria-label="Admin"
             className="mb-6 flex gap-1 self-start rounded-2xl bg-foreground/[0.05] p-1"
           >
-            {(['numbers', 'players'] as const).map((t) => (
+            {(Object.keys(TABS) as Tab[]).map((t) => (
               <button
                 key={t}
                 type="button"
@@ -106,7 +111,7 @@ export function AdminScreen() {
                     : 'text-muted-foreground hover:text-foreground',
                 )}
               >
-                {t === 'numbers' ? 'Numbers' : 'Players'}
+                {TABS[t]}
               </button>
             ))}
           </div>
@@ -115,6 +120,8 @@ export function AdminScreen() {
           <p className="px-1 text-sm text-muted-foreground">{message}</p>
         ) : tab === 'players' ? (
           <PlayersView />
+        ) : tab === 'finance' ? (
+          <FinanceView sources={sources} />
         ) : metrics ? (
           <AdminView
             days={days}

@@ -51,7 +51,7 @@ const DONE: Record<string, string> = {
   restore: 'Suspension lifted',
 }
 
-function Mark({ children, strong = false }: { children: ReactNode; strong?: boolean }) {
+export function Mark({ children, strong = false }: { children: ReactNode; strong?: boolean }) {
   return (
     <span
       className={cn(
@@ -64,11 +64,11 @@ function Mark({ children, strong = false }: { children: ReactNode; strong?: bool
   )
 }
 
-const Empty = ({ children }: { children: ReactNode }) => (
+export const Empty = ({ children }: { children: ReactNode }) => (
   <p className="text-sm text-muted-foreground">{children}</p>
 )
 
-const List = ({ children }: { children: ReactNode }) => (
+export const List = ({ children }: { children: ReactNode }) => (
   <ul className="flex flex-col divide-y divide-foreground/[0.07]">{children}</ul>
 )
 
