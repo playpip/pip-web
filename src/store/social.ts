@@ -35,6 +35,8 @@ interface SocialState {
   start: () => void
   loadMe: () => Promise<void>
   setMe: (me: MyProfile) => void
+  /** Publish this device's name, face and ring when the profile has others. */
+  sendFace: () => Promise<void>
   loadNotices: () => Promise<void>
   /** Mark these read here and on the server, or with no ids, everything. */
   markRead: (ids?: number[]) => void
@@ -43,6 +45,21 @@ interface SocialState {
 let started = false
 let stopWatch: (() => void) | null = null
 let cardSentAt = 0
+let faceTimer: ReturnType<typeof setTimeout> | null = null
+
+/** A change of face waits this long, so a run of them (a sync landing) is sent once. */
+const FACE_AFTER_MS = 800
+
+type Face = Pick<MyProfile, 'name' | 'avatar' | 'ring'>
+const faceOf = (p: ReturnType<typeof useProfile.getState>): Face => ({
+  name: p.name,
+  avatar: p.avatar,
+  ring: p.avatarRing,
+})
+const sameFace = (a: Face, b: Face) =>
+  a.name === b.name &&
+  (a.ring ?? null) === (b.ring ?? null) &&
+  JSON.stringify(a.avatar) === JSON.stringify(b.avatar)
 
 const EMPTY = { me: undefined, notices: null, unread: 0 }
 
@@ -70,6 +87,15 @@ export const useSocial = create<SocialState>()((set, get) => ({
     // changes, for a player who has a profile to wear it on.
     useProfile.subscribe((state, previous) => {
       if (state.flair !== previous.flair && get().me) void setProfileFlair(state.flair)
+    })
+    // So is the face. It changes in places that publish nothing themselves:
+    // a ring put on in the shop, another device's save landing after this one
+    // opened. Left alone, the profile kept the old face until the next open
+    // while the sidebar wore the new one.
+    useProfile.subscribe((state, previous) => {
+      if (sameFace(faceOf(state), faceOf(previous))) return
+      if (faceTimer) clearTimeout(faceTimer)
+      faceTimer = setTimeout(() => void get().sendFace(), FACE_AFTER_MS)
     })
     const initial = useSync.getState()
     apply(initial.status, initial.ready)
@@ -104,6 +130,19 @@ export const useSocial = create<SocialState>()((set, get) => ({
       // And the flair with them, in case it was chosen while signed out.
       void setProfileFlair(p.flair)
     }
+  },
+
+  sendFace: async () => {
+    const p = useProfile.getState()
+    const me = get().me
+    if (!me || !p.created || sameFace(faceOf(p), me)) return
+    cardSentAt = Date.now()
+    const sent = await refreshMyCard({ ...faceOf(p), card: cardOf(p, me.shown) })
+    if (!sent.ok) return
+    // Read back rather than assumed: the server keeps the old name when the
+    // new one fails its filter.
+    const now = await readMyProfile()
+    if (now) set({ me: now })
   },
 
   setMe: (me) => {

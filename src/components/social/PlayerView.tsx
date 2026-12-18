@@ -167,6 +167,10 @@ function Card({
   const [safety, setSafety] = useState<'block' | 'report' | null>(null)
   const [backdropOpen, setBackdropOpen] = useState(false)
   const ownFlair = useProfile((s) => s.flair)
+  // Your own face is the one on this device, as in the sidebar: the published
+  // copy follows it (store/social) but can be a moment behind.
+  const ownAvatar = useProfile((s) => s.avatar)
+  const ownRing = useProfile((s) => s.avatarRing)
   const self = player.relation === 'self'
   const shownRank = player.shown.includes('rank') ? player.card.rank : undefined
   const tiles = shownTiles(player.shown, player.card, player.rating)
@@ -231,7 +235,11 @@ function Card({
             transition={{ type: 'spring', stiffness: 380, damping: 26 }}
             className="rounded-full ring-4 ring-card"
           >
-            <Face avatar={player.avatar} ring={player.ring} size={112} />
+            <Face
+              avatar={self && ownAvatar ? ownAvatar : player.avatar}
+              ring={self ? ownRing : player.ring}
+              size={112}
+            />
           </motion.div>
           <div className="min-w-0 max-w-full">
             <h1 className="break-words text-3xl font-semibold tracking-tight">
