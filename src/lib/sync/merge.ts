@@ -29,6 +29,7 @@ import { mergeTaste } from '@/lib/membership/taste'
 import { mergeFreeReport } from '@/lib/membership/freeReport'
 import { mergeRatings } from '@/lib/rating/local'
 import { mergeBests, mergeFreeRounds } from '@/lib/quick/rounds'
+import { mergeChipmas } from '@/lib/chipmas'
 import { mergeRewards } from '@/lib/dailyReward'
 import { mergeLoans } from '@/lib/loans'
 import { STARTING_ROLL } from '@/config/venues'
@@ -198,6 +199,8 @@ export function mergeProfiles(local: ProfileData, remote: ProfileData, side: Sid
     freeReport: mergeFreeReport(local.freeReport, remote.freeReport),
     // A claimed reward stays claimed, for the same reason.
     dailyReward: mergeRewards(local.dailyReward, remote.dailyReward),
+    // Chip-mas rewards claimed: the device that is ahead has seen more of them.
+    chipmas: mergeChipmas(local.chipmas, remote.chipmas),
     // A quick game's free round stays spent, for the same reason; a best only
     // grows, so the higher one stands whichever side is chosen.
     quickRounds: mergeFreeRounds(local.quickRounds, remote.quickRounds),
@@ -495,6 +498,7 @@ function pickUnhandled(winner: ProfileData, loser: ProfileData): Partial<Profile
     'taste',
     'freeReport',
     'dailyReward',
+    'chipmas',
     'quickRounds',
     'quickBests',
     'rating',

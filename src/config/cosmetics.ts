@@ -49,6 +49,13 @@ export interface Cosmetic extends MembersOnly {
    * earned, so it stays yours if the streak ends.
    */
   streakDay?: number
+  /**
+   * Given, never bought or earned by a streak: the name of what gives it
+   * (`'chipmas'`, lib/chipmas). Priced at zero and held in `owned` once given.
+   * Not listed anywhere for a player who does not have it, so nobody is shown
+   * a thing they can no longer get.
+   */
+  gift?: string
 }
 
 /**
@@ -66,7 +73,8 @@ export function cosmeticUnlocked(
   owned: ReadonlySet<string>,
   member: boolean,
 ): boolean {
-  if (item.streakDay !== undefined || item.price > 0) return owned.has(item.id)
+  if (item.streakDay !== undefined || item.gift !== undefined || item.price > 0)
+    return owned.has(item.id)
   return item.membersOnly ? member : true
 }
 
@@ -132,6 +140,14 @@ export const AVATAR_RINGS: readonly AvatarRing[] = [
     price: 0,
     streakDay: 7,
     ring: 'conic-gradient(from 200deg, #FFB347, #E8552F, #B3261E, #E8552F, #FFB347)',
+  },
+  {
+    id: 'ring-candycane',
+    name: 'Candy Cane',
+    blurb: 'Red and white, all the way round. From the 12 Days of Chip-mas.',
+    price: 0,
+    gift: 'chipmas',
+    ring: 'repeating-conic-gradient(#C8323C 0deg 15deg, #F6F2E8 15deg 30deg)',
   },
   {
     id: 'ring-enamel',

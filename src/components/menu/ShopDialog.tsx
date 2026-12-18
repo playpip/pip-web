@@ -74,7 +74,10 @@ const earned = (item: ShopItem) => item.streakDay !== undefined
 
 /** The rows of one kind that belong on the open shelf. */
 const openShelf = (kind: ShopItem['kind']) =>
-  SHOP_ITEMS.filter((item) => item.kind === kind && !item.membersOnly && !earned(item))
+  SHOP_ITEMS.filter(
+    // A gift is never stock: it was handed out, and is worn from Style.
+    (item) => item.kind === kind && !item.membersOnly && !earned(item) && item.gift === undefined,
+  )
 
 const SHELVES: readonly { id: ShelfId; label: string; items: readonly ShopItem[] }[] = [
   {

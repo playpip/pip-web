@@ -28,6 +28,7 @@ import { type FreeReportRecord, openFreeReport } from '@/lib/membership/freeRepo
 import { type QuickBests, type QuickRounds, recordBest, spendFreeRound } from '@/lib/quick/rounds'
 import { deepRead } from '@/lib/deepCoach'
 import { claimable, rewardFor, yourTable, type Reward, type RewardRecord } from '@/lib/dailyReward'
+import { recordChipmas, withChipmas, type ChipmasRecord } from '@/lib/chipmas'
 import { endedLoans, lend, type Loans } from '@/lib/loans'
 import { DEFAULT_PLAYER_NAME } from '@/lib/newPlayer'
 import {
@@ -320,6 +321,11 @@ export interface ProfileState {
    * Client-written, like the Roll it pays into.
    */
   dailyReward: RewardRecord | null
+  /**
+   * The 12 Days of Chip-mas: how many of its rewards have been claimed, and
+   * which year's (lib/chipmas). Null until the first one.
+   */
+  chipmas: ChipmasRecord | null
 
   createProfile: (name: string, avatar: AvatarSpec) => void
   setName: (name: string) => void
@@ -435,7 +441,7 @@ export interface ProfileState {
 /** The dealer button everybody starts with — free, and the one already on the table. */
 const DEFAULT_DEALER_BUTTON = DEALER_BUTTONS[0].id
 
-export const PERSIST_VERSION = 36
+export const PERSIST_VERSION = 37
 const PERSIST_KEY = 'pip.profile'
 
 /** A kind you have never answered a spot from. */
@@ -496,6 +502,7 @@ export const useProfile = create<ProfileState>()(
       quickBests: {},
       rating: emptyRating(),
       dailyReward: null,
+      chipmas: null,
 
       createProfile: (name, avatar) => {
         // Activation — the one moment a visitor becomes a player. Anonymous.
@@ -744,21 +751,31 @@ export const useProfile = create<ProfileState>()(
         const s = get()
         if (!claimable(s.dailyReward, today)) return null
         const streak = recordPlay(s.streak ?? emptyStreak(), today)
-        const due = rewardFor(streak.current, yourTable(s.venueRecords).buyIn, member, s.owned)
+        const buyIn = yourTable(s.venueRecords).buyIn
+        // During the 12 Days of Chip-mas the claim pays that day's extra too.
+        const due = withChipmas(
+          rewardFor(streak.current, buyIn, member, s.owned),
+          s.chipmas,
+          today,
+          buyIn,
+          member,
+        )
         // A pick day: the one chosen, or the first on offer if none was.
         const chosen =
           due.choices.length > 0 ? (due.choices.find((c) => c.id === pick) ?? due.choices[0]) : null
         const reward = chosen ? { ...due, unlock: chosen, choices: [] } : due
         // A taster is lent, not given: it never goes into `owned`.
         const lent = reward.unlock?.loanDays && reward.unlock.item ? reward.unlock : null
-        const gift =
-          reward.unlock && !lent && !s.owned.includes(reward.unlock.id) ? reward.unlock.id : null
+        const gifts = [!lent ? reward.unlock?.id : undefined, reward.chipmas?.gift?.id].filter(
+          (id): id is string => id !== undefined && !s.owned.includes(id),
+        )
         // A gift, not winnings: the Roll goes up and the peak (rank) does not.
         set({
           dailyReward: { lastClaim: today },
+          chipmas: recordChipmas(s.chipmas, today),
           streak,
           roll: s.roll + reward.chips,
-          ...(gift ? { owned: [...s.owned, gift] } : {}),
+          ...(gifts.length > 0 ? { owned: [...s.owned, ...gifts] } : {}),
           ...(lent?.item && lent.loanDays
             ? { loans: lend(s.loans, lent.item.id, today, lent.loanDays) }
             : {}),
@@ -814,6 +831,7 @@ export const useProfile = create<ProfileState>()(
           quickBests: {},
           rating: emptyRating(),
           dailyReward: null,
+          chipmas: null,
         }),
     }),
     {
@@ -1035,6 +1053,8 @@ export function migrateProfile(persisted: unknown, fromVersion: number): Profile
       ]),
     )
   }
+  // v36 → v37: the 12 Days of Chip-mas (lib/chipmas). None claimed.
+  if (fromVersion < 37) s.chipmas = null
   return s
 }
 

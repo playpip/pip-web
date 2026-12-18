@@ -12,7 +12,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
-import { Check, Flame, Gift } from 'lucide-react'
+import { Check, Flame, Gift, TreePine } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { CountUp } from '@/components/CountUp'
 import { membershipFor } from '@/config/membership'
@@ -27,6 +27,14 @@ import {
   type Reward,
   type StreakUnlock,
 } from '@/lib/dailyReward'
+import {
+  CHIPMAS_DAYS,
+  CHIPMAS_GIFTS,
+  chipmasGift,
+  chipmasReach,
+  withChipmas,
+  type ChipmasReward,
+} from '@/lib/chipmas'
 import { dailyDateKey } from '@/lib/daily'
 import { emptyStreak } from '@/lib/streak'
 import { useHydrated } from '@/lib/useHydrated'
@@ -75,12 +83,16 @@ function useToday(): Reward {
   const venueRecords = useProfile((s) => s.venueRecords)
   const member = useEntitlement()
   const owned = useProfile((s) => s.owned)
+  const chipmas = useProfile((s) => s.chipmas)
   const today = dailyDateKey()
-  return rewardFor(
-    claimDay(streak ?? emptyStreak(), today),
-    yourTable(venueRecords).buyIn,
+  const buyIn = yourTable(venueRecords).buyIn
+  // During the 12 Days of Chip-mas the day's extra is part of the reward.
+  return withChipmas(
+    rewardFor(claimDay(streak ?? emptyStreak(), today), buyIn, member, owned),
+    chipmas,
+    today,
+    buyIn,
     member,
-    owned,
   )
 }
 
@@ -148,7 +160,17 @@ function RewardCard({ onOpen }: { onOpen: () => void }) {
               </span>
               {member && <DoubleBadge />}
             </span>
-            {reward.choices.length > 0 ? (
+            {reward.chipmas ? (
+              <span className="flex items-center gap-1 truncate text-xs text-muted-foreground">
+                <TreePine className="size-3.5 shrink-0 text-chip-coral" aria-hidden />
+                <span className="truncate">
+                  Chip-mas day {reward.chipmas.day} of {CHIPMAS_DAYS} ·{' '}
+                  {reward.chipmas.gift
+                    ? `+ ${reward.chipmas.gift.name}`
+                    : `${money(reward.chipmas.chips)} extra`}
+                </span>
+              </span>
+            ) : reward.choices.length > 0 ? (
               <span className="block truncate text-xs text-muted-foreground">
                 + your pick of {reward.choices.length}
               </span>
@@ -235,13 +257,26 @@ function Claim({ onDone }: { onDone: () => void }) {
 
   // The week on the ladder this claim sits in.
   const weekStart = n - reward.ladderDay + 1
+  const chipmasRecord = useProfile((s) => s.chipmas)
   const week = useMemo(
-    () => Array.from({ length: 7 }, (_, i) => rewardFor(weekStart + i, buyIn, member)),
-    [weekStart, buyIn, member],
+    () =>
+      Array.from({ length: 7 }, (_, i) => {
+        const day = rewardFor(weekStart + i, buyIn, member)
+        // Today and the days after it carry their Chip-mas extra, if they have one.
+        const ahead = weekStart + i - n
+        return ahead < 0
+          ? day
+          : withChipmas(day, chipmasRecord, dailyDateKey(), buyIn, member, ahead)
+      }),
+    [weekStart, n, buyIn, member, chipmasRecord],
   )
   const owned = useProfile((s) => s.owned)
   // What is coming after today: the next three days worth looking forward to.
-  const coming = useMemo(() => comingUp(n, owned, 3), [n, owned])
+  // One, during Chip-mas, which has its own row to fit in.
+  const coming = useMemo(
+    () => comingUp(n, owned, reward.chipmas ? 1 : 3),
+    [n, owned, reward.chipmas],
+  )
   // A pick day: the one chosen, before the claim.
   const [pick, setPick] = useState<string | null>(null)
   const mustPick = !claimed && today.choices.length > 0
@@ -361,6 +396,14 @@ function Claim({ onDone }: { onDone: () => void }) {
           })}
         </div>
 
+        {reward.chipmas && (
+          <ChipmasTrack
+            reward={reward.chipmas}
+            claimed={claimed !== null}
+            reach={chipmasReach(chipmasRecord, dailyDateKey())}
+          />
+        )}
+
         {/* --- the payout ---------------------------------------------- */}
         <AnimatePresence mode="wait" initial={false}>
           {claimed ? (
@@ -382,7 +425,14 @@ function Claim({ onDone }: { onDone: () => void }) {
                   Bonus day: {money(claimed.bonus)} of that is extra
                 </p>
               )}
+              {claimed.chipmas && (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Chip-mas day {claimed.chipmas.day}: {money(claimed.chipmas.chips)} of that is
+                  extra
+                </p>
+              )}
               {claimed.unlock && <Unwrapped unlock={claimed.unlock} />}
+              {claimed.chipmas?.gift && <Unwrapped unlock={claimed.chipmas.gift} />}
             </motion.div>
           ) : (
             <motion.div
@@ -443,6 +493,88 @@ function Claim({ onDone }: { onDone: () => void }) {
         </div>
       </div>
     </MotionConfig>
+  )
+}
+
+/**
+ * The 12 Days of Chip-mas (lib/chipmas): twelve baubles, one a reward. The ones
+ * claimed are filled, today's is ringed, and any that a missed day has put out
+ * of reach are faded, so nobody is led on about the last one.
+ */
+function ChipmasTrack({
+  reward,
+  claimed,
+  reach,
+}: {
+  reward: ChipmasReward
+  claimed: boolean
+  reach: number
+}) {
+  const money = useMoney()
+  // The next thing to keep after today's, if it can still be reached.
+  const nextGiftDay = Object.keys(CHIPMAS_GIFTS)
+    .map(Number)
+    .find((day) => day > reward.day && day <= reach)
+  const nextGift = nextGiftDay ? chipmasGift(nextGiftDay) : null
+  return (
+    <div className="relative mt-3 w-full rounded-2xl bg-foreground/[0.04] p-3 text-left">
+      <p className="flex items-center justify-between gap-2 text-xs font-semibold">
+        <span className="flex min-w-0 items-center gap-1.5">
+          <TreePine className="size-3.5 shrink-0 text-chip-coral" aria-hidden />
+          <span className="truncate">The 12 Days of Chip-mas</span>
+        </span>
+        <span className="shrink-0 text-muted-foreground tabular-nums">
+          Day {reward.day} of {CHIPMAS_DAYS}
+        </span>
+      </p>
+      <div
+        className="mt-2.5 flex justify-between gap-1"
+        role="img"
+        aria-label={`Reward ${reward.day} of ${CHIPMAS_DAYS}${
+          reach < CHIPMAS_DAYS ? `. Reward ${reach} is the last you can reach` : ''
+        }`}
+      >
+        {Array.from({ length: CHIPMAS_DAYS }, (_, i) => {
+          const day = i + 1
+          const done = day < reward.day || (claimed && day === reward.day)
+          const now = day === reward.day
+          return (
+            <span
+              key={day}
+              className={cn(
+                'grid aspect-square min-w-0 flex-1 place-items-center rounded-full text-2xs font-semibold tabular-nums',
+                done
+                  ? 'bg-chip-coral text-chip-ivory'
+                  : now
+                    ? 'bg-chip-coral/20 ring-2 ring-chip-coral'
+                    : 'bg-foreground/[0.07] text-muted-foreground',
+                day > reach && 'opacity-30',
+              )}
+            >
+              {done ? (
+                <Check className="size-3" strokeWidth={3.5} />
+              ) : day in CHIPMAS_GIFTS ? (
+                <Gift className="size-3" />
+              ) : (
+                day
+              )}
+            </span>
+          )
+        })}
+      </div>
+      <p className="mt-2.5 text-xs text-muted-foreground">
+        {claimed ? 'Claimed today' : 'Today'}:{' '}
+        <span className="font-medium text-foreground">{money(reward.chips)} extra chips</span>
+        {reward.gift && (
+          <>
+            {' '}
+            and the <span className="font-medium text-foreground">{reward.gift.name}</span>
+          </>
+        )}
+        .{nextGift && ` The ${nextGift.name} is on day ${nextGiftDay}.`}
+        {reward.day < CHIPMAS_DAYS && ' Miss a day and the last reward goes.'}
+      </p>
+    </div>
   )
 }
 

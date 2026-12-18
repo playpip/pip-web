@@ -49,6 +49,7 @@ import {
 import {
   DECK_FACES,
   SHOP_ITEMS,
+  listed as isListed,
   TABLE_FINISHES,
   membershipForShopItem,
   shopStatus,
@@ -121,10 +122,11 @@ function fromShop(kind: Kind, item: ShopItem, ctx: ShopContext): Option {
 }
 
 function optionsFor(kind: Kind, ctx: ShopContext): Option[] {
+  // A gift nobody gave this player is left out (config/shop `listed`).
   const listed = (items: readonly { id: string }[]) =>
     items.flatMap((entry) => {
       const item = shopItem(entry.id)
-      return item ? [fromShop(kind, item, ctx)] : []
+      return item && isListed(item, ctx.owned) ? [fromShop(kind, item, ctx)] : []
     })
   switch (kind) {
     case 'back': {

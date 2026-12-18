@@ -48,7 +48,8 @@ test('shop item ids are unique and no price is negative', (t) => {
 test('the only free things are the ones we meant to give away', (t) => {
   // Streak items are priced at zero too, but earned, never free (tests/dailyReward).
   const free = SHOP_ITEMS.filter(
-    (i) => i.price === 0 && !i.membersOnly && i.streakDay === undefined,
+    // A gift (Chip-mas) is priced at zero and given, not free: tests/chipmas.test.ts.
+    (i) => i.price === 0 && !i.membersOnly && i.streakDay === undefined && i.gift === undefined,
   ).map((i) => i.id)
   t.deepEqual(free.sort(), [
     'button-house',

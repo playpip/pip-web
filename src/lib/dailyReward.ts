@@ -29,6 +29,7 @@
 import { BACKDROPS, type Backdrop, backdropOwnedId } from '@/config/backdrops'
 import { SHOP_ITEMS, type ShopItem } from '@/config/shop'
 import { ALL_VENUES, VENUES, type Venue } from '@/config/venues'
+import type { ChipmasReward } from '@/lib/chipmas'
 import { daysBetween, recordPlay, type PlayStreak } from '@/lib/streak'
 
 /** The persisted record: the last UTC day a reward was claimed. */
@@ -209,6 +210,11 @@ export interface Reward {
   unlock: StreakUnlock | null
   /** A pick day with more than one thing left: choose one of these. Else empty. */
   choices: StreakUnlock[]
+  /**
+   * The Chip-mas extra already counted in `chips` and `baseChips`, and what it
+   * hands over (lib/chipmas `withChipmas`). Absent on any other day.
+   */
+  chipmas?: ChipmasReward
 }
 
 /**

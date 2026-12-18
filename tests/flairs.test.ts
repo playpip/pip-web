@@ -12,8 +12,9 @@ test('flair ids are unique, and in the shape the database accepts', (t) => {
 
 test('a free flair is an emoji; every other flair is drawn, and nothing is drawn twice', (t) => {
   for (const f of FLAIRS) {
+    // A gift (Chip-mas) is an emoji too: a keepsake, not stock (config/flairs).
     const free = f.price === 0 && !f.membersOnly && f.streakDay === undefined
-    t.is(Boolean(f.emoji), free, `${f.id}: an emoji is a free flair, and only a free flair`)
+    t.is(Boolean(f.emoji), free, `${f.id}: an emoji is a free or given flair, and only that`)
     if (!f.emoji) t.true(DRAWN_FLAIRS.includes(f.id), `${f.id} has no drawing`)
   }
   for (const id of DRAWN_FLAIRS) t.truthy(flairById(id), `${id} is drawn but is not a flair`)
@@ -25,7 +26,9 @@ test('every flair is on the shop shelf, in the state its config says', (t) => {
     const item = SHOP_ITEMS.find((i) => i.id === f.id)
     t.is(item?.kind, 'flair')
     const status = shopStatus(item!, none)
-    if (f.emoji) t.is(status, 'usable')
+    // A gift nobody gave you is locked, and not for sale (tests/chipmas.test.ts).
+    if (f.gift !== undefined) t.is(status, 'streak')
+    else if (f.emoji) t.is(status, 'usable')
     else if (f.streakDay !== undefined) t.is(status, 'streak')
     else if (f.membersOnly) t.is(status, 'members')
     else t.is(status, 'short')

@@ -53,6 +53,11 @@ export interface ShopItem {
   membersOnly?: boolean
   /** Earned on this day of a streak by the daily reward, never bought (lib/dailyReward). */
   streakDay?: number
+  /**
+   * Given by something that came and went (`'chipmas'`, lib/chipmas), and held
+   * in `owned` since. Never on a shelf: `listed` is what leaves it off.
+   */
+  gift?: string
   /** Display accent (finishes, souvenirs). */
   swatch?: string
   /** Souvenirs render as chips (AwardChip) — the motif stamped in the centre. */
@@ -424,6 +429,7 @@ const cosmeticItem =
     price: item.price,
     membersOnly: item.membersOnly,
     streakDay: item.streakDay,
+    gift: item.gift,
   })
 
 export const SHOP_ITEMS: readonly ShopItem[] = [
@@ -464,6 +470,9 @@ export interface ShopContext {
 export function shopStatus(item: ShopItem, ctx: ShopContext): ShopStatus {
   // Streak items are earned by the daily reward and nothing else opens them.
   if (item.streakDay !== undefined) return ctx.owned.has(item.id) ? 'usable' : 'streak'
+  // A gift is yours or it is not shown (`listed`), so the second answer is
+  // only for a caller that forgot to ask: locked, and not for sale.
+  if (item.gift !== undefined) return ctx.owned.has(item.id) ? 'usable' : 'streak'
   // Free things are not bought, and a free thing is never in `owned`.
   const free = item.price === 0 && !item.membersOnly
   const included = item.price === 0 && item.membersOnly === true
@@ -471,6 +480,15 @@ export function shopStatus(item: ShopItem, ctx: ShopContext): ShopStatus {
   if (item.membersOnly && !ctx.member) return 'members'
   if (item.requiresVenueWin && !ctx.wonVenues.has(item.requiresVenueWin)) return 'win'
   return ctx.roll >= item.price ? 'buy' : 'short'
+}
+
+/**
+ * Does this item belong in a list this player is shown? Everything does except
+ * a gift they were not given: that was only ever handed out, and a locked tile
+ * for something that can no longer be had is a taunt.
+ */
+export function listed(item: { id: string; gift?: string }, owned: ReadonlySet<string>): boolean {
+  return item.gift === undefined || owned.has(item.id)
 }
 
 // --- the locked tap ------------------------------------------------------------

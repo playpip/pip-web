@@ -103,6 +103,50 @@ a retention feature, and the one place Pip hands out chips for turning up.
 - **The streak reminder email** (docs/email.md) says what today's claim pays, what a member gets,
   and what item is next. The day after a streak ends, it offers day 1.
 
+## The 12 Days of Chip-mas
+
+> **Status: built (2026-12-18), runs 25 December 2026 to 5 January 2027 (UTC), then switches
+> itself off.** Rules in `src/lib/chipmas.ts` (tested by `tests/chipmas.test.ts`); the record
+> is `profile.chipmas` (`PERSIST_VERSION` 37), merged by `mergeChipmas`. Announced at
+> `/blog/the-12-days-of-chip-mas`.
+
+A Christmas layer on the daily reward (Will, 2026-12-15, built as "a loose version" on
+2026-12-18). It is not a second reward: there is no Chip-mas claim, no second card and no
+second lock.
+
+- **Claiming the daily reward on a day in the window is a Chip-mas day.** `withChipmas` folds
+  the day's extra into the `Reward` (`chips` and `baseChips` go up, `chipmas` says by how
+  much), so the card, the dialog and the store all pay the same number.
+- **Twelve rewards, in order, counted by claims and not by date** (`ChipmasRecord.claims`).
+  A missed day pushes the player back: miss the second day and the third pays reward 2. The
+  window still closes on its date, so each missed day costs a reward off the top end, and only
+  twelve claims in twelve days reaches reward 12 (Will, 2026-12-15).
+- **The extra is in buy-ins at your table** (`CHIPMAS_EXTRA`): 0.5, 0.5, 0.75, 0.75, 1, 1,
+  1.25, 1.5, 1.75, 2, 2.5, 3. Sixteen and a half buy-ins over the twelve days, on top of the
+  ladder. Members double it with the rest. The ticket's first sketch was a flat 20 and 30
+  chips, which would have meant nothing beside a day 1 that already pays a buy-in.
+- **Three rewards hand over something to keep** (`CHIPMAS_GIFTS`): reward 6 the Candy Cane
+  ring, reward 11 the Tree flair, reward 12 the Santa flair. Kept for good, in `owned`.
+- **A gift is a new kind of cosmetic** (`gift` on `Cosmetic` and `ShopItem`): priced at zero,
+  unlocked only by `owned`, never on a shop shelf, and left out of the Style picker for anybody
+  who was not given it (`listed` in `config/shop.ts`). Nobody is shown a locked tile for a thing
+  that can no longer be had.
+- **Today's reward is the same number before and after the claim**: the record keeps the day of
+  the last claim (`last`), which also stops a day being counted twice.
+- **Where it shows.** The Home card's second line reads "Chip-mas day 4 of 12" with the extra
+  or the gift. The claim dialog has a row of twelve: claimed, today, the gift days marked, and
+  any reward a missed day has put out of reach faded (`chipmasReach`). The week's tiles from
+  today on include the extra. During Chip-mas "Coming up" shows one row, not three, to make
+  room. Still a card and never a pop-up.
+- **What was left out on purpose:** a Santa profile picture (avatars are generated, there is
+  no picture slot), a separate reward track screen, and a prompt on the way in.
+
+**Known gaps.** The streak sheet and the streak reminder email work their chips out from
+`rewardFor` alone, so during the twelve days they understate a day by its Chip-mas extra.
+
+**Next year** is a change to the dates and `year` in `CHIPMAS`. The record is kept per year,
+so everybody starts from nothing.
+
 ## Honest limits
 
 Chips live on the device, so a player who edits their profile can claim twice. That is the same
