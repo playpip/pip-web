@@ -418,6 +418,25 @@ body:has([data-felt], [data-safe-top]) {
   top: calc(50% + (env(safe-area-inset-top) - env(safe-area-inset-bottom)) / 2);
   max-height: calc(100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
 }
+/* A dialog that is a page on a phone (`data-page`, the Chip Shop): the whole
+   screen, square, edge to edge, padded clear of the notch and the home bar
+   itself. From `sm` up it is an ordinary dialog again. Tailwind centres the
+   popup with `translate`, so that is what gets undone. */
+@media (width < 40rem) {
+  [data-slot="dialog-content"][data-page] {
+    top: 0;
+    left: 0;
+    translate: none;
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    border-radius: 0;
+    box-shadow: none;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
 
 /* The store app only (mobile/). `data-pip-app` is set on <html> by AppBoot.
 

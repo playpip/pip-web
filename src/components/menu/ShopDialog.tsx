@@ -135,7 +135,10 @@ export function ShopDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
+      {/* `data-page`: on a phone the shop is the whole screen, not a box with a
+          margin round it (globals.css). */}
       <DialogContent
+        data-page
         className={cn(ROOMY_DIALOG, 'gap-0 overflow-hidden p-0')}
         showCloseButton={false}
       >
