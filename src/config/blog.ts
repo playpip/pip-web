@@ -24,7 +24,7 @@ export const BLOG_POSTS: BlogPost[] = [
     slug: 'the-12-days-of-chip-mas',
     title: 'The 12 Days of Chip-mas: twelve days of extra chips, and three things to keep',
     description:
-      'From 25 December to 5 January, claiming your daily chips on Pip pays extra, a little more each day. Reward 6 is a Candy Cane ring, reward 11 a Tree flair and reward 12 a Santa flair, all kept for good and none of them for sale. What each day pays, and what a missed day costs.',
+      'From 25 December to 5 January, claiming your daily chips on Pip pays extra, and the rewards grow as the days go on. Reward 6 is a Candy Cane ring, reward 11 a Tree flair and reward 12 a Santa flair, all kept for good and none of them for sale. What each day pays, and what a missed day costs.',
     date: '2026-12-18',
   },
   {
