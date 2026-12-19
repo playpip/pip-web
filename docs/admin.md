@@ -23,7 +23,7 @@ places they come from check the badge on the server and refuse without it. Hidin
 
 | Part of the page | From |
 |---|---|
-| Accounts, retention, members, play, rating, friends, email, reports | `admin_metrics(days)` in `20261207180000_admin.sql`, called straight from the page |
+| Accounts, retention, members, play, rating, friends, email, reports | `admin_metrics(days)` in `20261207180000_admin.sql` (replaced by `20261219120000_admin_members_paying.sql`), called straight from the page |
 | Traffic | Umami, through the `admin-stats` Edge Function |
 | Google Search, Bing | Search Console and Bing Webmaster Tools, through `admin-stats` |
 | Revenue, subscriptions started and ended, lifetime sales | Stripe, through `admin-stats`, by the `project = pip` tag |
@@ -48,6 +48,10 @@ Things to know when reading it:
   (what they pay, before the store's cut, as Stripe's figure is before its fee), and not in
   "Subscriptions started" or "Subscriptions paid", which are Stripe's alone. A sandbox or
   TestFlight purchase is a member and no revenue; the tile says how many.
+- **A member is somebody paying.** A `memberships` row written by hand has `source = 'stripe'`
+  and no Stripe customer; it is live in the app and in none of the member figures. The
+  Members tile says how many there are ("granted, not counted"), so the count on the page
+  matches what Stripe and the stores bill (`20261219120000_admin_members_paying.sql`).
 - **Monthly recurring revenue is one figure in pounds, and an estimate** ("≈") when members
   pay in more than one currency. It converts at `ratePerGbp` in `src/config/membership.ts`,
   the rates the prices were set from, not today's. The Money tile lists the real amounts per

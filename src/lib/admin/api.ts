@@ -62,7 +62,10 @@ export interface Metrics {
   }
   retention: { all: Cohort; weeks: Cohort[] }
   members: {
+    /** Paying members. A row granted by hand is in `granted` and nowhere else. */
     live: number
+    /** Live rows with no purchase behind them. Absent before the migration that adds it. */
+    granted?: number
     lifetime: number
     cancelling: number
     pastDue: number

@@ -582,7 +582,11 @@ export function AdminView({
           <Tile
             label="Members"
             value={num(members.live)}
-            sub={`${num(members.lifetime)} lifetime`}
+            sub={
+              members.granted
+                ? `${num(members.lifetime)} lifetime · ${num(members.granted)} granted, not counted`
+                : `${num(members.lifetime)} lifetime`
+            }
           />
           <Tile label="Cancelling at period end" value={num(members.cancelling)} />
           <Tile label="Payment failing" value={num(members.pastDue)} />
