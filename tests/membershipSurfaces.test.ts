@@ -94,6 +94,9 @@ test('the end-of-run card mentions the membership only as one real report line',
     /!member && <ReportLine \/>/,
     'the report line is not gated on the table’s member flag',
   )
+  // A member is shown the same finding, with a way to the report they have
+  // and nothing else: the one membership link below is still the only one.
+  t.regex(recap, /\{member && <MemberReportLine \/>\}/)
   // One link, opened on the report.
   t.is([...recap.matchAll(/membershipFor\(/g)].length, 1)
   t.regex(recap, /membershipFor\('coaching'\)/)
