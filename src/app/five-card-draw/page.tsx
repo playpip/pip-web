@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { Lead } from '@/components/learn/Guide'
 import { DrawHand } from '@/components/marketing/DrawHand'
 import { LegalPage, Section } from '@/components/marketing/LegalPage'
-import { SITE_URL, contentAlternates, APP_BANNER } from '@/config/site'
+import { DEAL_PATH, SITE_URL, contentAlternates, APP_BANNER } from '@/config/site'
 import { DRAW_TABLES, familyPagePath, SIDE_SHELF } from '@/config/venues'
 
 // A landing page for a game, like /play-poker-free-no-signup is for a query.
@@ -125,16 +125,23 @@ export default function FiveCardDrawPage() {
       </Lead>
 
       <div className="mt-8">
+        {/* Straight to a seat at the first stake, player or no player
+            (app/play/now). A returning player whose Roll does not cover it is
+            sat wherever the lobby would have put them. */}
         <Link
-          href={family ? familyPagePath(family) : '/game/side'}
+          href={`${DEAL_PATH}?to=${DRAW_TABLES[0].id}`}
           className="inline-flex rounded-2xl bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 active:scale-[0.98]"
         >
           Play Five-Card Draw
         </Link>
         <p className="mt-3 text-sm text-muted-foreground">
-          New here? You are dealt one short hand of Hold’em first, to make your player. The Parlour
-          is then under Tables, in Side tables, and your first {chips(DRAW_TABLES[0].buyIn)} chips
-          cover its lowest stake.
+          One tap and you are at the table, playing as “Player” with {chips(DRAW_TABLES[0].buyIn)}{' '}
+          chips in front of you. You can pick a name and a face afterwards.{' '}
+          {family && (
+            <Link href={familyPagePath(family)} className={link}>
+              All three stakes
+            </Link>
+          )}
         </p>
       </div>
 

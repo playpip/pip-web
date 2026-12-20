@@ -126,3 +126,11 @@ export const APP_STORE_REVIEW_URL = `${APP_STORE_URL}?action=write-review`
  * rather than site-wide, so a new table route never carries it by accident.
  */
 export const APP_BANNER: Pick<Metadata, 'itunes'> = { itunes: { appId: APP_STORE_ID } }
+
+/**
+ * The route that deals a visitor straight in (app/play/now): a placeholder
+ * player if they have none, then a seat. Here, not beside the code that does
+ * it, because the pages that link to it are server components and that code
+ * is client-only.
+ */
+export const DEAL_PATH = '/play/now'
