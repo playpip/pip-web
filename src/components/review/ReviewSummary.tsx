@@ -47,7 +47,7 @@ export function ReviewSummary({
   }
 
   return (
-    <PageShell leading="back" onBack={onBack} backLabel={onBack ? 'Back' : undefined}>
+    <PageShell tabs={false} leading="back" onBack={onBack} backLabel={onBack ? 'Back' : undefined}>
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}

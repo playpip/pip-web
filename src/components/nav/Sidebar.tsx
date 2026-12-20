@@ -4,7 +4,7 @@
 //
 // One list, two homes. On a desktop menu screen it stands at the left the whole
 // time (`DesktopSidebar`, from PageShell). On a phone it slides in from the left
-// when you tap your face in the bar (`SidebarDrawer`). It is never on a table:
+// when you tap More in the bottom bar (`SidebarDrawer`, from `BottomBar`). It is never on a table:
 // the felt keeps the whole screen, and its bar keeps Style and Settings.
 //
 // It took Style, Settings and the profile off the top bar, which now says pip
@@ -17,6 +17,7 @@ import { Dialog as DialogPrimitive } from '@base-ui/react/dialog'
 import { motion } from 'framer-motion'
 import {
   BarChart3,
+  CalendarDays,
   Crown,
   Dumbbell,
   Gauge,
@@ -44,6 +45,7 @@ import { StyleDialog } from '@/components/settings/StyleDialog'
 import { useTeam } from '@/lib/admin/api'
 import { avatarRingById } from '@/config/cosmetics'
 import { rankFor } from '@/config/ranks'
+import { tablePagePath, THE_DAILY } from '@/config/venues'
 import { roomsConfigured } from '@/lib/multiplayer/client'
 import { bandFor, isProvisional, ratingOf } from '@/lib/rating'
 import { ratingEnabled } from '@/lib/rating/local'
@@ -65,6 +67,8 @@ interface Item {
   icon: LucideIcon
   /** Also lit on these paths, for pages a section opens. */
   also?: string[]
+  /** Never lit on these, for a page another row owns. */
+  except?: string[]
   badge?: number
 }
 
@@ -133,7 +137,8 @@ function NavLink({ item, onGo }: { item: Item; onGo?: () => void }) {
       ? path === '/game'
       : path === item.href ||
         path.startsWith(`${item.href}/`) ||
-        (item.also ?? []).some((p) => path.startsWith(p))
+        ((item.also ?? []).some((p) => path.startsWith(p)) &&
+          !(item.except ?? []).some((p) => path.startsWith(p)))
   const Icon = item.icon
   return (
     <Link
@@ -222,8 +227,16 @@ function SidebarBody({ onGo }: { onGo?: () => void }) {
 
   const play: Item[] = [
     { href: '/game', label: 'Home', icon: House },
-    { href: '/game/ladder', label: 'Venues', icon: MapIcon, also: ['/game/table'] },
+    {
+      href: '/game/ladder',
+      label: 'Venues',
+      icon: MapIcon,
+      also: ['/game/table'],
+      except: [tablePagePath(THE_DAILY)],
+    },
     { href: '/game/rail', label: 'The Rail', icon: Sparkles },
+    // The Daily had no way in but its tile on Home (2026-12-20).
+    { href: tablePagePath(THE_DAILY), label: 'The Daily', icon: CalendarDays },
     { href: '/game/side', label: 'Side Tables', icon: Layers, also: ['/game/blackjack'] },
     ...(roomsConfigured()
       ? [{ href: '/game/multiplayer', label: 'Multiplayer', icon: Wifi, also: ['/game/room'] }]
