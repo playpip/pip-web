@@ -9,6 +9,7 @@ import { useMoney } from '@/lib/useMoney'
 import { useSpendableRoll } from '@/lib/useSpendableRoll'
 import { sound } from '@/lib/sound'
 import { SectionScreen } from './SectionScreen'
+import { TablesTabs } from './TablesTabs'
 import { CategoryArt } from './CategoryArt'
 import { useRequireProfile } from './useRequireProfile'
 
@@ -27,9 +28,10 @@ export function RailBrowser() {
 
   return (
     <SectionScreen
-      title="The Rail"
-      subtitle="Cash tables. Sit down, stand up when you like — the chips in front of you are yours."
+      title="Tables"
+      subtitle="The Rail: cash tables. Sit down, stand up when you like — the chips in front of you are yours."
     >
+      <TablesTabs on="rail" />
       {/* Columns by the room in rem, so a bigger text size drops to one card
           a row rather than squeezing the names (see Home's tile row). */}
       <div className="@container">

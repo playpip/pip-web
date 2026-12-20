@@ -9,6 +9,7 @@ import { useSpendableRoll } from '@/lib/useSpendableRoll'
 import { tablePagePath, venueTag, type Venue } from '@/config/venues'
 import { useEntitlement } from '@/store/entitlement'
 import { SectionScreen } from './SectionScreen'
+import { TablesTabs, type TablesTab } from './TablesTabs'
 import { VenueTile, type TileVM } from './venueCard'
 import { useRequireProfile } from './useRequireProfile'
 
@@ -33,11 +34,14 @@ export function VenueBrowser({
   venues,
   tiered = false,
   extraTile,
+  tab,
 }: {
   title: string
   subtitle?: string
   venues: readonly Venue[]
   tiered?: boolean
+  /** One of the Tables screen's three kinds: shows the tabs, lit on this one. */
+  tab?: TablesTab
   /** One more tile after the venues, for a thing that is not a venue. */
   extraTile?: React.ReactNode
 }) {
@@ -88,6 +92,7 @@ export function VenueBrowser({
 
   return (
     <SectionScreen title={title} subtitle={subtitle}>
+      {tab && <TablesTabs on={tab} />}
       {/* Columns by the room in rem, so a bigger text size drops to one card
           a row rather than squeezing the names (see Home's tile row). */}
       <div className="@container">

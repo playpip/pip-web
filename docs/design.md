@@ -164,12 +164,19 @@ blips in keeping with the anti-casino aesthetic, not casino jingles.
   header; venue pages show a responsive grid on desktop, a vertical list on mobile.
 - **The sidebar** (`components/nav/Sidebar.tsx`, Will 2026-11-22). Every `PageShell`
   menu screen has it: always showing at the left from `lg` up, and in a drawer below that.
-  It holds who you are, the main places (Home, Venues, The Rail, The Daily, Multiplayer,
+  It holds who you are, the main places (Home, Tables, The Daily, Multiplayer,
   Friends, Leaderboard, Drills, Learn, Stats), then Pearl's counter, Style, Membership and
   Settings. The top bar on those screens says only **pip**, plus the Friends count when
   something is waiting and the account button for a guest. **Never on a table** or a game in
   a shell (`settings='sheet'`): those keep their own bar with Style and Settings. `<main>`
   stays a direct child of `[data-shell]` (the store app's CSS).
+- **One Tables screen** (`menu/TablesTabs`, Will 2026-12-20). Venues, The Rail and Side
+  Tables were three drawer rows and three screens with three names. They are one row,
+  **Tables**, and each of the three screens is titled Tables with tabs across the top: The
+  Ladder, Cash, Side tables. The routes are unchanged (`/game/ladder`, `/game/rail`,
+  `/game/side`) and the tabs are links between them, so every existing link and back button
+  lands where it did. The names The Rail and Side Tables live on in each tab's subtitle and
+  on Home's tiles.
 - **The bottom bar on a phone** (`components/nav/BottomBar.tsx`, Will 2026-12-19). Below
   `lg`, every `PageShell` menu screen has a bar fixed to the foot: **Play, Drills, Learn,
   Stats and More**. More opens the drawer; it used to open from your face on Home, which was

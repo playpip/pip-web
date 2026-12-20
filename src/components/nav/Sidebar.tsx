@@ -23,13 +23,11 @@ import {
   Gauge,
   GraduationCap,
   House,
-  Layers,
   type LucideIcon,
   Map as MapIcon,
   Palette,
   Settings,
   ShoppingBag,
-  Sparkles,
   Trophy,
   UserPlus,
   Users,
@@ -227,17 +225,17 @@ function SidebarBody({ onGo }: { onGo?: () => void }) {
 
   const play: Item[] = [
     { href: '/game', label: 'Home', icon: House },
+    // One row for the three kinds of table (menu/TablesTabs). They were
+    // Venues, The Rail and Side Tables: three words for somewhere to sit down.
     {
       href: '/game/ladder',
-      label: 'Venues',
+      label: 'Tables',
       icon: MapIcon,
-      also: ['/game/table'],
+      also: ['/game/table', '/game/rail', '/game/side', '/game/blackjack', '/game/custom'],
       except: [tablePagePath(THE_DAILY)],
     },
-    { href: '/game/rail', label: 'The Rail', icon: Sparkles },
     // The Daily had no way in but its tile on Home (2026-12-20).
     { href: tablePagePath(THE_DAILY), label: 'The Daily', icon: CalendarDays },
-    { href: '/game/side', label: 'Side Tables', icon: Layers, also: ['/game/blackjack'] },
     ...(roomsConfigured()
       ? [{ href: '/game/multiplayer', label: 'Multiplayer', icon: Wifi, also: ['/game/room'] }]
       : []),
