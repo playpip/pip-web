@@ -1,6 +1,6 @@
 # Email (opt-in)
 
-Pip sends three kinds of email, and only to a signed-in player who asked for them:
+Pip sends these kinds of email. All but the last go only to a signed-in player who asked for them:
 
 | Kind | When | What it says |
 |------|------|--------------|
@@ -8,6 +8,7 @@ Pip sends three kinds of email, and only to a signed-in player who asked for the
 | **Streak ended** (a reminder) | From 18:00 UTC, the day after a streak of 2+ days ended | That it ended, that earned items stay, day 1's reward, a link to `/game`. True on one day only, so sent once |
 | **Weekly summary** | Mondays from 09:00 UTC | The Roll, hands / tournaments / wins and the Roll's change since the last summary, the streak if alive, today's Daily number, one link |
 | **Welcome** | Within the hour of a first opt-in (rows created in the last 2 days with no welcome sent) | Which of the two they turned on, and how to stop them |
+| **Account welcome** | Within the hour of an account being made, to a player with no `email_prefs` row; never after two days, never twice | That the account is ready and what it keeps, that this is the only email unless they ask for more, and a button to Settings |
 
 Password-reset email is separate: Supabase Auth sends it through Resend's SMTP, as before.
 
@@ -19,13 +20,21 @@ in `src/lib/email/prefs.ts`, `src/store/emailPrefs.ts`, Settings → Notificatio
 
 ## The rules the build keeps
 
-1. **Opt-in only.** Both switches default to off. The box at sign-up is unticked. Nothing in the
+1. **Opt-in only, bar one.** Both switches default to off. The box at sign-up is unticked. Nothing in the
    app turns a switch on except the player. An account that has never answered (no row) is
    asked once per device on Home (`menu/LobbyEmail`, 2026-12-20): two buttons, and either
    answer puts the card away for good. It exists because the box is only on the sign-up form,
    and "Continue with Google" from the sign-in form makes an account without showing it.
+
+   **The one exception is the account welcome** (Will, 2026-12-20): a single email when an
+   account is made, saying it exists and where the switches are. It is an account notice, not
+   a pitch (no offer, no price, nothing about the membership; `tests/email.test.ts` holds it
+   to that), it is sent once and never followed up, and its unsubscribe link writes an
+   `email_prefs` row with both switches off. `account_welcomes` records that it went
+   (`20261220180000_account_welcome.sql`); the sender waits ten minutes after sign-up so a
+   ticked box, which gets the opt-in welcome instead, has landed first.
 2. **At most one email per player per UTC day**, whatever the kinds. A welcome or a Monday
-   summary holds that day's reminder.
+   summary holds that day's reminder, and an account welcome holds everything else that day.
 3. **Never invent a number.** Every figure is read from the synced `profiles.state`, or
    subtracted from the snapshot the last summary stored. A figure that cannot be read leaves its
    line out. The first summary after a welcome-less opt-in has no weekly numbers because there is
