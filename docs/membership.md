@@ -479,7 +479,8 @@ report has nothing to say. The test names `RunRecap.tsx` as the only file allowe
 it still takes `member` from the table rather than asking. Since 2026-11-02 the link is a button,
 and while the player's one free report is ready or open it reads *Your report is ready* and goes
 to `/game/report` instead (see "One free report"). Since 2026-12-20 a member is shown the same
-finding with a button, *See your report*, to `/game/report`, and nothing about buying
+finding as one row that opens `/game/report` (a button until the end screen was tidied on
+2026-12-20), and nothing about buying
 (`member-report-line-tapped`).
 
 ## Building your own face
@@ -641,7 +642,7 @@ way in from Home. It sells nothing and links to nothing about buying.
 |---|---|
 | `member-card-seen` | the member card was shown on the lobby |
 | `member-card-report-tapped` / `member-card-review-tapped` | its report row / its review row was tapped |
-| `member-report-line-tapped` | a member tapped *See your report* on the end-of-run card |
+| `member-report-line-tapped` | a member tapped their report's line on the end-of-run card |
 
 **The Android install row (2026-11-04).** Not a sale, but the same funnel's first step: a
 player who comes back. On Android Chrome, from the second visit, a slim row at the top of the

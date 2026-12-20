@@ -134,26 +134,30 @@ function MemberReportLine() {
   const teaser = reportTeaser(read)
   if (!teaser) return null
 
+  // One row that opens the report, not a button of its own: the card under it
+  // already has the run's buttons, and a second filled one inside the recap
+  // made the end of a run a wall of things to press (Will, 2026-12-20).
   return (
-    <div className="mt-4 border-t border-white/10 pt-4 text-left">
-      <p className="text-2xs uppercase tracking-wider text-white/40">From your report</p>
-      <p className="mt-1 text-sm font-medium text-white">{teaser.title}</p>
-      <p className="mt-0.5 text-xs text-white/60">
-        Counted over {teaser.sample.toLocaleString('en-GB')} {teaser.unit}.
-      </p>
-      <button
-        type="button"
-        onClick={() => {
-          track('member-report-line-tapped')
-          useGame.getState().leave()
-          router.push('/game/report')
-        }}
-        className="mt-3 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-white/15 py-3 text-sm font-medium text-white ring-1 ring-white/25 transition ring-inset hover:bg-white/20 active:scale-[0.98]"
-      >
-        See your report
-        <ChevronRight className="size-4" />
-      </button>
-    </div>
+    <button
+      type="button"
+      onClick={() => {
+        track('member-report-line-tapped')
+        useGame.getState().leave()
+        router.push('/game/report')
+      }}
+      className="group mt-4 flex w-full items-center gap-3 border-t border-white/10 pt-4 text-left"
+    >
+      <span className="min-w-0 flex-1">
+        <span className="block text-2xs uppercase tracking-wider text-white/40">
+          From your report
+        </span>
+        <span className="mt-1 block text-sm font-medium text-white">{teaser.title}</span>
+        <span className="mt-0.5 block text-xs text-white/60">
+          Counted over {teaser.sample.toLocaleString('en-GB')} {teaser.unit}.
+        </span>
+      </span>
+      <ChevronRight className="size-5 shrink-0 text-white/50 transition group-hover:translate-x-0.5 group-hover:text-white" />
+    </button>
   )
 }
 
