@@ -23,6 +23,7 @@ import { HandsHelpDialog } from './HandsHelpDialog'
 import { LeaveDialog } from './LeaveDialog'
 import { PlayerDialog } from './PlayerDialog'
 import { RunRecap } from './RunRecap'
+import { loadReview, tallySession } from '@/lib/review/session'
 import { useGame } from '@/store/game'
 import { useProfile } from '@/store/profile'
 import { useSync } from '@/store/sync'
@@ -260,6 +261,19 @@ export function Table() {
   // it, so nothing here looks up entitlement and nothing about buying reaches
   // the game loop (tests/membershipSurfaces.test.ts).
   const canReview = member && reviewableVenue(venue)
+  // The session so far, for the review's card on the leave dialog. Only read
+  // while the dialog is open, and not a hook: this sits below the early return.
+  const leaveSession = (() => {
+    const kept = leaveOpen && canReview ? loadReview() : null
+    if (!kept) return null
+    const tally = tallySession(kept)
+    return {
+      hands: tally.hands,
+      right: tally.right,
+      settled: tally.right + tally.wrong,
+      bbGivenUp: tally.bbGivenUp,
+    }
+  })()
   const goReview = () => {
     sound.play('tap')
     leave()
@@ -608,6 +622,7 @@ export function Table() {
             score={venue.scoreHands !== undefined}
             onConfirm={cashOutAndLeave}
             onReview={canReview ? cashOutAndReview : undefined}
+            session={leaveSession}
           />
           <PlayerDialog
             hole={spectatorHole}
