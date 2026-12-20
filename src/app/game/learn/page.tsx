@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { motion } from 'framer-motion'
 import { useRouter } from 'next/navigation'
 import { ArrowRight, Calculator, Target } from 'lucide-react'
 import { CourseShelf } from '@/components/learn/CourseShelf'
@@ -48,7 +49,14 @@ export default function Page() {
     <PageShell leading="back" backLabel="Back" onBack={() => router.push('/game')}>
       {/* The shelf on the left; the two things to do beside it once the
           column has room (measured in rem, so the sidebar counts). */}
-      <div className="@container flex w-full flex-col gap-8">
+      {/* The same enter every other menu screen has (SectionScreen): without
+          it this was the one tab of the bottom bar that just appeared. */}
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35, ease: 'easeOut' }}
+        className="@container flex w-full flex-col gap-8"
+      >
         <header className="flex items-center gap-4 px-1">
           {webb && <PlayerAvatar spec={webb.avatar} size={56} />}
           <div className="min-w-0">
@@ -73,7 +81,7 @@ export default function Page() {
             </DoCard>
           </section>
         </div>
-      </div>
+      </motion.div>
     </PageShell>
   )
 }
