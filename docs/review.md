@@ -102,6 +102,25 @@ over it is a second screen fighting the first.
 Keys: `←`/`→` step, `↑`/`↓` (or `j`/`k`) change hand, `Home`/`End` jump to the
 ends of the hand, space steps forward.
 
+## It opens on a summary
+
+**A review opens on how the session went, not on hand 1** (Will, 2026-12-19). `ReviewSummary`
+(rules in `lib/review/summary.ts`) shows the outcome, the hero's chips hand by hand with a dot
+on each picked hand, the three numbers the hand list has (chips, calls right, big blinds given
+up), a count of the calls and folds on each of the five grades, and the hands worth opening
+first (`highlightsOf`). *Start review* goes to the felt at hand 1; a picked hand opens the felt
+on that hand. Back from the felt returns to the summary.
+
+Nothing in it is new arithmetic: the numbers are `tallySession`'s and the grades are the stored
+ones, so it cannot disagree with the hand list. **It counts calls and folds only, and says so.**
+The per-move ratings (`moveGrade`) are worked out a step at a time, cost 15 to 40ms a move, and
+are sampled before the flop, so a count of them made up front would be slow and could differ
+from the replay. Counting them needs the preflop odds seeded and the work done off the main
+thread first.
+
+The plain replay (a game opened without the membership) and a shared hand have no summary.
+Two events, at most once per tab: `review-summary-seen` and `review-started`.
+
 ## A shared hand is a public review of that hand
 
 **The hand is free, the player is paid** — so one hand on the felt is free to

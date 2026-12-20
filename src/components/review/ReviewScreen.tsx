@@ -27,9 +27,11 @@ import { Lock } from 'lucide-react'
 import { SectionScreen } from '@/components/menu/SectionScreen'
 import { useRequireProfile } from '@/components/menu/useRequireProfile'
 import { Splash } from '@/components/Splash'
+import { ReviewSummary } from './ReviewSummary'
 import { ReviewTable } from './ReviewTable'
 import { useEntitlement, useMembership } from '@/store/entitlement'
-import { loadReview } from '@/lib/review/session'
+import { loadReview, type ReviewSession } from '@/lib/review/session'
+import { trackOnce } from '@/lib/analytics'
 import { captureRoomView, loadRoomReview } from '@/lib/multiplayer/review'
 import { devMember } from '@/lib/multiplayer/client'
 import { membershipFor } from '@/config/membership'
@@ -163,7 +165,7 @@ function SessionReview({ ready }: { ready: boolean }) {
     )
   }
 
-  return <ReviewTable session={session} />
+  return <Review session={session} />
 }
 
 /**
@@ -227,5 +229,45 @@ function GameReview({ id }: { id: string }) {
       </SectionScreen>
     )
   }
-  return <ReviewTable session={opened.session} plain={!member} onBack={back} />
+  return <Review session={opened.session} plain={!member} onBack={back} />
+}
+
+/**
+ * The summary, then the table (Will, 2026-12-19). A review opens on how the
+ * session went (`ReviewSummary`) and goes to the felt from its button, or
+ * from one of the hands it picks out. The plain replay has no review to
+ * summarise, so it opens on the table as it always did.
+ */
+function Review({
+  session,
+  plain = false,
+  onBack,
+}: {
+  session: ReviewSession
+  plain?: boolean
+  onBack?: () => void
+}) {
+  // Null: on the summary. A number: on the table, opened at that hand.
+  const [hand, setHand] = useState<number | null>(null)
+  if (plain) return <ReviewTable session={session} plain onBack={onBack} />
+  if (hand === null) {
+    return (
+      <ReviewSummary
+        session={session}
+        onBack={onBack}
+        onStart={(index) => {
+          trackOnce('review-started')
+          setHand(index)
+        }}
+      />
+    )
+  }
+  return (
+    <ReviewTable
+      session={session}
+      onBack={onBack}
+      startHand={hand}
+      onSummary={() => setHand(null)}
+    />
+  )
 }

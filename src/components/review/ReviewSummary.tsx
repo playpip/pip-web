@@ -1,0 +1,244 @@
+'use client'
+
+/**
+ * How the session went, before the first hand (Will, 2026-12-19).
+ *
+ * The review opens here rather than on hand 1: the outcome, the stack across
+ * the session, the calls and folds by grade, and the hands worth opening
+ * first, then one button to the felt. Every number is `summariseSession`'s
+ * (`lib/review/summary`), which is where the reasoning lives.
+ *
+ * A page, not the felt: the felt is one hand, and this is the session.
+ */
+
+import { useEffect, useMemo } from 'react'
+import { motion } from 'framer-motion'
+import { ChevronRight } from 'lucide-react'
+import { PageShell } from '@/components/PageShell'
+import { GRADE_DOTS } from './GradeChip'
+import type { Highlight } from '@/lib/review/highlights'
+import type { ReviewSession } from '@/lib/review/session'
+import { outcomeLine, summariseSession } from '@/lib/review/summary'
+import { trackOnce } from '@/lib/analytics'
+import { useMoney } from '@/lib/useMoney'
+import { sound } from '@/lib/sound'
+import { cn } from '@/lib/utils'
+
+export function ReviewSummary({
+  session,
+  onStart,
+  onBack,
+}: {
+  session: ReviewSession
+  /** Go to the felt, opened on this hand. */
+  onStart: (hand: number) => void
+  onBack?: () => void
+}) {
+  useEffect(() => trackOnce('review-summary-seen'), [])
+  const money = useMoney()
+  const summary = useMemo(() => summariseSession(session), [session])
+  const { tally, grades, highlights } = summary
+  const hands = session.hands.length
+  const settled = tally.right + tally.wrong
+
+  const start = (hand: number) => {
+    sound.play('tap')
+    onStart(hand)
+  }
+
+  return (
+    <PageShell leading="back" onBack={onBack} backLabel={onBack ? 'Back' : undefined}>
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35, ease: 'easeOut' }}
+        className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-4"
+      >
+        <header className="px-1">
+          <p className="text-2xs uppercase tracking-[0.2em] text-muted-foreground">
+            Session review
+          </p>
+          <h1 className="mt-1 text-3xl font-semibold tracking-tight md:text-4xl">
+            {session.venueName}
+          </h1>
+          <p className="mt-1.5 text-muted-foreground">
+            {outcomeLine(session, money)} · {hands} {hands === 1 ? 'hand' : 'hands'}
+          </p>
+        </header>
+
+        <section className="rounded-2xl border border-foreground/10 bg-foreground/[0.03] p-4">
+          <p className="text-base font-medium leading-snug">{summary.headline}</p>
+          <StackChart stack={summary.stack} highlights={highlights} />
+          <div className="mt-3 grid grid-cols-3 gap-2">
+            <Tile label="Chips" value={`${tally.chips > 0 ? '+' : ''}${money(tally.chips)}`} />
+            <Tile label="Calls right" value={settled > 0 ? `${tally.right} of ${settled}` : '—'} />
+            <Tile
+              label="Given up"
+              value={tally.bbGivenUp > 0 ? tally.bbGivenUp.toFixed(1) : '—'}
+              sub={tally.bbGivenUp > 0 ? 'big blinds' : undefined}
+            />
+          </div>
+        </section>
+
+        <section className="rounded-2xl border border-foreground/10 bg-foreground/[0.03] p-4">
+          <h2 className="text-2xs font-medium uppercase tracking-wider text-muted-foreground">
+            Calls and folds
+          </h2>
+          <ul className="mt-2 flex flex-col">
+            {grades.map((row) => (
+              <li
+                key={row.grade}
+                className="flex items-center gap-3 border-t border-foreground/5 py-2.5 first:border-t-0"
+              >
+                <span className={cn('size-2.5 shrink-0 rounded-full', GRADE_DOTS[row.grade])} />
+                <span className="flex-1 text-sm font-medium">{row.label}</span>
+                <span
+                  className={cn(
+                    'text-base font-semibold tabular-nums',
+                    row.count === 0 && 'text-muted-foreground/60',
+                  )}
+                >
+                  {row.count}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Counted from the price and the cards you could see. Bets and raises are rated in the
+            review, a move at a time.
+          </p>
+        </section>
+
+        {highlights.length > 0 && (
+          <section>
+            <h2 className="mb-2 px-1 text-2xs font-medium uppercase tracking-wider text-muted-foreground">
+              Worth opening first
+            </h2>
+            <div className="flex flex-col gap-2">
+              {highlights.map((h) => (
+                <button
+                  key={`${h.index}-${h.kind}`}
+                  type="button"
+                  onClick={() => start(h.index)}
+                  className="group flex min-h-11 w-full items-center gap-3 rounded-2xl border border-foreground/10 bg-foreground/[0.02] px-4 py-3 text-left transition hover:border-foreground/25 hover:bg-foreground/[0.05] active:scale-[0.99]"
+                >
+                  <span className={cn('size-2.5 shrink-0 rounded-full', HIGHLIGHT_DOTS[h.kind])} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold">{h.label}</span>
+                    <span className="block text-sm text-muted-foreground">{h.note}</span>
+                  </span>
+                  <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                    Hand {h.index + 1}
+                  </span>
+                  <ChevronRight className="size-4 shrink-0 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-foreground" />
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+      </motion.div>
+
+      {/* Stuck to the foot, where the arrows are once the review starts. */}
+      <div className="sticky bottom-0 z-10 mx-auto mt-4 w-full max-w-xl pb-[calc(env(safe-area-inset-bottom)+1rem)]">
+        <button
+          type="button"
+          onClick={() => start(0)}
+          className="flex min-h-12 w-full items-center justify-center gap-1.5 rounded-2xl bg-primary py-3.5 text-base font-semibold text-primary-foreground shadow-lg shadow-black/30 transition hover:bg-primary/90 active:scale-[0.98]"
+        >
+          Start review
+          <ChevronRight className="size-5" />
+        </button>
+      </div>
+    </PageShell>
+  )
+}
+
+/** The dot beside a picked hand: the same pair of colours the grades use. */
+const HIGHLIGHT_DOTS: Record<Highlight['kind'], string> = {
+  won: 'bg-emerald-500',
+  lost: 'bg-suit-red',
+  costly: 'bg-amber-500',
+  sharp: 'bg-pip',
+  made: 'bg-pip',
+}
+
+/**
+ * The hero's chips against where they sat down, hand by hand, with a dot on
+ * each picked hand. A line, a baseline and nothing else: the numbers are in
+ * the tiles under it.
+ */
+function StackChart({ stack, highlights }: { stack: number[]; highlights: Highlight[] }) {
+  if (stack.length < 3) return null
+  const W = 320
+  const H = 96
+  const PAD = 6
+  const min = Math.min(...stack)
+  const max = Math.max(...stack)
+  const span = max - min || 1
+  const x = (i: number) => (i / (stack.length - 1)) * W
+  const y = (v: number) => PAD + (1 - (v - min) / span) * (H - PAD * 2)
+  const line = stack.map((v, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(v).toFixed(1)}`)
+  const zero = y(0)
+  const up = stack[stack.length - 1] >= 0
+
+  return (
+    <div className="relative mt-3 h-24 w-full">
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        preserveAspectRatio="none"
+        className="size-full overflow-visible"
+        role="img"
+        aria-label={`Chips across the session, hand by hand. ${up ? 'Up' : 'Down'} at the end.`}
+      >
+        <line
+          x1="0"
+          x2={W}
+          y1={zero}
+          y2={zero}
+          className="stroke-foreground/15"
+          strokeDasharray="3 4"
+          vectorEffect="non-scaling-stroke"
+        />
+        <path
+          d={`${line.join(' ')} L${W},${zero} L0,${zero} Z`}
+          className={up ? 'fill-emerald-500/10' : 'fill-suit-red/10'}
+        />
+        <path
+          d={line.join(' ')}
+          fill="none"
+          strokeWidth="2"
+          strokeLinejoin="round"
+          strokeLinecap="round"
+          vectorEffect="non-scaling-stroke"
+          className={up ? 'stroke-emerald-500' : 'stroke-suit-red'}
+        />
+      </svg>
+      {/* Dots over the drawing rather than in it: the drawing stretches to
+          the card's width, and a circle inside it would stretch too. */}
+      {highlights.map((h) => (
+        <span
+          key={`${h.index}-${h.kind}`}
+          aria-hidden
+          className={cn(
+            'absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-background',
+            HIGHLIGHT_DOTS[h.kind],
+          )}
+          style={{
+            left: `${(x(h.index + 1) / W) * 100}%`,
+            top: `${(y(stack[h.index + 1]) / H) * 100}%`,
+          }}
+        />
+      ))}
+    </div>
+  )
+}
+
+function Tile({ label, value, sub }: { label: string; value: string; sub?: string }) {
+  return (
+    <div className="rounded-xl bg-foreground/[0.04] px-3 py-2">
+      <p className="text-3xs uppercase tracking-[0.12em] text-muted-foreground">{label}</p>
+      <p className="mt-0.5 text-sm font-semibold tabular-nums">{value}</p>
+      {sub && <p className="text-3xs text-muted-foreground/70">{sub}</p>}
+    </div>
+  )
+}

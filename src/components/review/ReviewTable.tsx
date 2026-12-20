@@ -61,6 +61,8 @@ export function ReviewTable({
   shared = false,
   plain = false,
   onBack,
+  startHand = 0,
+  onSummary,
 }: {
   session: ReviewSession
   /** One hand out of a `/hand` link, reviewed in public. See the header. */
@@ -73,6 +75,10 @@ export function ReviewTable({
   plain?: boolean
   /** Where back goes. Without it, the menu the session came from. */
   onBack?: () => void
+  /** The hand to open on: one picked from the summary (`ReviewSummary`). */
+  startHand?: number
+  /** Where the review opened on a summary, back goes to it rather than out. */
+  onSummary?: () => void
 }) {
   const router = useRouter()
   const [copied, copy] = useCopied()
@@ -91,7 +97,7 @@ export function ReviewTable({
   // two**, because stepping off the end of a hand moves both — the forward
   // arrow runs the session end to end rather than offering to replay the hand
   // you have just watched (Will, 2026-09-21).
-  const [at, setAt] = useState({ hand: 0, step: 0 })
+  const [at, setAt] = useState({ hand: startHand, step: 0 })
   const atRef = useRef(at)
   const [picking, setPicking] = useState(false)
   const [filter, setFilter] = useState<HandFilter>('all')
@@ -405,7 +411,10 @@ export function ReviewTable({
           leading={shared ? 'none' : 'back'}
           chrome={false}
           showWordmark={false}
-          onBack={onBack ?? (() => router.push(session.room ? '/game/multiplayer' : '/game'))}
+          backLabel={onSummary ? 'Summary' : undefined}
+          onBack={
+            onSummary ?? onBack ?? (() => router.push(session.room ? '/game/multiplayer' : '/game'))
+          }
           title={
             <>
               <span className="text-sm font-medium text-muted-foreground">{session.venueName}</span>
