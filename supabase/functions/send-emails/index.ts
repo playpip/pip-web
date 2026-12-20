@@ -145,6 +145,56 @@ async function factsFor(ids: string[]): Promise<Map<string, Facts>> {
   return out
 }
 
+/** Past this many rated decisions a rating is on the board (lib/rating/maths). */
+const BOARD_DECISIONS = 50
+
+/**
+ * What the Monday summary says beyond the profile: the Pip Rating and the
+ * place on the board, and for a member the games kept this week. Read only
+ * for the players a summary is about to go to. A read that fails leaves its
+ * line out rather than failing the email.
+ */
+async function addDigestFacts(due: Due[], now: Date): Promise<void> {
+  const weekAgo = new Date(now.getTime() - 7 * 86_400_000).toISOString()
+  await mapLimit(due, 5, async (d) => {
+    const facts = d.facts
+    if (!facts) return
+    const { data: mine } = await admin
+      .from('ratings')
+      .select('rating, rated_decisions, hidden, flagged')
+      .eq('user_id', d.row.user_id)
+      .maybeSingle()
+    if (mine && typeof mine.rating === 'number') {
+      const value = Math.round(mine.rating)
+      let place: number | null = null
+      let of: number | null = null
+      if (!mine.hidden && !mine.flagged && (mine.rated_decisions as number) >= BOARD_DECISIONS) {
+        const board = () =>
+          admin
+            .from('ratings')
+            .select('user_id', { count: 'exact', head: true })
+            .eq('hidden', false)
+            .eq('flagged', false)
+            .gte('rated_decisions', BOARD_DECISIONS)
+        const [above, all] = await Promise.all([board().gt('rating', mine.rating), board()])
+        if (above.count !== null && all.count !== null && !above.error && !all.error) {
+          place = above.count + 1
+          of = all.count
+        }
+      }
+      facts.rating = { value, place, of }
+    }
+    if (facts.member) {
+      const { count, error } = await admin
+        .from('games')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', d.row.user_id)
+        .gte('ended_at', weekAgo)
+      facts.gamesToReview = error ? null : count
+    }
+  })
+}
+
 /** The account's email address, from Auth. Null for a deleted or address-less user. */
 async function addressOf(userId: string): Promise<string | null> {
   const { data, error } = await admin.auth.admin.getUserById(userId)
@@ -252,6 +302,13 @@ Deno.serve(async (req) => {
     const kind = dueKind(row, f, now)
     if (kind) due.push({ row, facts: f, kind })
   }
+
+  // The summary's extra lines, only for the players it is going to. After
+  // `dueKind`, so nothing here changes who is due.
+  await addDigestFacts(
+    due.filter((d) => d.kind === 'digest'),
+    now,
+  ).catch((err) => console.error('send-emails: reading ratings or games failed:', err))
 
   const dueCounts = Object.fromEntries(
     KINDS.map((k) => [k, due.filter((d) => d.kind === k).length]),
@@ -361,7 +418,9 @@ Deno.serve(async (req) => {
           async (d) => {
             const { error } = await admin
               .from('email_prefs')
-              .update({ digest_snapshot: snapshotOf(d.facts as Facts, now) })
+              .update({
+                digest_snapshot: snapshotOf(d.facts as Facts, now, d.row.digest_snapshot),
+              })
               .eq('user_id', d.row.user_id)
             if (error) console.error(`send-emails: snapshot for ${d.row.user_id} failed:`, error)
           },

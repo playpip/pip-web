@@ -172,7 +172,10 @@ export default function PrivacyPage() {
           </Item>
           <Item>
             <strong className="font-medium text-foreground">A weekly summary.</strong> On Mondays:
-            your Roll, the hands and tournaments you played since the last one, and your streak.
+            your Pip Rating and your place on the leaderboard if you are on it, the hands and
+            tournaments you played since the last one, your Roll and your streak. A member is told
+            how many of the week’s games are kept to review. After a week with no hands in it, the
+            next one waits until you have played.
           </Item>
           <Item>
             <strong className="font-medium text-foreground">
@@ -183,11 +186,12 @@ export default function PrivacyPage() {
         </List>
         <p>
           They are made from your email address and the profile your account already syncs: your
-          Roll, your lifetime hand and tournament counts, the date you last played and your streak.
-          To say what changed in a week we keep those few numbers as they were at the last summary.
-          We also keep which emails you turned on, when each was last sent, and a random code for
-          the unsubscribe link, and that the email about your account was sent, so it is never sent
-          twice. We do not track whether you open an email or click anything in it.
+          Roll, your lifetime hand and tournament counts, the date you last played and your streak,
+          together with your Pip Rating and how many games your account kept that week. To say what
+          changed in a week we keep those few numbers as they were at the last summary. We also keep
+          which emails you turned on, when each was last sent, and a random code for the unsubscribe
+          link, and that the email about your account was sent, so it is never sent twice. We do not
+          track whether you open an email or click anything in it.
         </p>
         <p>
           Every email has an unsubscribe link at the foot, and your mail app’s own Unsubscribe
