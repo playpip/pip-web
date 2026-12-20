@@ -27,6 +27,7 @@ import { GRADE_DOTS } from './GradeChip'
 import { isMistake } from '@/lib/review/grade'
 import { handGrade, tallySession, type ReviewHand, type ReviewSession } from '@/lib/review/session'
 import { highlightsOf, PICKED_HIGHLIGHTS } from '@/lib/review/highlights'
+import { outcomeLine } from '@/lib/review/summary'
 import { useMoney } from '@/lib/useMoney'
 import { cn } from '@/lib/utils'
 
@@ -225,25 +226,4 @@ function Tile({ label, value, sub }: { label: string; value: string; sub?: strin
       {sub && <p className="text-3xs text-muted-foreground/70">{sub}</p>}
     </div>
   )
-}
-
-/** "Knocked out 4th of 6", "Stood up +1,240", "Still at the table". */
-function outcomeLine(session: ReviewSession, money: (n: number) => string): string {
-  const outcome = session.outcome
-  if (!outcome) return 'Still at the table'
-  if (outcome.kind === 'won') {
-    return session.owner ? `${session.owner.name} took it down` : 'You took it down'
-  }
-  if (outcome.kind === 'busted') {
-    return outcome.place
-      ? `Knocked out ${ordinal(outcome.place)} of ${outcome.seats}`
-      : 'Out of chips'
-  }
-  return `Stood up ${outcome.rollDelta >= 0 ? '+' : ''}${money(outcome.rollDelta)}`
-}
-
-function ordinal(n: number): string {
-  const s = ['th', 'st', 'nd', 'rd']
-  const v = n % 100
-  return n + (s[(v - 20) % 10] || s[v] || s[0])
 }

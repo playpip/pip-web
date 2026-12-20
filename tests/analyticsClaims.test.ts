@@ -68,6 +68,8 @@ const DESCRIBED_ON_PRIVACY: Record<string, string> = {
   'member-card-report-tapped': 'its report row was tapped',
   'member-card-review-tapped': 'its review row was tapped',
   'member-report-line-tapped': 'the report button on the end card was tapped',
+  'review-summary-seen': 'the review summary was shown',
+  'review-started': 'a review was started',
   'install-banner-seen': 'the install row was shown',
   'install-banner-tapped': 'its install button was tapped',
   'app-installed': 'Pip was added to a home screen',
