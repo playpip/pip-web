@@ -76,6 +76,7 @@ const DESCRIBED_ON_PRIVACY: Record<string, string> = {
   'nav-learn-tapped': 'Learn in the bottom bar was tapped',
   'nav-stats-tapped': 'Stats in the bottom bar was tapped',
   'nav-more-tapped': 'More in the bottom bar was tapped',
+  'home-play-tapped': 'Play on Home was tapped',
   'install-banner-seen': 'the install row was shown',
   'install-banner-tapped': 'its install button was tapped',
   'app-installed': 'Pip was added to a home screen',

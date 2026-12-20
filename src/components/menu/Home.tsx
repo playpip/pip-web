@@ -27,6 +27,7 @@ import { ResumeTableCard } from './ResumeTableCard'
 import { QuickPlayCard } from './QuickPlayCard'
 import { YourGames } from './YourGames'
 import { HomeNumber } from './HomeNumber'
+import { HomePlay } from './HomePlay'
 import { SIDE_SHELF, RING_TABLES, THE_DAILY, tablePagePath, venueById } from '@/config/venues'
 import { CUSTOM_VENUE_ID, customVenue } from '@/config/customTable'
 import { loadTableSnapshot } from '@/store/game'
@@ -109,7 +110,9 @@ export function Home() {
       <motion.div
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
-        className="flex flex-col items-start py-10 text-left lg:pt-2 lg:pb-8"
+        // A phone ends on a button now (HomePlay), which wants the cards close
+        // under it, not the 40px a line of text had.
+        className="flex flex-col items-start pt-10 pb-5 text-left lg:pt-2 lg:pb-8"
       >
         {/* Three levels and no more (Will, 2026-11-05): the greeting, the big
             number with its day, then one quiet row of secondary stats. */}
@@ -117,6 +120,14 @@ export function Home() {
           {hydrated ? `${greetingFor(hour)}, ${name}` : '\u00a0'}
         </p>
         <HomeNumber accent={accent} />
+        {/* The hero card's answer as one button, above everything that can
+            push that card off a phone's first screen (menu/HomePlay). */}
+        {hydrated && (
+          <HomePlay
+            pick={pick}
+            open={openTable && openVenue ? { venue: openVenue, snapshot: openTable } : null}
+          />
+        )}
         {/* Last week's hands and days, for a player who played (lib/lastWeek). */}
         <LastWeekLine />
         <DailyRewardSlot />
