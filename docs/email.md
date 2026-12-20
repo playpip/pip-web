@@ -20,7 +20,10 @@ in `src/lib/email/prefs.ts`, `src/store/emailPrefs.ts`, Settings → Notificatio
 ## The rules the build keeps
 
 1. **Opt-in only.** Both switches default to off. The box at sign-up is unticked. Nothing in the
-   app turns a switch on except the player.
+   app turns a switch on except the player. An account that has never answered (no row) is
+   asked once per device on Home (`menu/LobbyEmail`, 2026-12-20): two buttons, and either
+   answer puts the card away for good. It exists because the box is only on the sign-up form,
+   and "Continue with Google" from the sign-in form makes an account without showing it.
 2. **At most one email per player per UTC day**, whatever the kinds. A welcome or a Monday
    summary holds that day's reminder.
 3. **Never invent a number.** Every figure is read from the synced `profiles.state`, or
