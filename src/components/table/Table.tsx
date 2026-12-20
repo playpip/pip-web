@@ -873,6 +873,24 @@ function EndOverlay({
    */
   onReview?: () => void
 }) {
+  // **One primary, one row of equals, one way out** (Will, 2026-12-20). This
+  // card had grown six actions in four styles: an underlined link under the
+  // subtitle, an outlined pill under the recap, a solid button, another
+  // underlined link and a plain one. Now the thing to do next is the one solid
+  // button; looking back (the review, the last hand, watching it out) is a row
+  // of identical quiet buttons; and leaving is one line of text at the foot.
+  // Everything is the recap card's width.
+  const looks: { label: string; go: () => void; icon?: React.ReactNode }[] = [
+    ...(onReview
+      ? [{ label: 'Review', go: onReview, icon: <History className="size-4" aria-hidden /> }]
+      : []),
+    ...(onPeek ? [{ label: 'Last hand', go: onPeek }] : []),
+    ...(secondaryLabel && onSecondary ? [{ label: secondaryLabel, go: onSecondary }] : []),
+  ]
+  const solid =
+    'flex min-h-12 w-full items-center justify-center rounded-2xl bg-white px-6 py-3.5 font-semibold text-black transition hover:bg-white/90 active:scale-[0.98]'
+  // With nothing to do next, the way out is the main button, as it always was.
+  const homeIsMain = !(primaryLabel && onPrimary)
   return (
     <motion.div
       initial={{ opacity: 0 }}
@@ -883,76 +901,62 @@ function EndOverlay({
       {/* Centred while it fits, scrollable when it doesn't. The recap card put
           real content in here, and a centred box with no way to scroll runs
           off the top *and* the bottom at 200% text (docs/design.md). */}
-      <div className="flex min-h-full flex-col items-center justify-center gap-6 px-6 py-10">
+      <div className="flex min-h-full flex-col items-center justify-center px-6 py-10">
         <motion.div
-          initial={{ scale: 0.85, opacity: 0 }}
+          initial={{ scale: 0.92, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
-          transition={{ type: 'spring', stiffness: 240, damping: 20 }}
-          className="w-full max-w-md text-center"
+          transition={{ type: 'spring', stiffness: 240, damping: 22 }}
+          className="w-full max-w-sm text-center"
         >
           {/* The overlay is always dark, so text is white regardless of theme. */}
           <h2
             className={cn(
-              'text-5xl font-semibold tracking-tight sm:text-6xl',
+              'text-4xl font-semibold tracking-tight sm:text-5xl',
               celebrate ? 'text-pip' : 'text-white',
             )}
           >
             {title}
           </h2>
-          <p className="mt-3 text-white/60">{subtitle}</p>
-          {onPeek && (
-            <button
-              onClick={onPeek}
-              className="mx-auto mt-2 block text-sm text-white/60 underline underline-offset-4 transition hover:text-white"
-            >
-              See the last hand
-            </button>
-          )}
+          <p className="mt-2 text-white/60">{subtitle}</p>
           {detail}
-          {onReview && (
-            <button
-              onClick={onReview}
-              className="mt-5 inline-flex items-center gap-2 rounded-full border border-white/20 px-5 py-2.5 text-sm font-medium text-white/85 transition hover:bg-white/10 active:scale-[0.98]"
-            >
-              <History className="size-4" />
-              Review the session
-            </button>
-          )}
+
+          <div className="mt-6 flex flex-col gap-2.5">
+            {primaryLabel && onPrimary && (
+              <button type="button" onClick={onPrimary} className={solid}>
+                {primaryLabel}
+              </button>
+            )}
+            {looks.length > 0 && (
+              <div className="flex gap-2">
+                {looks.map((look) => (
+                  <button
+                    key={look.label}
+                    type="button"
+                    onClick={look.go}
+                    className="flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl bg-white/10 px-2 text-sm font-medium text-white/85 transition hover:bg-white/15 active:scale-[0.98]"
+                  >
+                    {look.icon}
+                    <span className="truncate">{look.label}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            {onHome &&
+              (homeIsMain ? (
+                <button type="button" onClick={onHome} className={solid}>
+                  Back to Home
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={onHome}
+                  className="mx-auto flex min-h-11 items-center px-3 text-sm text-white/60 transition hover:text-white"
+                >
+                  Back to Home
+                </button>
+              ))}
+          </div>
         </motion.div>
-        <div className="flex flex-col items-center gap-3">
-          {primaryLabel && onPrimary && (
-            <button
-              onClick={onPrimary}
-              className="rounded-2xl bg-white px-8 py-3.5 font-semibold text-black transition hover:bg-white/90 active:scale-[0.98]"
-            >
-              {primaryLabel}
-            </button>
-          )}
-          {secondaryLabel && onSecondary && (
-            <button
-              onClick={onSecondary}
-              className={cn(
-                primaryLabel
-                  ? 'text-sm text-white/75 underline underline-offset-4 transition hover:text-white'
-                  : 'rounded-2xl bg-white px-8 py-3.5 font-semibold text-black transition hover:bg-white/90 active:scale-[0.98]',
-              )}
-            >
-              {secondaryLabel}
-            </button>
-          )}
-          {onHome && (
-            <button
-              onClick={onHome}
-              className={cn(
-                primaryLabel || secondaryLabel
-                  ? 'text-sm text-white/60 transition hover:text-white'
-                  : 'rounded-2xl bg-white px-8 py-3.5 font-semibold text-black transition hover:bg-white/90 active:scale-[0.98]',
-              )}
-            >
-              Back to venues
-            </button>
-          )}
-        </div>
       </div>
     </motion.div>
   )

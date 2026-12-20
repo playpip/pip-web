@@ -193,6 +193,12 @@ blips in keeping with the anti-casino aesthetic, not casino jingles.
   open. It is the hero card's own answer (`nextUp`, or the open table) and goes where that
   card goes; on a phone the card is usually under the reward, the shop and the rest, below
   the first screen. Not on a desktop, where the card is already on the first screen.
+- **The end of a run has one primary, one row of equals and one way out** (`EndOverlay` in
+  `table/Table.tsx`, Will 2026-12-20). The thing to do next ("Play The Pool Hall", a rebuy,
+  the freeroll) is the one solid button. Looking back (Review, Last hand, Watch it out) is a
+  row of identical quiet buttons. Leaving is one line of text, "Back to Home", which becomes
+  the solid button when there is nothing to do next. All of it is the recap card's width. It
+  had grown six actions in four styles; a new action goes in the row or replaces something.
 - **One lobby for everybody.** A new player sees the same lobby as anyone else, with the
   "Getting started" checklist under the Roll (docs/game-flow.md → The welcome flow).
 - **Above-the-fold copy on marketing pages animates in CSS (`.rise-in`), never with a Framer
