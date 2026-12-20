@@ -36,9 +36,9 @@
 // A tap on a Deep Stack table lists its five prices (`TappedDeepStack`), each
 // against the ladder table it is taken from.
 //
-// A tap on Five-Card Draw deals one hand through the draw (`TappedDraw`),
-// loaded the same way as the Omaha showdown, and a tap on The Split one Hi-Lo
-// showdown where the pot is cut in half (`TappedHiLo`).
+// A tap on The Split deals one Hi-Lo showdown where the pot is cut in half
+// (`TappedHiLo`), loaded the same way as the Omaha showdown. Five-Card Draw
+// had one too until it went free (2026-12-20); its hand is on `/five-card-draw`.
 //
 // A tap on a locked lesson names the lesson the same way (`&lesson=`,
 // `TappedLesson`), loaded only then, so nobody else's page carries the course.
@@ -68,10 +68,6 @@ import { loadReview } from '@/lib/review/session'
 import { useHydrated } from '@/lib/useHydrated'
 
 const TappedSpot = dynamic(() => import('./TappedSpot').then((m) => m.TappedSpot), {
-  ssr: false,
-})
-
-const TappedDraw = dynamic(() => import('./TappedDraw').then((m) => m.TappedDraw), {
   ssr: false,
 })
 
@@ -146,7 +142,6 @@ export function TappedFor({ price }: { price: ShownPrice }) {
         </h2>
         <p className="mt-2 leading-relaxed text-muted-foreground">{feature.blurb}</p>
         {waiting && <p className="mt-3 font-medium tabular-nums text-foreground">{waiting}</p>}
-        {feature.id === 'draw' && <TappedDraw />}
         {feature.id === 'river' && <TappedSpot />}
         {feature.id === 'omaha' && <TappedOmaha />}
         {feature.id === 'shortdeck' && <TappedShortDeck />}

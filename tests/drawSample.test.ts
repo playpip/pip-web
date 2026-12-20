@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs'
 import test from 'ava'
 import { rosterFor } from '@/config/cast'
-import { DRAW_TABLES, membershipForVenue } from '@/config/venues'
+import { MEMBERSHIP_FEATURES } from '@/config/membership'
+import { DRAW_TABLES, SIDE_SHELF, STARTING_ROLL, membershipForVenue } from '@/config/venues'
 import { drawSample } from '@/lib/membership/drawSample'
 import { type Card, cardToString } from '@/lib/poker/cards'
 
@@ -45,15 +46,22 @@ test('the opponent is a regular at The Parlour', (t) => {
   t.truthy(rosterFor(DRAW_TABLES[0])[0]?.name)
 })
 
-test('every Parlour padlock asks for this hand', (t) => {
-  for (const room of DRAW_TABLES) t.regex(membershipForVenue(room) ?? '', /for=draw\b/)
+test('The Parlour is free at every stake, and a new player can afford the first', (t) => {
+  // Free for everybody since 2026-12-20, so free for good (ROADMAP rule 1).
+  for (const room of DRAW_TABLES) {
+    t.falsy(room.membersOnly, `${room.id} is locked again`)
+    t.is(membershipForVenue(room), null)
+  }
+  t.is(SIDE_SHELF.find((f) => f.id === 'draw')?.membersOnly, undefined)
+  t.false(
+    MEMBERSHIP_FEATURES.some((f) => f.id === 'draw'),
+    'the membership still sells it',
+  )
+  // "Free" has to mean a table somebody arriving from a search can sit at.
+  t.true(DRAW_TABLES[0].buyIn <= STARTING_ROLL)
 })
 
-test('only a tap on Five-Card Draw loads the hand, and only on the client', (t) => {
-  const source = readFileSync(
-    new URL('../src/components/membership/TappedFor.tsx', import.meta.url),
-    'utf-8',
-  )
-  t.regex(source, /feature\.id === 'draw' && <TappedDraw \/>/)
-  t.regex(source, /import\('\.\/TappedDraw'\)[\s\S]*?ssr: false/)
+test('the game’s own page deals the hand', (t) => {
+  const page = readFileSync(new URL('../src/app/five-card-draw/page.tsx', import.meta.url), 'utf-8')
+  t.regex(page, /<DrawHand \/>/)
 })

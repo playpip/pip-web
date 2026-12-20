@@ -20,6 +20,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/learn',
     '/daily',
     '/play-poker-free-no-signup',
+    '/five-card-draw',
     '/poker-odds-calculator',
     '/blog',
     '/blog/changelog',

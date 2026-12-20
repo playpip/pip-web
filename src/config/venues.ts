@@ -921,6 +921,24 @@ export const HI_LO_TABLES: readonly Venue[] = [
  * throws mid-hand. `tests/draw.test.ts` pins the sum.
  */
 export const DRAW_TABLES: readonly Venue[] = [
+  // The starter stake (2026-12-20). Five-Card Draw went free for everybody
+  // that day, and a new player's Roll is 200: without a room at that price
+  // "free" would have meant a table nobody arriving from a search could sit at.
+  {
+    id: 'draw-200',
+    name: 'The Parlour',
+    tagline: 'Five-Card Draw. No board, nothing to read but the discards.',
+    buyIn: 200,
+    startingStack: 400,
+    smallBlind: 1,
+    bigBlind: 2,
+    seats: 5,
+    prize: 1_000,
+    handsPerLevel: 10,
+    variant: 'draw',
+    accent: '#8F6FE8',
+    ai: { tightness: 0.24, aggression: 0.36, bluff: 0.08, iterations: 400, skill: 0.36 },
+  },
   {
     id: 'draw-1000',
     name: 'The Parlour',
@@ -932,7 +950,6 @@ export const DRAW_TABLES: readonly Venue[] = [
     seats: 5,
     prize: 5_000,
     handsPerLevel: 10,
-    membersOnly: true,
     variant: 'draw',
     accent: '#8F6FE8',
     ai: { tightness: 0.32, aggression: 0.46, bluff: 0.12, iterations: 600, skill: 0.5 },
@@ -948,7 +965,6 @@ export const DRAW_TABLES: readonly Venue[] = [
     seats: 5,
     prize: 25_000,
     handsPerLevel: 10,
-    membersOnly: true,
     variant: 'draw',
     accent: '#8F6FE8',
     ai: { tightness: 0.42, aggression: 0.56, bluff: 0.16, iterations: 950, skill: 0.64 },
@@ -1259,7 +1275,7 @@ export const SIDE_SHELF: readonly TableFamily[] = [
     accent: '#8F6FE8',
     tag: 'Draw',
     section: 'games',
-    membersOnly: true,
+    // Free for everybody since 2026-12-20, and so free for good (ROADMAP rule 1).
     note: 'The oldest game in the room and the least like the rest of this app. Five cards each, all face down, and no board, so there is nothing on the table to read and nothing to share. One round of betting, then everybody throws away as many cards as they like and takes replacements, then one more round, then you show. The only information anybody gets all hand is how many cards you asked for, which is why standing pat on nothing is a real play here rather than a stunt.',
     rooms: [...DRAW_TABLES],
   },

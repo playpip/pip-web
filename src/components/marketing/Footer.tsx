@@ -28,6 +28,9 @@ const FOOTER_GROUPS: {
       // was the best-performing page on the site and the only way to reach it
       // was to already know the URL.
       { label: 'Poker odds calculator', href: '/poker-odds-calculator' },
+      // The game besides Hold'em that search already finds us for, free since
+      // 2026-12-20, and so a page that needs a way in from every other page.
+      { label: 'Five-Card Draw', href: '/five-card-draw' },
       // The Daily's front door. The tournament itself is /play/daily, which is
       // app rather than content and is not in the sitemap, so the single most
       // linkable thing we own had no URL anybody could arrive on: the share

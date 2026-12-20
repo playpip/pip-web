@@ -21,7 +21,8 @@ you finish it, the end-of-run card, the two drills a beginner starts on — *Wha
 got?* and *Which hand wins?* — every written guide, the odds calculator, and sync.
 
 Behind the check: **every side table**, every game that is not Hold'em (Pot-Limit Omaha,
-Short Deck, Omaha Hi-Lo, Five-Card Draw and blackjack), build-your-own-table, eight more
+Short Deck, Omaha Hi-Lo and blackjack; Five-Card Draw was one until it went free on
+2026-12-20), build-your-own-table, eight more
 drill kinds (including the practice packs *Open or fold*, *Calling the river*, *Bet or check* and *Shove or fold*) plus the play-it-out mode, the across-sessions play report, the session review,
 spectating after you bust, **building your avatar feature by feature** (below), **Lessons with Webb** from Level 2 up (interactive lessons on the felt — see below), the members' shelf, and **multiplayer**: opening a private room for friends (camera and mic included) and quick match. Joining a member's room with a code needs only a free account (see below and [multiplayer.md](./multiplayer.md)).
 
@@ -242,6 +243,29 @@ the welcome flow's membership step was seen 69 times and tapped through twice. S
 - **The welcome step** is two cards of equal size: the membership with its price and three
   lines (`MEMBER_LINES`, the report first), and Free with what stays free. Free starts picked,
   as before; nothing is hidden behind either.
+
+## Five-Card Draw is free (2026-12-20)
+
+The Parlour came with the membership until this date. It is free for everybody now, at every
+stake, and by ROADMAP rule 1 it stays free. What changed:
+
+- `DRAW_TABLES` and the `draw` family in `SIDE_SHELF` lost `membersOnly`, and the `draw` entry
+  left `MEMBERSHIP_FEATURES`, so nothing sells it and no padlock points at it.
+- A third room, `draw-200`, at a stake a new player's Roll covers (`STARTING_ROLL`). Without it
+  "free" meant a table nobody arriving from a search could sit at.
+- `/five-card-draw`: the game's own page, with the hand that used to sit under a tap on its
+  padlock (`DrawHand`, was `TappedDraw`), the rules, and the questions the searches ask. It is
+  in the sitemap, the footer, `gen-llms` and the Pages Functions.
+
+**Why this one.** It is the only game besides Hold'em that search already found Pip for: 215
+impressions on draw queries and 391 on the blog post about it in the period to mid-December,
+with no clicks, landing on a game that could not be played without paying. The four paying
+members had sat at a paid variant twice between them. Omaha, Short Deck and Hi-Lo had no
+search demand in the same data and stay with the membership; freeing is permanent, so the
+next one waits for evidence from this one.
+
+`tests/sitDown.test.ts` names `draw` as the one free family, so a second going free is a
+decision somebody wrote down.
 
 ## The welcome after paying (2026-12-20)
 

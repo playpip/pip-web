@@ -3,8 +3,8 @@ import { type Card, cardFromString } from '@/lib/poker/cards'
 import { determineWinners, handPhrase } from '@/lib/poker/handEval'
 
 /**
- * The hand `/membership?for=draw` deals, the Five-Card Draw twin of
- * `omahaSample`.
+ * The hand `/five-card-draw` deals (it was `/membership?for=draw` until the
+ * game went free, 2026-12-20), the Five-Card Draw twin of `omahaSample`.
  *
  * The blurb says the only thing anybody learns all hand is how many cards you
  * asked for. This is one hand through the draw: both sides' five, what each

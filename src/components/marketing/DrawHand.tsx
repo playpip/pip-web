@@ -1,13 +1,12 @@
 'use client'
 
-// One Five-Card Draw hand, under the answer to a tap on The Parlour's padlock.
-// The blurb above says the only thing anybody learns all hand is how many
-// cards you asked for; this is a hand through the draw and the showdown, with
-// the cards each side kept ringed. Read-only, like the Omaha showdown beside
-// it: a look at the game, not a hand of it.
+// One Five-Card Draw hand, on the game's own page (`/five-card-draw`). The
+// page says the only thing anybody learns all hand is how many cards you asked
+// for; this is a hand through the draw and the showdown, with the cards each
+// side kept ringed. Read-only: a look at the game, not a hand of it.
 //
-// Loaded on its own (`next/dynamic` in TappedFor), so the evaluator and the
-// cast reach the browser only for somebody who tapped this padlock.
+// It was `TappedDraw`, shown under a tap on The Parlour's padlock, until the
+// game went free on 2026-12-20 and there was no padlock left to tap.
 
 import { Felt, Holding, TalkLine, cardKey } from '@/components/drills/felt'
 import { rosterFor } from '@/config/cast'
@@ -27,7 +26,7 @@ const ringed = (kept: readonly Card[]) => {
   return (card: Card) => keys.has(cardKey(card))
 }
 
-export function TappedDraw() {
+export function DrawHand() {
   const { hero, them, winner } = hand
   const asked =
     them.drew === 0

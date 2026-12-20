@@ -224,7 +224,15 @@ test('every side table is behind the membership', (t) => {
   // And the shelf the player actually sees agrees with the list — card and
   // room both, because the card is what carries the padlock and the room is
   // what `refuseSitDown` actually turns somebody away from.
+  // One family is free: Five-Card Draw, since 2026-12-20. Named here so a
+  // second one going free is a decision somebody wrote down, not a slip.
+  const FREE_FAMILIES = new Set(['draw'])
   for (const family of SIDE_SHELF) {
+    if (FREE_FAMILIES.has(family.id)) {
+      t.falsy(family.membersOnly, `the ${family.id} card is gated again`)
+      for (const room of family.rooms) t.falsy(room.membersOnly, `${room.id} is gated again`)
+      continue
+    }
     t.true(family.membersOnly, `the ${family.id} card is not gated`)
     for (const room of family.rooms) {
       t.true(room.membersOnly, `${room.id} is behind the ${family.id} card and is not gated`)

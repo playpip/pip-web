@@ -270,6 +270,7 @@ const VENUE_IMAGES: Record<string, string> = {
   'shortdeck-20000': '/venues/shortdeck.jpg',
   'hilo-2000': '/venues/hilo.jpg',
   'hilo-10000': '/venues/hilo.jpg',
+  'draw-200': '/venues/draw.jpg',
   'draw-1000': '/venues/draw.jpg',
   'draw-5000': '/venues/draw.jpg',
 }
