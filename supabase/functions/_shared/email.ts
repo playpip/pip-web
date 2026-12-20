@@ -19,6 +19,8 @@ export const SITE_URL = 'https://playpip.io'
 export const PLAY_URL = `${SITE_URL}/play/daily`
 /** The lobby, where the daily reward card is. */
 export const LOBBY_URL = `${SITE_URL}/game`
+/** A member's kept games, where the review opens from. */
+export const GAMES_URL = `${SITE_URL}/game/games`
 /** The domain verified in Resend is the `mail.` subdomain; replies go to the inbox on the root. */
 export const FROM = 'Pip <hello@mail.playpip.io>'
 export const REPLY_TO = 'hello@playpip.io'
@@ -86,6 +88,14 @@ export interface Facts {
   tableBuyIn?: number | null
   /** A live membership (`memberships.status`), read by the function, not the profile. */
   member?: boolean
+  /**
+   * The Pip Rating as the server holds it (`ratings`), read by the function.
+   * `place` and `of` only for a player the leaderboard shows: not hidden, not
+   * flagged, past the provisional count.
+   */
+  rating?: { value: number; place: number | null; of: number | null } | null
+  /** Games kept on the account in the last week, for a member's review line. */
+  gamesToReview?: number | null
 }
 
 type Obj = Record<string, unknown>
@@ -332,6 +342,10 @@ export function dueKind(row: PrefsRow, facts: Facts | null, now: Date): Kind | n
     now.getUTCDay() === DIGEST_WEEKDAY &&
     now.getUTCHours() >= DIGEST_HOUR_UTC
   ) {
+    // The last summary already said they had not played, and they still have
+    // not: nothing is sent until there is a hand to report (2026-12-20).
+    const last = readSnapshot(row.digest_snapshot)
+    if (last?.quiet && quietSince(facts, row.digest_snapshot)) return null
     return 'digest'
   }
   return null
@@ -344,10 +358,34 @@ export interface Snapshot {
   at: string
   roll: number | null
   counters: Counters | null
+  /** The Pip Rating then, so the next summary can say which way it moved. */
+  rating?: number | null
+  /**
+   * The summary this was stored by had no hands in it. A second quiet week in
+   * a row is not sent (`dueKind`): one "you did not play" is news, two is a nag.
+   */
+  quiet?: boolean
 }
 
-export function snapshotOf(facts: Facts, now: Date): Snapshot {
-  return { at: now.toISOString(), roll: facts.roll, counters: facts.counters }
+/**
+ * What a summary (or welcome) stores for the next one. `previous` is the
+ * snapshot it was itself subtracted from, to tell a quiet week.
+ */
+export function snapshotOf(facts: Facts, now: Date, previous?: unknown): Snapshot {
+  return {
+    at: now.toISOString(),
+    roll: facts.roll,
+    counters: facts.counters,
+    rating: facts.rating?.value ?? null,
+    quiet: quietSince(facts, previous),
+  }
+}
+
+/** No hand played since the snapshot. False when either side cannot say. */
+export function quietSince(facts: Facts, rawSnapshot: unknown): boolean {
+  const snap = readSnapshot(rawSnapshot)
+  if (!snap?.counters || !facts.counters) return false
+  return facts.counters.hands === snap.counters.hands
 }
 
 function readSnapshot(raw: unknown): Snapshot | null {
@@ -361,6 +399,8 @@ function readSnapshot(raw: unknown): Snapshot | null {
     roll: count(raw.roll),
     counters:
       hands !== null && tournaments !== null && wins !== null ? { hands, tournaments, wins } : null,
+    rating: count(raw.rating),
+    quiet: raw.quiet === true,
   }
 }
 
@@ -370,6 +410,8 @@ export interface Week {
   label: string
   played: Counters | null
   rollChange: number | null
+  /** The Pip Rating's move since the snapshot. Null when either side is unknown. */
+  ratingChange: number | null
 }
 
 /**
@@ -397,7 +439,8 @@ export function weekOf(facts: Facts, rawSnapshot: unknown, now: Date): Week | nu
     if (hands >= 0 && tournaments >= 0 && wins >= 0) played = { hands, tournaments, wins }
   }
   const rollChange = facts.roll !== null && snap.roll !== null ? facts.roll - snap.roll : null
-  return { label, played, rollChange }
+  const ratingChange = facts.rating && snap.rating != null ? facts.rating.value - snap.rating : null
+  return { label, played, rollChange, ratingChange }
 }
 
 // --- rendering -----------------------------------------------------------
@@ -486,39 +529,86 @@ function reminderBody(ctx: RenderContext): Body {
   }
 }
 
+const ordinal = (n: number): string => {
+  const tail = ['th', 'st', 'nd', 'rd']
+  const v = n % 100
+  return `${n.toLocaleString('en-GB')}${tail[(v - 20) % 10] ?? tail[v] ?? tail[0]}`
+}
+
+/**
+ * The Monday summary (rewritten 2026-12-20).
+ *
+ * It used to lead with the Roll and tell a player who had not played "This
+ * week: no hands played", and a member got the same email as everybody else.
+ * Now it leads with what moved: the Pip Rating and which way it went, the
+ * place on the board, then the week's play and the Roll. A member with games
+ * kept this week is pointed at their review. A quiet week says so once, in a
+ * sentence, and offers the Daily; a second quiet week is not sent at all.
+ *
+ * Still rule 3: every figure is read or subtracted, and a figure that cannot
+ * be read leaves its line out.
+ */
 function digestBody(ctx: RenderContext): Body {
   const today = dayKey(ctx.now)
   const facts = ctx.facts
   const lines: string[] = []
-  if (facts?.roll != null) lines.push(`Your Roll: ${chips(facts.roll)}.`)
-
   const week = facts ? weekOf(facts, ctx.prefs.digest_snapshot, ctx.now) : null
+  const quiet = week?.played ? week.played.hands === 0 && week.played.tournaments === 0 : false
+
+  if (facts?.rating) {
+    const value = facts.rating.value.toLocaleString('en-GB')
+    const move = week?.ratingChange ?? null
+    lines.push(
+      move === null || move === 0
+        ? `Your Pip Rating: ${value}.`
+        : `Your Pip Rating: ${value}, ${move > 0 ? 'up' : 'down'} ${Math.abs(move).toLocaleString('en-GB')} ${week?.label === 'This week' ? 'this week' : week?.label.toLowerCase()}.`,
+    )
+    if (facts.rating.place !== null && facts.rating.of !== null) {
+      lines.push(
+        `You are ${ordinal(facts.rating.place)} of ${facts.rating.of.toLocaleString('en-GB')} on the leaderboard.`,
+      )
+    }
+  }
+
   if (week?.played) {
     const { hands, tournaments, wins } = week.played
     lines.push(
-      hands === 0 && tournaments === 0
-        ? `${week.label}: no hands played.`
+      quiet
+        ? week.label === 'This week'
+          ? 'You did not play this week. Everything is where you left it.'
+          : `You have not played ${week.label.toLowerCase()}. Everything is where you left it.`
         : `${week.label}: ${plural(hands, 'hand', 'hands')}, ${plural(tournaments, 'tournament', 'tournaments')}, ${plural(wins, 'win', 'wins')}.`,
     )
   }
-  if (week && week.rollChange !== null) {
-    const c = week.rollChange
+  if (facts?.roll != null) {
+    const c = week?.rollChange ?? null
     lines.push(
-      c === 0
-        ? 'Your Roll did not change.'
-        : `Your Roll went ${c > 0 ? 'up' : 'down'} ${chips(Math.abs(c))}.`,
+      c === null || c === 0
+        ? `Your Roll: ${chips(facts.roll)}.`
+        : `Your Roll: ${chips(facts.roll)}, ${c > 0 ? 'up' : 'down'} ${chips(Math.abs(c))}.`,
     )
   }
   const streak = facts ? liveStreak(facts, today) : null
   if (streak !== null) lines.push(`Streak: ${plural(streak, 'day', 'days')}.`)
 
+  // A member's games are kept for review; a week with some in it is worth a look.
+  const games = facts?.member ? (facts.gamesToReview ?? 0) : 0
+  if (games > 0) {
+    lines.push(
+      `${plural(games, 'game', 'games')} from this week ${games === 1 ? 'is' : 'are'} ready to review.`,
+    )
+  }
+
   const no = dailyNumber(today)
   lines.push(`Today's Daily is #${no}.`)
   return {
-    subject: 'Your week on Pip',
+    subject: quiet ? `Today's Daily is #${no}` : 'Your week on Pip',
     heading: 'Your week on Pip',
     lines,
-    button: { label: "Play today's Daily", url: PLAY_URL },
+    button:
+      games > 0
+        ? { label: 'Review your week', url: GAMES_URL }
+        : { label: "Play today's Daily", url: PLAY_URL },
     why: 'You turned on the weekly summary in Pip.',
   }
 }

@@ -6,7 +6,7 @@ Pip sends these kinds of email. All but the last go only to a signed-in player w
 |------|------|--------------|
 | **Streak reminder** | From 18:00 UTC, on a day the player has not played or claimed yet, if they did the day before | The streak, what today's daily reward pays (and a member's double, or what members get), the next streak item, today's Daily number, a link to `/game` |
 | **Streak ended** (a reminder) | From 18:00 UTC, the day after a streak of 2+ days ended | That it ended, that earned items stay, day 1's reward, a link to `/game`. True on one day only, so sent once |
-| **Weekly summary** | Mondays from 09:00 UTC | The Roll, hands / tournaments / wins and the Roll's change since the last summary, the streak if alive, today's Daily number, one link |
+| **Weekly summary** | Mondays from 09:00 UTC. Not sent after a summary that already reported no hands, until a hand is played | The Pip Rating and its move since the last summary, the place on the leaderboard (only for a player the board shows), hands / tournaments / wins, the Roll and its change, the streak if alive, for a member the games kept that week, today's Daily number, one link (a member with games goes to `/game/games`, everyone else to the Daily) |
 | **Welcome** | Within the hour of a first opt-in (rows created in the last 2 days with no welcome sent) | Which of the two they turned on, and how to stop them |
 | **Account welcome** | Within the hour of an account being made, to a player with no `email_prefs` row; never after two days, never twice | That the account is ready and what it keeps, that this is the only email unless they ask for more, and a button to Settings |
 
@@ -45,6 +45,30 @@ in `src/lib/email/prefs.ts`, `src/store/emailPrefs.ts`, Settings → Notificatio
    both switches without a sign-in.
 5. **No tracking.** No open pixel, no rewritten links. Keep open and click tracking **off** on
    the Resend domain; /privacy says we do not track opens or clicks.
+
+## The Monday summary (rewritten 2026-12-20)
+
+It used to lead with the Roll, tell a player who had not played "This week: no hands played",
+and send a member the same email as everybody else. Now:
+
+- **It leads with what moved**: the Pip Rating and which way it went since the last summary
+  (the snapshot keeps the rating), then the place on the board. The rating is read from
+  `ratings`; the place is counted only for a player the board shows (not hidden, not flagged,
+  50 rated decisions or more).
+- **A member** with games on the account from the last seven days is told how many, and the
+  button goes to `/game/games`.
+- **A quiet week is said once**: "You did not play this week. Everything is where you left it",
+  under the subject "Today's Daily is #N". The snapshot it stores is marked `quiet`, and
+  `dueKind` sends no further summary until the hand count has moved.
+
+`addDigestFacts` in `send-emails` reads the rating and the games only for players a summary is
+about to go to, after `dueKind`, so it cannot change who is due. A read that fails leaves its
+line out.
+
+**Not done:** a line from the player's own report (the report is built by app code the
+functions may not import), and reminders at the player's local evening (the timezone is held
+by the room server, not the database; and a reminder later than 18:00 UTC can land after the
+UTC midnight the streak ends on, so west of UTC it must not move later).
 
 ## How a run works
 
