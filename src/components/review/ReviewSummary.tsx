@@ -52,69 +52,82 @@ export function ReviewSummary({
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35, ease: 'easeOut' }}
-        className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-4"
+        className="flex w-full flex-1 flex-col gap-4"
       >
-        <header className="px-1">
-          <p className="text-2xs uppercase tracking-[0.2em] text-muted-foreground">
-            Session review
-          </p>
-          <h1 className="mt-1 text-3xl font-semibold tracking-tight md:text-4xl">
-            {session.venueName}
-          </h1>
-          <p className="mt-1.5 text-muted-foreground">
-            {outcomeLine(session, money)} · {hands} {hands === 1 ? 'hand' : 'hands'}
-          </p>
+        {/* Left-aligned and the width of the column, like every other page
+            under the sidebar (Will, 2026-12-20): centred in a narrow strip it
+            read as a dialog that had lost its backdrop. */}
+        <header className="flex items-end justify-between gap-6 px-1">
+          <div className="min-w-0">
+            <p className="text-2xs uppercase tracking-[0.2em] text-muted-foreground">
+              Session review
+            </p>
+            <h1 className="mt-1 text-3xl font-semibold tracking-tight md:text-4xl">
+              {session.venueName}
+            </h1>
+            <p className="mt-1.5 text-muted-foreground">
+              {outcomeLine(session, money)} · {hands} {hands === 1 ? 'hand' : 'hands'}
+            </p>
+          </div>
+          {/* With room for it the button sits by the title; on a phone it is
+              stuck to the foot instead. */}
+          <StartButton onClick={() => start(0)} className="hidden shrink-0 px-8 lg:flex" />
         </header>
 
-        <section className="rounded-2xl border border-foreground/10 bg-foreground/[0.03] p-4">
-          <p className="text-base font-medium leading-snug">{summary.headline}</p>
-          <StackChart stack={summary.stack} highlights={highlights} />
-          <div className="mt-3 grid grid-cols-3 gap-2">
-            <Tile label="Chips" value={`${tally.chips > 0 ? '+' : ''}${money(tally.chips)}`} />
-            <Tile label="Calls right" value={settled > 0 ? `${tally.right} of ${settled}` : '—'} />
-            <Tile
-              label="Given up"
-              value={tally.bbGivenUp > 0 ? tally.bbGivenUp.toFixed(1) : '—'}
-              sub={tally.bbGivenUp > 0 ? 'big blinds' : undefined}
-            />
-          </div>
-        </section>
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <section className="flex flex-col rounded-2xl border border-foreground/10 bg-foreground/[0.03] p-4 md:p-5">
+            <p className="text-base font-medium leading-snug md:text-lg">{summary.headline}</p>
+            <StackChart stack={summary.stack} highlights={highlights} />
+            <div className="mt-auto grid grid-cols-3 gap-2 pt-3">
+              <Tile label="Chips" value={`${tally.chips > 0 ? '+' : ''}${money(tally.chips)}`} />
+              <Tile
+                label="Calls right"
+                value={settled > 0 ? `${tally.right} of ${settled}` : '—'}
+              />
+              <Tile
+                label="Given up"
+                value={tally.bbGivenUp > 0 ? tally.bbGivenUp.toFixed(1) : '—'}
+                sub={tally.bbGivenUp > 0 ? 'big blinds' : undefined}
+              />
+            </div>
+          </section>
 
-        <section className="rounded-2xl border border-foreground/10 bg-foreground/[0.03] p-4">
-          <h2 className="text-2xs font-medium uppercase tracking-wider text-muted-foreground">
-            Calls and folds
-          </h2>
-          <ul className="mt-2 flex flex-col">
-            {grades.map((row) => (
-              <li
-                key={row.grade}
-                className="flex items-center gap-3 border-t border-foreground/5 py-2.5 first:border-t-0"
-              >
-                <span className={cn('size-2.5 shrink-0 rounded-full', GRADE_DOTS[row.grade])} />
-                <span className="flex-1 text-sm font-medium">{row.label}</span>
-                <span
-                  className={cn(
-                    'text-base font-semibold tabular-nums',
-                    row.count === 0 && 'text-muted-foreground/60',
-                  )}
+          <section className="rounded-2xl border border-foreground/10 bg-foreground/[0.03] p-4 md:p-5">
+            <h2 className="text-2xs font-medium uppercase tracking-wider text-muted-foreground">
+              Calls and folds
+            </h2>
+            <ul className="mt-2 flex flex-col">
+              {grades.map((row) => (
+                <li
+                  key={row.grade}
+                  className="flex items-center gap-3 border-t border-foreground/5 py-2.5 first:border-t-0"
                 >
-                  {row.count}
-                </span>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-2 text-xs text-muted-foreground">
-            Counted from the price and the cards you could see. Bets and raises are rated in the
-            review, a move at a time.
-          </p>
-        </section>
+                  <span className={cn('size-2.5 shrink-0 rounded-full', GRADE_DOTS[row.grade])} />
+                  <span className="flex-1 text-sm font-medium">{row.label}</span>
+                  <span
+                    className={cn(
+                      'text-base font-semibold tabular-nums',
+                      row.count === 0 && 'text-muted-foreground/60',
+                    )}
+                  >
+                    {row.count}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 text-xs text-muted-foreground">
+              Counted from the price and the cards you could see. Bets and raises are rated in the
+              review, a move at a time.
+            </p>
+          </section>
+        </div>
 
         {highlights.length > 0 && (
           <section>
             <h2 className="mb-2 px-1 text-2xs font-medium uppercase tracking-wider text-muted-foreground">
               Worth opening first
             </h2>
-            <div className="flex flex-col gap-2">
+            <div className="grid gap-2 md:grid-cols-2">
               {highlights.map((h) => (
                 <button
                   key={`${h.index}-${h.kind}`}
@@ -138,18 +151,27 @@ export function ReviewSummary({
         )}
       </motion.div>
 
-      {/* Stuck to the foot, where the arrows are once the review starts. */}
-      <div className="sticky bottom-0 z-10 mx-auto mt-4 w-full max-w-xl pb-[calc(env(safe-area-inset-bottom)+1rem)]">
-        <button
-          type="button"
-          onClick={() => start(0)}
-          className="flex min-h-12 w-full items-center justify-center gap-1.5 rounded-2xl bg-primary py-3.5 text-base font-semibold text-primary-foreground shadow-lg shadow-black/30 transition hover:bg-primary/90 active:scale-[0.98]"
-        >
-          Start review
-          <ChevronRight className="size-5" />
-        </button>
+      {/* Stuck to the foot on a phone, where the arrows are once the review starts. */}
+      <div className="sticky bottom-0 z-10 mt-4 w-full pb-[calc(env(safe-area-inset-bottom)+1rem)] lg:hidden">
+        <StartButton onClick={() => start(0)} className="flex w-full" />
       </div>
     </PageShell>
+  )
+}
+
+function StartButton({ onClick, className }: { onClick: () => void; className?: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        'min-h-12 items-center justify-center gap-1.5 rounded-2xl bg-primary py-3.5 text-base font-semibold text-primary-foreground shadow-lg shadow-black/30 transition hover:bg-primary/90 active:scale-[0.98]',
+        className,
+      )}
+    >
+      Start review
+      <ChevronRight className="size-5" />
+    </button>
   )
 }
 
@@ -182,7 +204,7 @@ function StackChart({ stack, highlights }: { stack: number[]; highlights: Highli
   const up = stack[stack.length - 1] >= 0
 
   return (
-    <div className="relative mt-3 h-24 w-full">
+    <div className="relative mt-3 h-24 w-full lg:h-40">
       <svg
         viewBox={`0 0 ${W} ${H}`}
         preserveAspectRatio="none"
