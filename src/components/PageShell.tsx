@@ -3,6 +3,7 @@
 import type { ComponentProps } from 'react'
 import { cn } from '@/lib/utils'
 import { AppBar } from './AppBar'
+import { BottomBar } from './nav/BottomBar'
 import { DesktopSidebar } from './nav/Sidebar'
 
 /**
@@ -15,8 +16,17 @@ import { DesktopSidebar } from './nav/Sidebar'
 export function PageShell({
   children,
   settings = 'page',
+  tabs = true,
   ...appBar
-}: { children: React.ReactNode } & ComponentProps<typeof AppBar>) {
+}: {
+  children: React.ReactNode
+  /**
+   * The bar at the foot of a phone (`nav/BottomBar`). On by default wherever
+   * the sidebar is; off for a screen that is one thing to finish (a tour, a
+   * review's summary), which keeps the foot for its own button.
+   */
+  tabs?: boolean
+} & ComponentProps<typeof AppBar>) {
   // The home lobby (leading='profile') opens with the Roll hero, which brings
   // its own generous top space; the back-led pages open straight into a title,
   // so they need a real gap under the nav bar to breathe.
@@ -25,9 +35,10 @@ export function PageShell({
   // (QuickPage) asks for the sheet instead, so nobody walks off a round.
 
   // Menu screens get the sidebar (components/nav/Sidebar): standing at the left
-  // on a desktop, in a drawer from your face on a phone. A game hosted in a
+  // on a desktop, in a drawer from More in the bottom bar on a phone. A game hosted in a
   // shell (`settings='sheet'`) does not: nobody walks off a round.
   const nav = settings !== 'sheet'
+  const bar = nav && tabs
 
   return (
     <div className={cn(nav && 'lg:flex')}>
@@ -37,6 +48,7 @@ export function PageShell({
           web. <main> must stay its direct child: the CSS says so. */}
       <div
         data-shell={spacious ? 'spacious' : 'tight'}
+        data-tabs={bar ? '' : undefined}
         className="flex min-h-dvh min-w-0 flex-col lg:flex-1"
       >
         <AppBar settings={settings} nav={nav} {...appBar} />
@@ -45,12 +57,15 @@ export function PageShell({
           exactly with the nav bar's, rather than sitting a padding's-width in. */}
         <main
           className={cn(
-            'flex flex-1 flex-col px-6 pb-8 md:px-10',
+            'flex flex-1 flex-col px-6 md:px-10',
+            // Room for the bar at the foot of a phone, so the last card clears it.
+            bar ? 'pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-8' : 'pb-8',
             spacious ? 'pt-10 md:pt-14' : 'pt-4',
           )}
         >
           <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col">{children}</div>
         </main>
+        {bar && <BottomBar />}
       </div>
     </div>
   )

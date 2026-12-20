@@ -163,13 +163,24 @@ blips in keeping with the anti-casino aesthetic, not casino jingles.
   (`/game/ladder`, `/game/rail`, `/game/side`) via `SectionScreen` — an iOS-style back
   header; venue pages show a responsive grid on desktop, a vertical list on mobile.
 - **The sidebar** (`components/nav/Sidebar.tsx`, Will 2026-11-22). Every `PageShell`
-  menu screen has it: always showing at the left from `lg` up, and in a drawer from your
-  face in the bar below that. It holds who you are, the main places (Home, Venues, The
-  Rail, Multiplayer, Friends, Leaderboard, Drills, Learn, Stats), then Pearl's counter,
-  Style, Membership and Settings. The bar on those screens says only **pip**, plus the
-  Friends count when something is waiting and the account button for a guest. **Never on
-  a table** or a game in a shell (`settings='sheet'`): those keep their own bar with Style
-  and Settings. `<main>` stays a direct child of `[data-shell]` (the store app's CSS).
+  menu screen has it: always showing at the left from `lg` up, and in a drawer below that.
+  It holds who you are, the main places (Home, Venues, The Rail, The Daily, Multiplayer,
+  Friends, Leaderboard, Drills, Learn, Stats), then Pearl's counter, Style, Membership and
+  Settings. The top bar on those screens says only **pip**, plus the Friends count when
+  something is waiting and the account button for a guest. **Never on a table** or a game in
+  a shell (`settings='sheet'`): those keep their own bar with Style and Settings. `<main>`
+  stays a direct child of `[data-shell]` (the store app's CSS).
+- **The bottom bar on a phone** (`components/nav/BottomBar.tsx`, Will 2026-12-19). Below
+  `lg`, every `PageShell` menu screen has a bar fixed to the foot: **Play, Drills, Learn,
+  Stats and More**. More opens the drawer; it used to open from your face on Home, which was
+  the only way to anywhere and only on one screen. **Your face in the top bar now opens your
+  profile.** A tab is lit by the longest path prefix it owns (`tabFor`). The bar is a
+  container measured in rem: under 20rem wide (a phone at 150% text and up) the labels drop
+  and the icons stay, each named for a screen reader. A screen that is one thing to finish
+  passes `tabs={false}` and keeps the foot for its own button (the tour, a review's summary).
+  Never on a table, a drill in play, a lesson or the welcome flow, none of which is a
+  `PageShell` with the sidebar. `<main>` gets the bar's height as bottom padding, in
+  `PageShell` on the web and in `globals.css` for the store app's scroller.
 - **One lobby for everybody.** A new player sees the same lobby as anyone else, with the
   "Getting started" checklist under the Roll (docs/game-flow.md → The welcome flow).
 - **Above-the-fold copy on marketing pages animates in CSS (`.rise-in`), never with a Framer

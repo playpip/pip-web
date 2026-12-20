@@ -469,6 +469,15 @@ html[data-pip-app] [data-shell] > main {
 }
 /* The home screen's frame sits close under the profile row (pt-4). At least
    the fade's depth, so nothing is faded while you're at the top. */
+/* With the bar at the foot (nav/BottomBar), the scroller ends above it. */
+html[data-pip-app] [data-shell][data-tabs] > main {
+  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+}
+@media (min-width: 64rem) {
+  html[data-pip-app] [data-shell][data-tabs] > main {
+    padding-bottom: calc(2rem + env(safe-area-inset-bottom));
+  }
+}
 html[data-pip-app] [data-shell="tight"] > main {
   padding-top: 1.75rem;
 }

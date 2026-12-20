@@ -10,7 +10,6 @@ import { SettingsDialog } from '@/components/settings/SettingsDialog'
 import { AccountBarButton } from '@/components/settings/AccountOffer'
 import { StyleDialog } from '@/components/settings/StyleDialog'
 import { SocialBell } from '@/components/social/SocialBell'
-import { SidebarDrawer } from '@/components/nav/Sidebar'
 import { useProfile } from '@/store/profile'
 import { useOpenOwnProfile } from '@/components/social/useOpenOwnProfile'
 import { avatarRingById } from '@/config/cosmetics'
@@ -76,7 +75,8 @@ export function AppBar({
   /**
    * A menu screen with the sidebar (PageShell): Style, Settings and the profile
    * live in the sidebar, so the bar keeps only pip, the Friends count and, for
-   * a guest, the account button. On a phone your face opens the sidebar.
+   * a guest, the account button. On a phone your face opens your profile, and
+   * More in the bottom bar (`nav/BottomBar`) opens the sidebar.
    */
   nav?: boolean
   className?: string
@@ -97,7 +97,6 @@ export function AppBar({
   const openOwn = useOpenOwnProfile(() => setProfileOpen(true))
   const [styleOpen, setStyleOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
-  const [menuOpen, setMenuOpen] = useState(false)
 
   const centred = Boolean(title) && leading !== 'none'
   const row = useRef<HTMLDivElement>(null)
@@ -128,32 +127,17 @@ export function AppBar({
         )}
       >
         {/* leading */}
-        {leading === 'profile' && nav ? (
-          // On a desktop the sidebar is already showing who you are.
-          <button
-            onClick={() => {
-              sound.play('tap')
-              setMenuOpen(true)
-            }}
-            className="flex items-center gap-3 justify-self-start rounded-full py-1 pl-1 pr-3 transition hover:bg-foreground/5 active:scale-[0.98] lg:hidden"
-            aria-label="Menu"
-          >
-            {avatar && <PlayerAvatar spec={avatar} size={40} ring={ring} />}
-            <div className="text-left leading-tight">
-              <div className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
-                {name}
-                <Flair id={flair} size={14} />
-              </div>
-              <div className="text-2xs text-muted-foreground/70 tabular-nums">{under}</div>
-            </div>
-          </button>
-        ) : leading === 'profile' ? (
+        {leading === 'profile' ? (
           <button
             onClick={() => {
               sound.play('tap')
               openOwn()
             }}
-            className="flex items-center gap-3 justify-self-start rounded-full py-1 pl-1 pr-3 transition hover:bg-foreground/5 active:scale-[0.98]"
+            className={cn(
+              'flex items-center gap-3 justify-self-start rounded-full py-1 pl-1 pr-3 transition hover:bg-foreground/5 active:scale-[0.98]',
+              // On a desktop the sidebar is already showing who you are.
+              nav && 'lg:hidden',
+            )}
             aria-label="Your profile"
           >
             {avatar && <PlayerAvatar spec={avatar} size={40} ring={ring} />}
@@ -257,10 +241,7 @@ export function AppBar({
         </div>
       </div>
 
-      {leading === 'profile' && !nav && (
-        <ProfileDialog open={profileOpen} onOpenChange={setProfileOpen} />
-      )}
-      {nav && <SidebarDrawer open={menuOpen} onOpenChange={setMenuOpen} />}
+      {leading === 'profile' && <ProfileDialog open={profileOpen} onOpenChange={setProfileOpen} />}
       {chrome && !nav && (
         <>
           <StyleDialog open={styleOpen} onOpenChange={setStyleOpen} />
