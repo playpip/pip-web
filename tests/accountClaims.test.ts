@@ -92,6 +92,9 @@ const NO_ACCOUNT_PHRASING: Record<string, string> = {
   'src/app/tutorial/page.tsx': 'description only',
   'src/app/poker-odds-calculator/page.tsx': 'description only',
   'src/app/layout.tsx': 'the site-wide description and share card',
+  // The home page's own search title and description (2026-12-20): the same
+  // short claim the root layout's share card makes, in the words people search.
+  'src/app/page.tsx': 'a search title, which has room for the claim and not the sentence',
   'src/app/manifest.ts': 'the install prompt',
   'src/app/opengraph-image.tsx': 'the share card',
   'src/app/hand/opengraph-image.tsx': 'the share card',
