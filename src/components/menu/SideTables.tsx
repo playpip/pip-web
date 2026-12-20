@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import { motion } from 'framer-motion'
 import { ChevronRight, Star } from 'lucide-react'
 import { SectionScreen } from './SectionScreen'
+import { TablesTabs } from './TablesTabs'
 import { CategoryArt } from './CategoryArt'
 import { VenueArt } from './VenueArt'
 import { ShelfCard, type ShelfCardVM } from './ShelfCard'
@@ -134,7 +135,8 @@ export function SideTables() {
   const cheapestSeat = Math.min(...SIDE_SHELF.map((f) => f.rooms[0].buyIn))
 
   return (
-    <SectionScreen title="Side Tables" subtitle="Other games, and Hold’em with a twist.">
+    <SectionScreen title="Tables" subtitle="Side tables: other games, and Hold’em with a twist.">
+      <TablesTabs on="side" />
       {/* Quick games first: a round of a minute or two, and the quickest way
           to play anything here (config/quickGames). */}
       {QUICK_GAMES.length > 0 && (
