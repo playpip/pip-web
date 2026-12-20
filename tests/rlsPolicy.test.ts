@@ -165,6 +165,9 @@ const DEFINERS_WITH_ARGUMENTS: Record<string, string> = {
   games_visible: 'helper, revoked from every client role',
   save_game: 'writes only the caller’s own games, solo kinds only',
   record_room_hands: 'the room server’s, granted to the service role alone',
+  // Who is due the account welcome (20261220180000_account_welcome.sql). Its
+  // arguments are a time window, not a player, and no client role may call it.
+  account_welcomes_due: 'the email sender’s, granted to the service role alone',
   player_games: 'reads a player’s games only where they show them, null across a block',
   get_game: 'reads one game only where its owner shows them, null across a block',
   admin_metrics: 'takes a number of days; returns totals, and only to a caller with the team badge',
