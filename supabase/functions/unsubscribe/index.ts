@@ -55,7 +55,33 @@ async function unsubscribe(token: string): Promise<boolean> {
     .eq('unsubscribe_token', token)
     .select('user_id')
   if (error) throw error
-  return (data ?? []).length > 0
+  if ((data ?? []).length > 0) return true
+  return await declineFromWelcome(token)
+}
+
+/**
+ * The link in the account welcome (20261220180000_account_welcome.sql). Its
+ * holder has no `email_prefs` row yet, so there is nothing to switch off:
+ * instead a row is written with both switches off, which is "do not email me"
+ * on record. If they have since turned email on, this turns it off again,
+ * like any other unsubscribe.
+ */
+async function declineFromWelcome(token: string): Promise<boolean> {
+  const { data, error } = await admin
+    .from('account_welcomes')
+    .select('user_id')
+    .eq('unsubscribe_token', token)
+    .maybeSingle()
+  if (error) throw error
+  if (!data) return false
+  const { error: writeError } = await admin
+    .from('email_prefs')
+    .upsert(
+      { user_id: data.user_id, weekly_digest: false, daily_reminder: false },
+      { onConflict: 'user_id' },
+    )
+  if (writeError) throw writeError
+  return true
 }
 
 Deno.serve(async (req) => {

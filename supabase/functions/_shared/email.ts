@@ -441,7 +441,15 @@ interface Body {
   lines: string[]
   button: { label: string; url: string } | null
   why: string
+  /**
+   * What follows the Unsubscribe link at the foot. The default points at the
+   * switches; the account welcome has no switch on to turn off.
+   */
+  after?: string
 }
+
+/** The foot's default: where the switches are. */
+const AFTER_UNSUBSCRIBE = 'or turn it off in Pip under Settings → Notifications.'
 
 function reminderBody(ctx: RenderContext): Body {
   const today = dayKey(ctx.now)
@@ -541,6 +549,46 @@ const BODIES: Record<Kind, (ctx: RenderContext) => Body> = {
   digest: digestBody,
 }
 
+/**
+ * How long after an account is made its welcome may still go, and how long
+ * the sender waits first, so a box ticked at sign-up (which gets the opt-in
+ * welcome instead) has landed before anybody is counted.
+ */
+export const ACCOUNT_WELCOME_WINDOW_MS = WELCOME_WINDOW_MS
+export const ACCOUNT_WELCOME_WAIT_MS = 10 * 60_000
+
+/** Where the email switches are. */
+export const SETTINGS_URL = `${SITE_URL}/settings`
+
+/**
+ * The one email an account gets without asking (docs/email.md rule 1): that it
+ * exists, what it keeps, and where the reminder is. An account notice, not a
+ * pitch: no offer, no price, nothing about the membership. Sent once.
+ */
+function accountWelcomeBody(): Body {
+  return {
+    subject: 'Your Pip account is ready',
+    heading: 'Your account is ready',
+    lines: [
+      'Your Roll, your streak and your rating now follow you to any device you sign in on.',
+      'This is the only email you will get unless you ask for more. If you would like one when your streak is about to end, and a summary on Mondays, you can turn those on.',
+    ],
+    button: { label: 'Turn on reminders', url: SETTINGS_URL },
+    why: 'You got this because you made a Pip account.',
+    after: 'to make sure nothing else is ever sent.',
+  }
+}
+
+/** The account welcome, rendered. Pure: same link, same bytes. */
+export function renderAccountWelcome(unsubscribeUrl: string): Rendered {
+  const body = accountWelcomeBody()
+  return {
+    subject: body.subject,
+    html: toHtml(body, unsubscribeUrl),
+    text: toText(body, unsubscribeUrl),
+  }
+}
+
 /** Subject, HTML and plain text for one email. Pure: same input, same bytes. */
 export function render(ctx: RenderContext): Rendered {
   const body = BODIES[ctx.kind](ctx)
@@ -560,7 +608,7 @@ function toText(body: Body, unsubscribeUrl: string): string {
     '--',
     body.why,
     `Unsubscribe: ${unsubscribeUrl}`,
-    'Or turn it off in Pip, under Settings → Notifications.',
+    body.after ?? 'Or turn it off in Pip, under Settings → Notifications.',
     '',
   ].join('\n')
 }
@@ -599,7 +647,7 @@ function toHtml(body: Body, unsubscribeUrl: string): string {
 <h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;font-weight:600;color:${FG};">${escapeHtml(body.heading)}</h1>
 ${body.lines.map(p).join('\n')}
 ${button}
-<p style="margin:0;font-size:13px;line-height:1.5;color:${MUTED};">${escapeHtml(body.why)} <a href="${escapeHtml(unsubscribeUrl)}" style="color:${MUTED};text-decoration:underline;">Unsubscribe</a>, or turn it off in Pip under Settings → Notifications.</p>
+<p style="margin:0;font-size:13px;line-height:1.5;color:${MUTED};">${escapeHtml(body.why)} <a href="${escapeHtml(unsubscribeUrl)}" style="color:${MUTED};text-decoration:underline;">Unsubscribe</a>${body.after === undefined ? `, ${AFTER_UNSUBSCRIBE}` : ` ${escapeHtml(body.after)}`}</p>
 </td></tr>
 </table>
 </td></tr>

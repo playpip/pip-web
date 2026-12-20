@@ -19,6 +19,7 @@ import {
   readFacts,
   readStreak,
   render,
+  renderAccountWelcome,
   sameSecret,
   snapshotOf,
   streakAtRisk,
@@ -363,6 +364,20 @@ test('send-emails claims the day before it sends, and only sends what it claimed
   t.regex(send, /headers: listUnsubscribeHeaders\(/, 'an email without one-click unsubscribe')
 })
 
+test('the account welcome is claimed before it is sent, and taken back if it is not', (t) => {
+  const send = code('supabase/functions/send-emails/index.ts')
+  const body = send.slice(send.indexOf('async function sendAccountWelcomes('))
+  const claimAt = body.indexOf(".from('account_welcomes')")
+  const sendAt = body.indexOf('await sendBatch(')
+  t.true(claimAt > 0 && sendAt > claimAt, 'sent before the row that stops a second one')
+  t.regex(body, /ignoreDuplicates: true/, 'two runs at once could both claim an account')
+  t.regex(body, /allowed\.filter\(\(a\) => tokens\.has\(a\.user_id\)\)/)
+  t.true(body.indexOf('.delete()') > sendAt, 'a failed send keeps its claim, so it never retries')
+  t.regex(body, /headers: listUnsubscribeHeaders\(/, 'an email without one-click unsubscribe')
+  // One email a day in all: whoever got it today is passed over for the rest.
+  t.regex(send, /if \(welcomed\.has\(row\.user_id\)\) continue/)
+})
+
 test('unsubscribe can only switch email off', (t) => {
   const unsub = code('supabase/functions/unsubscribe/index.ts')
   t.regex(unsub, /\.update\(\{ weekly_digest: false, daily_reminder: false \}\)/)
@@ -473,4 +488,37 @@ test('the day after a streak ends, one email offers day 1', (t) => {
   const email = render({ kind: 'reminder', now: at(WED, 18), facts: lapsed, prefs, unsubscribeUrl })
   t.is(email.subject, 'Start a new streak today')
   t.regex(email.text, /Your 9-day streak ended at midnight/)
+})
+
+// --- the account welcome ----------------------------------------------------
+
+test('the account welcome says the account exists, and sells nothing', (t) => {
+  const url = 'https://playpip.io/unsubscribe?token=abc'
+  const email = renderAccountWelcome(url)
+  t.is(email.subject, 'Your Pip account is ready')
+  // It is the one email sent without being asked for, so it says so and
+  // carries the way to refuse anything further.
+  t.regex(email.text, /only email you will get unless you ask for more/)
+  t.true(email.text.includes(`Unsubscribe: ${url}`))
+  t.true(email.html.includes(url))
+  t.regex(email.text, /to make sure nothing else is ever sent/)
+  // An account notice, not a pitch: nothing about the membership or a price.
+  for (const body of [email.text, email.html]) {
+    t.notRegex(body, /member|£|\$|price|upgrade|offer/i)
+  }
+  // The other emails' foot points at switches this player has not turned on.
+  t.notRegex(email.text, /turn it off in Pip/)
+  t.deepEqual(renderAccountWelcome(url), email, 'same link, same bytes')
+})
+
+test('the opted-in emails keep their own foot', (t) => {
+  const email = render({
+    kind: 'welcome',
+    now: new Date('2026-12-21T10:00:00Z'),
+    facts: null,
+    prefs: { weekly_digest: true, daily_reminder: true, digest_snapshot: null },
+    unsubscribeUrl: 'https://playpip.io/unsubscribe?token=abc',
+  })
+  t.regex(email.text, /Or turn it off in Pip, under Settings → Notifications\./)
+  t.regex(email.html, /Unsubscribe<\/a>, or turn it off in Pip under Settings → Notifications\./)
 })
