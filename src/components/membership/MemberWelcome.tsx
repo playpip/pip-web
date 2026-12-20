@@ -4,9 +4,10 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { ChevronRight, Star } from 'lucide-react'
 import { tappedFeature } from '@/config/membership'
-import { trackOnce } from '@/lib/analytics'
+import { track, trackOnce } from '@/lib/analytics'
 import { awaitMembership } from '@/lib/membership/billing'
 import { FIRST_CHECKS, LATE_CHECKS } from '@/lib/membership/pollRow'
+import { startList } from '@/lib/membership/startList'
 import { sound } from '@/lib/sound'
 import { useHydrated } from '@/lib/useHydrated'
 import { cn } from '@/lib/utils'
@@ -19,7 +20,12 @@ const quietButton =
   'flex h-12 w-full items-center justify-center gap-1.5 rounded-2xl bg-foreground/[0.07] text-sm font-semibold transition hover:bg-foreground/[0.12]'
 
 /**
- * Back from Stripe. Nothing here grants anything: arriving only changes what
+ * Back from paying: Stripe on the web, the store's sheet in the app
+ * (`StoreJoin`). Once the membership is there it lists where to start
+ * (`lib/membership/startList`), with what the buyer tapped on the way in at
+ * the top. Before 2026-12-20 it was one button to the lobby.
+ *
+ * Nothing here grants anything: arriving only changes what
  * the page says while the membership row is fetched, and `member` still comes
  * from the table the client cannot write.
  */
@@ -86,13 +92,44 @@ export function MemberWelcome() {
     )
   }
 
+  // Only once the row is there: before that every row leads to a padlock.
+  const rows = member ? startList(tapped?.id) : []
+
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-6 py-14">
       <h1 className="text-center text-3xl font-semibold tracking-tight">Welcome in</h1>
       <p className="mt-2 text-center text-muted-foreground">Thanks for joining Pip.</p>
       <div className="mt-8">{status}</div>
+      {rows.length > 0 && (
+        <section className="mt-8">
+          <h2 className="px-1 text-2xs font-medium uppercase tracking-wider text-muted-foreground">
+            Where to start
+          </h2>
+          <ul className="mt-2 flex flex-col divide-y divide-foreground/10 overflow-hidden rounded-2xl border border-foreground/10 bg-foreground/[0.02]">
+            {rows.map((row) => (
+              <li key={row.id}>
+                <Link
+                  href={row.href}
+                  onClick={() => {
+                    sound.play('tap')
+                    track('member-welcome-row-tapped')
+                  }}
+                  className="group flex min-h-11 items-center gap-3 p-4 transition hover:bg-foreground/[0.04] active:bg-foreground/[0.06]"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-base font-semibold leading-snug">{row.title}</span>
+                    <span className="mt-0.5 block text-sm text-muted-foreground">{row.line}</span>
+                  </span>
+                  <ChevronRight className="size-5 shrink-0 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-foreground" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <div className="mt-6 flex flex-col gap-3">
-        {tapped?.place && (
+        {/* Before the list is there, the one thing they tapped keeps its button. */}
+        {rows.length === 0 && tapped?.place && (
           <Link
             href={tapped.place.href}
             onClick={() => sound.play('tap')}
@@ -105,7 +142,7 @@ export function MemberWelcome() {
         <Link
           href="/game"
           onClick={() => sound.play('tap')}
-          className={cn(tapped?.place ? quietButton : primaryButton)}
+          className={cn(rows.length > 0 || tapped?.place ? quietButton : primaryButton)}
         >
           Continue to the lobby
           <ChevronRight className="size-4" />

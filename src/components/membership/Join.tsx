@@ -11,8 +11,9 @@
 // are counted here, so a join from the sheet counts as one from the page
 // (docs/membership.md, Counting the funnel).
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useCallback } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { motion, useInView } from 'framer-motion'
 import { Check, ChevronRight, Lock, Star } from 'lucide-react'
 import {
@@ -582,6 +583,15 @@ function StoreJoin({ plan, planName }: { plan: Exclude<Plan, 'lifetime'>; planNa
   // the first ~15 seconds of checks. A new object each time, so a Restore after
   // a wait ran out starts a fresh one.
   const [late, setLate] = useState<{ bought: boolean } | null>(null)
+  // A purchase that has reached Pip goes to the same welcome a Stripe checkout
+  // lands on (`MemberWelcome`), carrying what was tapped on the way in. Before
+  // 2026-12-20 the app had no welcome: the page turned to "You're a member"
+  // and that was all. A restore bought nothing, so it stays where it is.
+  const router = useRouter()
+  const welcome = useCallback(
+    () => router.push(`/membership/welcome${window.location.search}`),
+    [router],
+  )
 
   // Keep asking while this screen is open. Once the row lands the page shows
   // the member's view and this unmounts, which ends the wait.
@@ -589,6 +599,7 @@ function StoreJoin({ plan, planName }: { plan: Exclude<Plan, 'lifetime'>; planNa
     if (!late) return
     let live = true
     void keepWaitingForRow(() => live, late.bought).then((member) => {
+      if (live && member && late.bought) welcome()
       if (live && !member)
         setNote(
           late.bought
@@ -599,7 +610,7 @@ function StoreJoin({ plan, planName }: { plan: Exclude<Plan, 'lifetime'>; planNa
     return () => {
       live = false
     }
-  }, [late, storeName])
+  }, [late, storeName, welcome])
 
   const act = async (action: () => Promise<StoreResult>, bought: boolean) => {
     sound.play('tap')
@@ -607,6 +618,7 @@ function StoreJoin({ plan, planName }: { plan: Exclude<Plan, 'lifetime'>; planNa
     setNote(null)
     const result = await action()
     setBusy(false)
+    if (result.ok && result.member && bought) welcome()
     if (result.ok && !result.member) {
       if (bought || result.found) {
         setNote(

@@ -243,6 +243,17 @@ the welcome flow's membership step was seen 69 times and tapped through twice. S
   lines (`MEMBER_LINES`, the report first), and Free with what stays free. Free starts picked,
   as before; nothing is hidden behind either.
 
+## The welcome after paying (2026-12-20)
+
+`/membership/welcome` (`MemberWelcome`) is where a new member lands: from Stripe on the web, and
+since 2026-12-20 from the store's sheet in the app too (`StoreJoin` pushes to it once the row is
+there; a restore does not). Once the membership row has arrived it lists **where to start**
+(`lib/membership/startList`): the report, the last session's review, the side tables, the drills,
+the lessons and multiplayer, each one tap away. Each row is tied to a feature id and shows only
+where that feature is sellable, and the one the buyer tapped on the way in (`?for=`) is moved to
+the top. Before this it was one button to the lobby, plus one to the tapped feature if there was
+one. Tapping a row sends `member-welcome-row-tapped`.
+
 ## The plans sheet in the welcome flow (2026-11-04)
 
 "See membership plans" on the welcome flow's last step used to go to `/membership`, which took
