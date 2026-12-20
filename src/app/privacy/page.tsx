@@ -261,9 +261,11 @@ export default function PrivacyPage() {
           report and their last session, and we count that the member card was shown, that its
           report row was tapped and that its review row was tapped, and at the end of a run that the
           report button on the end card was tapped. A session review opens on a summary, and we
-          count that the review summary was shown and that a review was started. On Android phones a
-          row at the top offers to add Pip to your home screen, and we count that the install row
-          was shown, that its install button was tapped and that Pip was added to a home screen.{' '}
+          count that the review summary was shown and that a review was started. A new member’s
+          welcome lists where to start, and we count that a row on the member welcome was tapped. On
+          Android phones a row at the top offers to add Pip to your home screen, and we count that
+          the install row was shown, that its install button was tapped and that Pip was added to a
+          home screen.{' '}
           {ratingEnabled() &&
             'For the Pip Rating we count that someone opened their rating and that someone opened the leaderboard. '}{' '}
           That tells us where people stop, not who they are. No cookies, no fingerprinting, no
