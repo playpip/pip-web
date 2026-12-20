@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { GuideLink, GuidePage, GuideTable, Lead, TryIt } from '@/components/learn/Guide'
 import { DoItWithWebb } from '@/components/learn/DoItWithWebb'
+import { WebbFace } from '@/components/learn/WebbFace'
 import { SameHandThreeSeats } from '@/components/learn/SameHandThreeSeats'
 import { TheOrder } from '@/components/learn/TheOrder'
 import { Section } from '@/components/marketing/LegalPage'
@@ -281,7 +282,7 @@ export default function PositionGuide() {
       {/* The lesson that plays this page out at a table. After the prose and
           before the one call to play, so it adds a door without touching a
           word of the teaching. */}
-      <DoItWithWebb lesson="position" />
+      <DoItWithWebb lesson="position" face={<WebbFace />} />
 
       <TryIt>
         <p>
