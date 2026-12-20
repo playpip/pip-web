@@ -110,7 +110,9 @@ export function Home() {
       <motion.div
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
-        className="flex flex-col items-start py-10 text-left lg:pt-2 lg:pb-8"
+        // A phone ends on a button now (HomePlay), which wants the cards close
+        // under it, not the 40px a line of text had.
+        className="flex flex-col items-start pt-10 pb-5 text-left lg:pt-2 lg:pb-8"
       >
         {/* Three levels and no more (Will, 2026-11-05): the greeting, the big
             number with its day, then one quiet row of secondary stats. */}
