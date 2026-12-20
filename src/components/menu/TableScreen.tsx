@@ -13,9 +13,9 @@
 // Whether you may sit down is asked of `lib/sitDown`, the function the route
 // asks, so a page that offers a table is a page whose button seats you.
 
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { motion } from 'framer-motion'
 import { ChevronRight, Lock, Star } from 'lucide-react'
 import { PageShell } from '@/components/PageShell'
@@ -135,22 +135,32 @@ interface Back {
   label: string
 }
 
-/** Back to the lobby, when the page was opened from it (`?from=home`). */
-function backFor(fallback: Back): Back {
-  const from = new URLSearchParams(window.location.search).get('from')
+/**
+ * Back to the lobby, when the page was opened from it (`?from=home`).
+ *
+ * Read through `useSearchParams`, not `window.location`: on a client-side
+ * navigation the address bar is only updated after the new page first renders,
+ * so `window.location` still held Home's own query, found no `from`, and back
+ * from a table opened on Home went to Venues (Will, 2026-12-20). The review
+ * screen learned the same thing about `?game=`.
+ */
+function useBack(fallback: Back): Back {
+  const from = useSearchParams().get('from')
   return from === 'home' ? { href: '/game', label: 'Menu' } : fallback
 }
 
 function Screen({
-  back,
+  back: fallback,
   title,
   children,
 }: {
+  /** Where back goes when the page was not opened from the lobby. */
   back: Back
   title: string
   children: React.ReactNode
 }) {
   const router = useRouter()
+  const back = useBack(fallback)
   return (
     <PageShell
       leading="back"
@@ -406,7 +416,13 @@ function homeOf(venue: Venue): Back {
 export function VenueScreen({ id }: { id: string }) {
   const ready = useRequireProfile()
   if (!ready) return <Splash />
-  return <VenueScreenBody id={id} />
+  // `useBack` reads the query, which a statically exported page may only do
+  // under a Suspense boundary.
+  return (
+    <Suspense fallback={<Splash />}>
+      <VenueScreenBody id={id} />
+    </Suspense>
+  )
 }
 
 function VenueScreenBody({ id }: { id: string }) {
@@ -437,7 +453,7 @@ function VenueScreenBody({ id }: { id: string }) {
 
   const name = challenger?.name ?? venue.name
   return (
-    <Screen back={backFor(homeOf(venue))} title={name}>
+    <Screen back={homeOf(venue)} title={name}>
       <TableCard
         art={cover(venue, venue.accent, challenger)}
         accent={venue.accent}
@@ -472,7 +488,13 @@ function VenueScreenBody({ id }: { id: string }) {
 export function FamilyScreen({ id }: { id: string }) {
   const ready = useRequireProfile()
   if (!ready) return <Splash />
-  return <FamilyScreenBody id={id} />
+  // `useBack` reads the query, which a statically exported page may only do
+  // under a Suspense boundary.
+  return (
+    <Suspense fallback={<Splash />}>
+      <FamilyScreenBody id={id} />
+    </Suspense>
+  )
 }
 
 function FamilyScreenBody({ id }: { id: string }) {
@@ -497,7 +519,7 @@ function FamilyScreenBody({ id }: { id: string }) {
   const play = (venue: Venue) => router.push(playPath(venue))
 
   return (
-    <Screen back={backFor({ href: '/game/side', label: 'Side Tables' })} title={family.game}>
+    <Screen back={{ href: '/game/side', label: 'Side Tables' }} title={family.game}>
       <TableCard
         art={
           <VenueArt id={family.art} accent={family.accent} className="absolute inset-0 size-full" />
