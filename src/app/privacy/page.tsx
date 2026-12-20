@@ -275,9 +275,11 @@ export default function PrivacyPage() {
           bottom bar was tapped. Home on a phone has a Play button under your number, and we count
           that Play on Home was tapped. An account that has never answered about email is asked once
           on Home, and we count that the email question was shown, that email was turned on from it
-          and that the email question was put away. On Android phones a row at the top offers to add
-          Pip to your home screen, and we count that the install row was shown, that its install
-          button was tapped and that Pip was added to a home screen.{' '}
+          and that the email question was put away. A play button on a page you arrive at from a
+          search sits you straight down, and we count that someone was dealt in from a page. On
+          Android phones a row at the top offers to add Pip to your home screen, and we count that
+          the install row was shown, that its install button was tapped and that Pip was added to a
+          home screen.{' '}
           {ratingEnabled() &&
             'For the Pip Rating we count that someone opened their rating and that someone opened the leaderboard. '}{' '}
           That tells us where people stop, not who they are. No cookies, no fingerprinting, no

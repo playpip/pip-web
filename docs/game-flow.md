@@ -194,6 +194,15 @@ regulars, so `draftCast` tops it up from the rest of the cast, at the room's own
 
 ## The welcome flow
 
+**One tap from a landing page (2026-12-20).** `/play/now` (`app/play/now`) is the one way in
+that skips the flow's first step: it makes a placeholder player (`ensurePlayer`, the name
+"Player" and a random face) and sits the visitor down. `/play-poker-free-no-signup` links to it
+and lands a new visitor at the Welcome Table; `/five-card-draw` links to `/play/now?to=draw-200`
+and lands them at The Parlour's first stake. `dealHref` asks `refuseSitDown` as a non-member,
+so only a free table the Roll covers can be asked for, and anything else falls back to the
+Welcome Table, or the lobby's own pick for a player who has had it. The lobby already offers
+"Choose a name" to anybody playing as the placeholder. One event, `landing-dealt-in`.
+
 A new player's way in (Will, 2026-10-07), `/welcome`, four steps with a progress bar
 (`components/onboarding/WelcomeFlow`):
 

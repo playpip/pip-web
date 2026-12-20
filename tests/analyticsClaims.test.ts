@@ -80,6 +80,7 @@ const DESCRIBED_ON_PRIVACY: Record<string, string> = {
   'email-ask-seen': 'the email question was shown',
   'email-ask-on': 'email was turned on from it',
   'email-ask-dismissed': 'the email question was put away',
+  'landing-dealt-in': 'someone was dealt in from a page',
   'install-banner-seen': 'the install row was shown',
   'install-banner-tapped': 'its install button was tapped',
   'app-installed': 'Pip was added to a home screen',
