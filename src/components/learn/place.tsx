@@ -10,10 +10,13 @@
 // frame, with nothing to settle on hydration.
 
 import { createContext, useContext } from 'react'
+import dynamic from 'next/dynamic'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
-import { PageShell } from '@/components/PageShell'
 import { LegalPage } from '@/components/marketing/LegalPage'
+
+// The app's shell, fetched only where it is drawn. A website page never asks
+// for it (see InAppFrame); an in-app page is prerendered with it as before.
+const InAppFrame = dynamic(() => import('./InAppFrame').then((m) => m.InAppFrame))
 
 const Place = createContext(false)
 
@@ -69,7 +72,6 @@ export function LearnFrame({
   children: React.ReactNode
 }) {
   const inApp = useInApp()
-  const router = useRouter()
   if (!inApp) {
     return (
       <LegalPage
@@ -80,13 +82,5 @@ export function LearnFrame({
       </LegalPage>
     )
   }
-  return (
-    <PageShell leading="back" backLabel="Learn" onBack={() => router.push('/game/learn')}>
-      {/* Left-aligned with the nav bar, capped at a readable measure. */}
-      <article className="w-full max-w-2xl pb-10">
-        <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">{title}</h1>
-        <div className="mt-8 break-words">{children}</div>
-      </article>
-    </PageShell>
-  )
+  return <InAppFrame title={title}>{children}</InAppFrame>
 }

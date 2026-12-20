@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ArrowRight, Calculator, Target } from 'lucide-react'
-import { PlayerAvatar } from '@/components/PlayerAvatar'
+import { WebbFace } from '@/components/learn/WebbFace'
 import { CourseShelf } from '@/components/learn/CourseShelf'
 import { LegalPage } from '@/components/marketing/LegalPage'
 import { characterById } from '@/config/cast'
@@ -83,7 +83,7 @@ export default function LearnPage() {
           the links underneath it. */}
       {webb && (
         <div className="mb-8 flex items-center gap-4">
-          <PlayerAvatar spec={webb.avatar} size={56} />
+          <WebbFace size={56} />
           <div className="min-w-0">
             <p className="font-medium">Webb</p>
             <p className="text-md leading-relaxed text-muted-foreground">

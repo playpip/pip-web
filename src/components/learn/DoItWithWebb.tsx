@@ -2,8 +2,6 @@
 
 import Link from 'next/link'
 import { ArrowRight, Lock } from 'lucide-react'
-import { PlayerAvatar } from '@/components/PlayerAvatar'
-import { characterById } from '@/config/cast'
 import { type LessonId, canTakeLesson, lessonById } from '@/config/lessons'
 import { sound } from '@/lib/sound'
 import { useHydrated } from '@/lib/useHydrated'
@@ -24,9 +22,18 @@ import { useEntitlement, useMembership } from '@/store/entitlement'
  * Out of the Markdown mirrors, like the guides' widgets: it is a way into the
  * app, not part of the prose.
  */
-export function DoItWithWebb({ lesson: id }: { lesson: LessonId }) {
+export function DoItWithWebb({
+  lesson: id,
+  face,
+}: {
+  lesson: LessonId
+  /**
+   * Webb's face, drawn by the page (`<WebbFace />`). A prop rather than drawn
+   * here, so the avatar generator is not in a guide's script: see CastFace.
+   */
+  face?: React.ReactNode
+}) {
   const lesson = lessonById(id)
-  const webb = characterById('webb')
   const hydrated = useHydrated()
   const member = useEntitlement()
   const settled = useMembership((state) => state.checked)
@@ -42,7 +49,7 @@ export function DoItWithWebb({ lesson: id }: { lesson: LessonId }) {
         data-mirror="skip"
         className="group flex flex-col items-start gap-4 rounded-2xl border border-foreground/10 bg-foreground/[0.03] p-5 transition hover:border-foreground/20 hover:bg-foreground/[0.05] active:scale-[0.99] motion-reduce:transition-none motion-reduce:active:scale-100 @[20rem]:flex-row @[20rem]:items-center"
       >
-        {webb && <PlayerAvatar spec={webb.avatar} size={48} className="shrink-0" />}
+        {face}
         <span className="w-full min-w-0 @[20rem]:w-auto @[20rem]:flex-1">
           <span className="block text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">
             Do it with Webb
