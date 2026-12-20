@@ -1,5 +1,7 @@
 'use client'
 
+import { useState } from 'react'
+
 import { useRouter } from 'next/navigation'
 import { motion } from 'framer-motion'
 import { ChevronRight, Lock } from 'lucide-react'
@@ -9,7 +11,7 @@ import { useMoney } from '@/lib/useMoney'
 import { useSpendableRoll } from '@/lib/useSpendableRoll'
 import { sound } from '@/lib/sound'
 import { SectionScreen } from './SectionScreen'
-import { TablesTabs } from './TablesTabs'
+import { arrivedByTab, TablesTabs } from './TablesTabs'
 import { CategoryArt } from './CategoryArt'
 import { useRequireProfile } from './useRequireProfile'
 
@@ -20,6 +22,8 @@ import { useRequireProfile } from './useRequireProfile'
  * (TableScreen); sitting down happens from there.
  */
 export function RailBrowser() {
+  // Opened by a tab of the Tables screen: the header stands still.
+  const [still] = useState(arrivedByTab)
   const ready = useRequireProfile()
   const router = useRouter()
   const spendable = useSpendableRoll()
@@ -28,6 +32,7 @@ export function RailBrowser() {
 
   return (
     <SectionScreen
+      still={still}
       title="Tables"
       subtitle="The Rail: cash tables. Sit down, stand up when you like — the chips in front of you are yours."
     >

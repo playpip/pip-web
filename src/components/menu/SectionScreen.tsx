@@ -11,16 +11,19 @@ import { PageShell } from '@/components/PageShell'
 export function SectionScreen({
   title,
   subtitle,
+  still = false,
   children,
 }: {
   title: string
   subtitle?: string
+  /** No enter: for a screen reached by a tab of the one it replaces (TablesTabs). */
+  still?: boolean
   children: React.ReactNode
 }) {
   return (
     <PageShell leading="back">
       <motion.div
-        initial={{ opacity: 0, y: 12 }}
+        initial={still ? false : { opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35, ease: 'easeOut' }}
         className="flex flex-1 flex-col"

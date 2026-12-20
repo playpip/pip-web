@@ -18,6 +18,19 @@ import { cn } from '@/lib/utils'
 
 export type TablesTab = 'ladder' | 'rail' | 'side'
 
+// A tab is a link to another route, so the screen it opens is a new page and
+// would play its enter again: the title and the tabs sliding up on every tap,
+// as though the player had gone somewhere (Will, 2026-12-20). A tap on a tab
+// leaves a mark here, and the screen it opens reads it once and stands still.
+let fromTab = false
+
+/** True once, on the screen a tab was just tapped to open. */
+export function arrivedByTab(): boolean {
+  const was = fromTab
+  fromTab = false
+  return was
+}
+
 export const TABLES_TABS: readonly { id: TablesTab; href: string; label: string }[] = [
   { id: 'ladder', href: '/game/ladder', label: 'The Ladder' },
   { id: 'rail', href: '/game/rail', label: 'Cash' },
@@ -33,7 +46,10 @@ export function TablesTabs({ on }: { on: TablesTab }) {
             <Link
               href={tab.href}
               aria-current={tab.id === on ? 'page' : undefined}
-              onClick={() => sound.play('tap')}
+              onClick={() => {
+                sound.play('tap')
+                if (tab.id !== on) fromTab = true
+              }}
               className={cn(
                 'flex min-h-11 items-center rounded-xl px-4 text-sm font-medium transition',
                 tab.id === on
