@@ -58,7 +58,19 @@ export function GuideChart({ slug }: { slug: string }) {
  * and the sibling links at the foot. Siblings that haven't been written yet
  * are dropped by relatedGuides(), so the block simply gets shorter.
  */
-export function GuidePage({ slug, children }: { slug: string; children: React.ReactNode }) {
+export function GuidePage({
+  slug,
+  faq,
+  children,
+}: {
+  slug: string
+  /**
+   * Questions the page answers in so many words, for FAQ structured data. The
+   * page renders the same array, so the markup says what the page says.
+   */
+  faq?: readonly { q: string; a: string }[]
+  children: React.ReactNode
+}) {
   const guide = guideBySlug(slug)
   if (!guide) throw new Error(`No registry entry for /learn/${slug} — add one to config/learn.ts`)
   const siblings = relatedGuides(slug)
@@ -69,6 +81,7 @@ export function GuidePage({ slug, children }: { slug: string; children: React.Re
     headline: guide.metaTitle,
     description: guide.description,
     datePublished: guide.date,
+    dateModified: guide.updated ?? guide.date,
     mainEntityOfPage: { '@type': 'WebPage', '@id': `${SITE}/learn/${guide.slug}` },
     author: { '@type': 'Organization', name: 'Pip', url: SITE },
     publisher: { '@type': 'Organization', name: 'Pip', url: SITE },
@@ -88,6 +101,23 @@ export function GuidePage({ slug, children }: { slug: string; children: React.Re
         // biome-ignore lint/security/noDangerouslySetInnerHtml: a build-time constant, no user input
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
+      {faq && faq.length > 0 && (
+        <script
+          type="application/ld+json"
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: a build-time constant, no user input
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              '@context': 'https://schema.org',
+              '@type': 'FAQPage',
+              mainEntity: faq.map((entry) => ({
+                '@type': 'Question',
+                name: entry.q,
+                acceptedAnswer: { '@type': 'Answer', text: entry.a },
+              })),
+            }),
+          }}
+        />
+      )}
 
       {/* The hero is a title card for a visitor from a search. Inside the app
           the page already has its title and its place on the shelf. */}

@@ -36,7 +36,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   }))
   const guides: MetadataRoute.Sitemap = LEARN_GUIDES.map((guide) => ({
     url: `${BASE}/learn/${guide.slug}`,
-    lastModified: guide.date,
+    lastModified: guide.updated ?? guide.date,
   }))
   return [...pages, ...posts, ...guides]
 }

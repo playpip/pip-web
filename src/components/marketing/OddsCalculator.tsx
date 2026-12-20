@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { RotateCcw } from 'lucide-react'
+import { Link2, RotateCcw } from 'lucide-react'
 import { PlayingCard } from '@/components/PlayingCard'
 import {
   type Card,
@@ -22,6 +22,10 @@ import {
   formatBand,
   formatQuoted,
 } from '@/lib/poker/oddsQuote'
+import { EMPTY_SPOT, type OddsSpot, encodeSpot, parseSpot } from '@/lib/poker/oddsLink'
+import { type MatchInput, createMatchRunner } from '@/lib/poker/oddsMatch'
+import { useCopied } from '@/lib/useCopied'
+import { useHydrated } from '@/lib/useHydrated'
 import { cn } from '@/lib/utils'
 
 /**
@@ -33,10 +37,19 @@ import { cn } from '@/lib/utils'
  * rank and then a suit: two taps, both of them a real target, and it fits on
  * the narrowest screen we support without a scroll.
  *
- * There is no mode and nothing to aim: a card goes in the first empty slot,
- * hole cards before the board. Tap a card you have already placed to take it
- * back out. Nothing is scored, nothing is generated and nothing is remembered
- * between visits, which is the line that keeps the free things free.
+ * Nothing to aim: a card goes in the first empty slot, your cards, then theirs
+ * if you are asking about one hand, then the board. Tap a card you have
+ * already placed to take it back out. Nothing is scored, nothing is generated
+ * and nothing is remembered between visits, which is the line that keeps the
+ * free things free.
+ *
+ * **Two questions** (2026-12-20). Against a number of random hands, as it
+ * always did, or against one hand you name: "aces against kings" is what
+ * people type, and the calculator could not answer it. The second is
+ * `lib/poker/oddsMatch`; both runners have one shape, so there is one readout.
+ *
+ * **The address carries the spot** (`lib/poker/oddsLink`), so an answer can be
+ * sent to somebody and the link works the same number out again.
  *
  * All the arithmetic, and every claim the readout makes about it, is in
  * lib/poker/oddsQuote.ts and pinned by tests/oddsQuote.test.ts.
@@ -56,33 +69,79 @@ const TIME_BUDGET_MS = 6_000
 /** Milliseconds between repaints while a run refines. */
 const PAINT_EVERY_MS = 250
 
+/** What a run is asked: a hand against random hands, or against one named hand. */
+type Question = { kind: 'field'; input: OddsInput } | { kind: 'match'; input: MatchInput }
+
 interface RunState {
   /** The spot this result belongs to, by identity. See `current` below. */
-  input: OddsInput
+  input: Question
   quote: OddsQuote | null
   progress: number
   settled: boolean
 }
 
+/**
+ * The calculator, opened on whatever spot the address names. The address is
+ * only readable in the browser, so the first paint is the empty calculator and
+ * the one after it starts from the link: remounted by key rather than set from
+ * an effect (docs/development.md).
+ */
 export function OddsCalculator() {
-  const [hole, setHole] = useState<Card[]>([])
-  const [board, setBoard] = useState<Card[]>([])
-  const [opponents, setOpponents] = useState(1)
+  const hydrated = useHydrated()
+  return (
+    <Calculator
+      key={hydrated ? 'browser' : 'server'}
+      start={hydrated ? parseSpot(window.location.search) : EMPTY_SPOT}
+      live={hydrated}
+    />
+  )
+}
+
+function Calculator({
+  start,
+  live,
+}: {
+  start: OddsSpot
+  /**
+   * False for the first, empty paint. That one must not write the address:
+   * it would wipe the link's cards before the next paint could read them.
+   */
+  live: boolean
+}) {
+  const [hole, setHole] = useState<Card[]>(start.hole)
+  const [villain, setVillain] = useState<Card[]>(start.villain)
+  const [board, setBoard] = useState<Card[]>(start.board)
+  const [opponents, setOpponents] = useState(start.opponents)
+  const [versus, setVersus] = useState(start.versus)
   const [rank, setRank] = useState<Rank | null>(null)
   const [run, setRun] = useState<RunState | null>(null)
+  const [copied, copy] = useCopied()
 
-  const chosen = useMemo(() => [...hole, ...board], [hole, board])
+  const chosen = useMemo(
+    () => [...hole, ...(versus ? villain : []), ...board],
+    [hole, villain, versus, board],
+  )
   const used = useMemo(() => new Set(chosen.map(cardToString)), [chosen])
 
   // A board is nothing, a flop, a turn or a river. One or two cards is a
   // half-dealt board, not a spot, so it gets a nudge rather than a number.
   const boardReady = board.length === 0 || board.length >= 3
-  const ready = hole.length === 2 && boardReady
+  const ready = hole.length === 2 && boardReady && (!versus || villain.length === 2)
 
-  const input = useMemo<OddsInput | null>(
-    () => (ready ? { hole, community: board, opponents } : null),
-    [ready, hole, board, opponents],
-  )
+  const input = useMemo<Question | null>(() => {
+    if (!ready) return null
+    return versus
+      ? { kind: 'match', input: { hole, villain, community: board } }
+      : { kind: 'field', input: { hole, community: board, opponents } }
+  }, [ready, versus, hole, villain, board, opponents])
+
+  // The address follows the cards, so copying it at any moment copies the
+  // spot. `replaceState`, not a navigation: nothing to go back through.
+  const query = encodeSpot({ hole, villain, board, opponents, versus })
+  useEffect(() => {
+    if (!live) return
+    window.history.replaceState(null, '', query ? `?${query}` : window.location.pathname)
+  }, [query, live])
 
   // Results are matched to the spot they were computed for by object identity
   // rather than cleared when the spot changes. Clearing would mean a setState
@@ -93,7 +152,8 @@ export function OddsCalculator() {
   useEffect(() => {
     if (!input) return
 
-    const runner = createOddsRunner(input)
+    const runner =
+      input.kind === 'match' ? createMatchRunner(input.input) : createOddsRunner(input.input)
     const startedAt = performance.now()
     let cancelled = false
     let timer = 0
@@ -132,18 +192,30 @@ export function OddsCalculator() {
   const place = (card: Card) => {
     setRank(null)
     if (hole.length < 2) setHole([...hole, card])
+    else if (versus && villain.length < 2) setVillain([...villain, card])
     else if (board.length < 5) setBoard([...board, card])
   }
 
   const clearAll = () => {
     setHole([])
+    setVillain([])
     setBoard([])
     setRank(null)
   }
 
   // Where the next card lands, so the slot can say so before it is tapped.
-  const nextSlot: 'hole' | 'board' | null =
-    hole.length < 2 ? 'hole' : board.length < 5 ? 'board' : null
+  const nextSlot: 'hole' | 'villain' | 'board' | null =
+    hole.length < 2
+      ? 'hole'
+      : versus && villain.length < 2
+        ? 'villain'
+        : board.length < 5
+          ? 'board'
+          : null
+
+  const copyLink = () => {
+    void navigator.clipboard?.writeText(window.location.href).then(() => copy())
+  }
 
   return (
     <section
@@ -162,6 +234,45 @@ export function OddsCalculator() {
       />
 
       <div className="mt-6">
+        <FieldLabel>Against</FieldLabel>
+        <div className="mt-2 grid grid-cols-2 gap-1.5">
+          {(
+            [
+              [false, 'Random hands'],
+              [true, 'One hand I name'],
+            ] as const
+          ).map(([value, label]) => (
+            <button
+              key={label}
+              type="button"
+              onClick={() => setVersus(value)}
+              aria-pressed={versus === value}
+              className={cn(
+                'min-h-11 rounded-lg border px-2 py-2 text-sm font-medium transition',
+                versus === value
+                  ? 'border-foreground/25 bg-foreground/[0.08] text-foreground'
+                  : 'border-foreground/10 text-muted-foreground hover:border-foreground/25 hover:text-foreground',
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {versus && (
+        <div className="mt-6">
+          <Slots
+            label="Their cards"
+            cards={villain}
+            capacity={2}
+            active={nextSlot === 'villain'}
+            onRemove={(i) => setVillain(villain.filter((_, at) => at !== i))}
+          />
+        </div>
+      )}
+
+      <div className="mt-6">
         <Slots
           label="The board"
           hint="Leave it empty for preflop"
@@ -176,7 +287,7 @@ export function OddsCalculator() {
         <Picker rank={rank} used={used} full={nextSlot === null} onRank={setRank} onCard={place} />
       </div>
 
-      <div className="mt-6">
+      <div className={cn('mt-6', versus && 'hidden')}>
         <FieldLabel>Opponents</FieldLabel>
         {/* Eight across while they fit, four at a big text size (the section
             is a container, so this counts in rem). */}
@@ -201,18 +312,37 @@ export function OddsCalculator() {
       </div>
 
       <div className="mt-6 border-t border-foreground/10 pt-5">
-        <Readout ready={ready} hole={hole} board={board} run={current} />
+        <Readout
+          ready={ready}
+          hole={hole}
+          board={board}
+          run={current}
+          versus={versus}
+          theirs={villain.length}
+        />
       </div>
 
       {chosen.length > 0 && (
-        <button
-          type="button"
-          onClick={clearAll}
-          className="mt-5 inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm text-muted-foreground transition hover:bg-foreground/[0.06] hover:text-foreground"
-        >
-          <RotateCcw className="size-3.5" />
-          Start again
-        </button>
+        <div className="mt-5 flex flex-wrap gap-1">
+          {ready && (
+            <button
+              type="button"
+              onClick={copyLink}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 py-2 text-sm text-muted-foreground transition hover:bg-foreground/[0.06] hover:text-foreground"
+            >
+              <Link2 className="size-3.5" />
+              <span aria-live="polite">{copied ? 'Link copied' : 'Copy a link to this'}</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={clearAll}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 py-2 text-sm text-muted-foreground transition hover:bg-foreground/[0.06] hover:text-foreground"
+          >
+            <RotateCcw className="size-3.5" />
+            Start again
+          </button>
+        </div>
       )}
     </section>
   )
@@ -302,7 +432,7 @@ function Picker({
   if (full) {
     return (
       <p className="text-md text-muted-foreground">
-        That is two cards and a full board. Tap a card to take it back out.
+        Every slot is full. Tap a card to take it back out.
       </p>
     )
   }
@@ -377,18 +507,26 @@ function Readout({
   hole,
   board,
   run,
+  versus,
+  theirs,
 }: {
   ready: boolean
   hole: Card[]
   board: Card[]
   run: RunState | null
+  /** Asking about one named hand. */
+  versus: boolean
+  /** How many of their cards are placed. */
+  theirs: number
 }) {
   if (!ready) {
     return (
       <p className="text-md text-muted-foreground">
         {hole.length < 2
           ? 'Pick your two cards and the number appears here.'
-          : `A flop is three cards. Add ${3 - board.length} more, or take ${board.length === 1 ? 'it' : 'them'} back off to work it out preflop.`}
+          : versus && theirs < 2
+            ? `Now their ${theirs === 1 ? 'other card' : 'two cards'}.`
+            : `A flop is three cards. Add ${3 - board.length} more, or take ${board.length === 1 ? 'it' : 'them'} back off to work it out preflop.`}
       </p>
     )
   }
@@ -411,16 +549,21 @@ function Readout({
       </p>
       <p className="mt-1 text-md text-muted-foreground tabular-nums">
         Wins {formatQuoted(quote.win, band)}, ties {formatQuoted(quote.tie, band)}
+        {versus && <>. Their hand has {formatQuoted(1 - quote.equity, band)}</>}
       </p>
       <p className="mt-1 text-sm text-muted-foreground tabular-nums">
         {quote.exact ? (
-          <>
-            Exact. All {quote.showdowns.toLocaleString('en-GB')}{' '}
-            {board.length === 5
-              ? 'possible hands your opponent could hold'
-              : 'possible ways the hand could finish'}
-            .
-          </>
+          versus && board.length === 5 ? (
+            <>Exact. The board is complete, so there is one result.</>
+          ) : (
+            <>
+              Exact. All {quote.showdowns.toLocaleString('en-GB')}{' '}
+              {board.length === 5
+                ? 'possible hands your opponent could hold'
+                : 'possible ways the hand could finish'}
+              .
+            </>
+          )
         ) : (
           <>
             ±{formatBand(band)} points, from {quote.showdowns.toLocaleString('en-GB')} hands dealt

@@ -4,6 +4,7 @@ import { AceRuns } from '@/components/learn/AceRuns'
 import { GuideChart, GuideLink, GuidePage, GuideTable, Lead, TryIt } from '@/components/learn/Guide'
 import { WhoWins } from '@/components/learn/WhoWins'
 import { Section } from '@/components/marketing/LegalPage'
+import { beatsAnswers } from '@/config/beats'
 import { HAND_FREQUENCIES, formatShare, sevenCardShare } from '@/config/handFrequencies'
 import { guideBySlug, guideCardImage } from '@/config/learn'
 import { contentAlternates, contentSocial } from '@/config/site'
@@ -23,10 +24,16 @@ export const metadata: Metadata = {
 }
 
 const strong = 'font-medium text-foreground'
+const link =
+  'font-medium text-foreground underline decoration-foreground/25 underline-offset-2 transition hover:decoration-foreground'
+
+// The questions people type, answered from the ranking itself (config/beats).
+// Rendered below and handed to GuidePage for the FAQ markup: one array.
+const ANSWERS = beatsAnswers()
 
 export default function HandRankingsGuide() {
   return (
-    <GuidePage slug="hand-rankings">
+    <GuidePage slug="hand-rankings" faq={ANSWERS}>
       <Lead>
         <p>
           There are ten poker hands. Strongest to weakest: royal flush, straight flush, four of a
@@ -66,6 +73,14 @@ export default function HandRankingsGuide() {
             the argument for it sitting high on the page rather than at the
             foot where a screenshot would miss it. */}
         <GuideChart slug="hand-rankings" />
+        {guide.chart && (
+          <p className="text-sm text-muted-foreground">
+            <a href={guide.chart.src} target="_blank" rel="noopener" className={link}>
+              Open the chart on its own
+            </a>{' '}
+            to save it or print it: it is one tall page, all ten hands in order.
+          </p>
+        )}
         <p>
           The order is not arbitrary.{' '}
           <strong className={strong}>
@@ -80,6 +95,18 @@ export default function HandRankingsGuide() {
           exactly one place. It is at the bottom of the list, it is the most useful thing on this
           page, and it has its own paragraph further down.
         </p>
+      </Section>
+
+      <Section title="Does this beat that?">
+        <p>The questions people ask most, each answered from the table above.</p>
+        <dl className="space-y-4">
+          {ANSWERS.map((entry) => (
+            <div key={entry.q}>
+              <dt className={strong}>{entry.q}</dt>
+              <dd className="mt-1">{entry.a}</dd>
+            </div>
+          ))}
+        </dl>
       </Section>
 
       <Section title="How ties are settled">
@@ -196,6 +223,36 @@ export default function HandRankingsGuide() {
           A full house or better turns up under three times in a hundred. If your plan is to fold
           until you’re dealt something spectacular, the blinds will take your chips long before the
           cards do.
+        </p>
+      </Section>
+
+      <Section title="In the other games">
+        <p>
+          The order above is Texas Hold’em’s, and most poker games share it. Where one differs, it
+          is because the deck or the deal changes which hands are rare.
+        </p>
+        <p>
+          <strong className={strong}>Omaha</strong> uses the same ten hands in the same order. What
+          changes is how you make one: you are dealt four cards and must use exactly two of them
+          with exactly three from the board, so four hearts on the table and one in your hand is not
+          a flush.
+        </p>
+        <p>
+          <strong className={strong}>Five-Card Draw</strong> uses the same order too, with no board
+          at all: your hand is the five cards you hold after the draw.{' '}
+          <Link href="/five-card-draw" className={link}>
+            It is free to play here
+          </Link>
+          .
+        </p>
+        <p>
+          <strong className={strong}>Short Deck</strong> takes the twos to fives out, and two things
+          move with them: a flush beats a full house, and the ace plays low under the six, so
+          A-6-7-8-9 is a straight.{' '}
+          <Link href="/blog/short-deck-flush-beats-full-house" className={link}>
+            The counts that make it so
+          </Link>
+          .
         </p>
       </Section>
 

@@ -28,7 +28,7 @@ import { SITE_URL, contentAlternates, contentSocial, APP_BANNER } from '@/config
 const PATH = '/poker-odds-calculator'
 const TITLE = 'Poker odds calculator'
 const DESCRIPTION =
-  'Texas Hold’em odds, worked out in your browser. Pick your cards, add a board, choose how many opponents. Free, no signup, no ads, nothing to install.'
+  'Texas Hold’em odds, worked out in your browser. Pick your cards, add a board, and set them against random hands or one hand you name, like aces against kings. Free, no signup, no ads, nothing to install.'
 
 export const metadata: Metadata = {
   ...APP_BANNER,
@@ -70,8 +70,27 @@ export default function PokerOddsCalculatorPage() {
 
       <Lead>
         <p>
-          Pick your two cards, add the board if there is one, say how many people you are against.
-          Leave the board empty and it works the hand out preflop. That is the whole thing.
+          Pick your two cards, add the board if there is one, and say what you are against: a number
+          of random hands, or one hand you name. Leave the board empty and it works the hand out
+          preflop. That is the whole thing.
+        </p>
+        {/* Plain anchors, not router links: each is this page with different
+            cards, and the calculator reads its cards from the address once,
+            when it loads (components/marketing/OddsCalculator). */}
+        <p>
+          Three to start from:{' '}
+          <a href={`${PATH}?h=AsAh&v=KdKc`} className={link}>
+            aces against kings
+          </a>
+          ,{' '}
+          <a href={`${PATH}?h=AsKs&v=QdQc`} className={link}>
+            ace-king suited against queens
+          </a>{' '}
+          and{' '}
+          <a href={`${PATH}?h=Ah9h&v=KsKd&b=Kh7h2c`} className={link}>
+            a flush draw against a set
+          </a>
+          . Whatever you set up, the address carries it, so you can send somebody the answer.
         </p>
       </Lead>
 
