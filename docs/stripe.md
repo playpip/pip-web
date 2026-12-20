@@ -89,6 +89,9 @@ already done for Probus. Do not change them for Pip; they are Probus's too.
    `stripe billing_portal configurations create`) that allows cancelling at period end,
    updating payment methods and viewing invoices, lists only the Pip product, and has
    playpip.io's terms and privacy links. Its `bpc_…` id is `STRIPE_PORTAL_CONFIGURATION`.
+   Its cancellation reason is **on** (2026-12-20): the cancel page asks why once, with Stripe's
+   fixed options and a comment box, and can be skipped. The webhook keeps the answer on the row
+   (`cancel_reason`, `cancel_comment`).
 4. **Stripe Tax**: shared with Probus. When Probus went live it was still `pending` on the live
    account (no head office, no registrations). Leave `STRIPE_AUTOMATIC_TAX` unset until it is
    active — a session that asks for automatic tax fails without it. Ava is VAT-registered, so

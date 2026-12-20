@@ -102,6 +102,9 @@ Deno.serve(async (req) => {
     ...PROJECT_METADATA,
     user_id: user.id,
     terms_version: termsVersion,
+    // What they tapped on the way in, kept on the row as `joined_for` by the
+    // webhook: the nearest thing there is to why somebody joined.
+    ...(tapped ? { for: tapped } : {}),
     ...(lifetime ? { kind: 'lifetime' } : {}),
   }
 

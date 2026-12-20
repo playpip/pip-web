@@ -254,6 +254,30 @@ where that feature is sellable, and the one the buyer tapped on the way in (`?fo
 the top. Before this it was one button to the lobby, plus one to the tapped feature if there was
 one. Tapping a row sends `member-welcome-row-tapped`.
 
+## Why people join, and why they leave (2026-12-20)
+
+Three columns on `memberships`, written by `stripe-webhook` like the rest of the row
+(`20261220120000_membership_reasons.sql`):
+
+| Column | What it holds |
+|---|---|
+| `joined_for` | the feature id the buyer tapped on the way to checkout (`?for=`), carried in the checkout's metadata as `for`. Null when they came by no locked feature. |
+| `cancel_reason` | Stripe's cancellation feedback: `too_expensive`, `missing_features`, `switched_service`, `unused`, `other` and the rest of its fixed list. |
+| `cancel_comment` | what they typed on the cancel page, if anything. |
+
+The cancel page asks why **once, on Stripe's page, and it can be skipped**. Until this date
+`HOW_TO_CANCEL` and `/terms` promised "we do not ask you why"; Will changed the promise, and
+both now say what happens. Nothing on Pip's own screens asks, and nothing is asked twice.
+
+A membership bought in the App Store has none of the three: Apple tells nobody why a
+subscription was cancelled, and the app's checkout carries no `for`. Memberships that started
+before this date have no `joined_for` either. To read them:
+
+```sql
+select joined_for, cancel_reason, cancel_comment, status, cancel_at_period_end
+from public.memberships where source = 'stripe' and stripe_customer_id is not null;
+```
+
 ## The plans sheet in the welcome flow (2026-11-04)
 
 "See membership plans" on the welcome flow's last step used to go to `/membership`, which took

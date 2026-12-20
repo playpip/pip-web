@@ -541,7 +541,7 @@ export const DAILY_FREE_GAME =
  * "cancel any time" claim, sitting on the page that makes it.
  */
 export const HOW_TO_CANCEL =
-  'Settings → Membership → Manage. One click to the portal, one to cancel. It runs to the end of the period you have paid for, and we do not ask you why.'
+  'Settings → Membership → Manage. One click to the portal, one to cancel. It runs to the end of the period you have paid for. Stripe asks why once, and you can skip it.'
 
 /**
  * The version of `/terms` a player agrees to when they join.

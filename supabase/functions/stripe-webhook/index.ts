@@ -41,6 +41,12 @@ function periodEnd(sub: Stripe.Subscription): string | null {
   return typeof seconds === 'number' ? new Date(seconds * 1000).toISOString() : null
 }
 
+/** The feature id checkout put in the metadata, if it has a feature id's shape. */
+function tappedFor(metadata: Stripe.Metadata | null | undefined): string | null {
+  const tapped = metadata?.for
+  return typeof tapped === 'string' && /^[a-z-]{1,40}$/.test(tapped) ? tapped : null
+}
+
 async function sync(subscriptionId: string): Promise<void> {
   const sub = await stripe.subscriptions.retrieve(subscriptionId)
   if (!isPip(sub.metadata)) return
@@ -112,6 +118,12 @@ async function sync(subscriptionId: string): Promise<void> {
       cancel_at_period_end: sub.cancel_at_period_end || sub.cancel_at !== null,
       price_id: sub.items.data[0]?.price.id ?? null,
       source: 'stripe',
+      // What they tapped on the way to checkout, and what they told Stripe on
+      // the way out (20261220120000_membership_reasons.sql). Stripe's cancel
+      // page asks why once and can be skipped, so both are usually null.
+      joined_for: tappedFor(sub.metadata),
+      cancel_reason: sub.cancellation_details?.feedback ?? null,
+      cancel_comment: sub.cancellation_details?.comment?.slice(0, 2000) ?? null,
       updated_at: new Date().toISOString(),
     },
     { onConflict: 'user_id' },
@@ -169,6 +181,7 @@ async function grantLifetime(session: Stripe.Checkout.Session): Promise<void> {
       price_id: null,
       source: 'stripe',
       lifetime: true,
+      joined_for: tappedFor(session.metadata),
       updated_at: new Date().toISOString(),
     },
     { onConflict: 'user_id' },

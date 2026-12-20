@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <LegalPage title="Terms" updated="November 2026">
+    <LegalPage title="Terms" updated="December 2026">
       <Section title="The short version">
         <p>
           The plain-English rules for using Pip at <A href="https://playpip.io">playpip.io</A>. No
@@ -57,7 +57,8 @@ export default function TermsPage() {
         </p>
         <p>
           <strong>It renews automatically</strong> — monthly or annually, matching what you chose —
-          until you cancel. You can cancel at any time from Settings, and we will not ask you why.
+          until you cancel. You can cancel at any time from Settings. The cancel page asks why once,
+          and you can skip the question.
         </p>
         <p>
           <strong>
