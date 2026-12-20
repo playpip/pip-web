@@ -266,9 +266,10 @@ export default function PrivacyPage() {
           a phone a bar at the foot of the menu screens goes to the main places, and we count that
           Play in the bottom bar was tapped, that Drills in the bottom bar was tapped, that Learn in
           the bottom bar was tapped, that Stats in the bottom bar was tapped and that More in the
-          bottom bar was tapped. On Android phones a row at the top offers to add Pip to your home
-          screen, and we count that the install row was shown, that its install button was tapped
-          and that Pip was added to a home screen.{' '}
+          bottom bar was tapped. Home on a phone has a Play button under your number, and we count
+          that Play on Home was tapped. On Android phones a row at the top offers to add Pip to your
+          home screen, and we count that the install row was shown, that its install button was
+          tapped and that Pip was added to a home screen.{' '}
           {ratingEnabled() &&
             'For the Pip Rating we count that someone opened their rating and that someone opened the leaderboard. '}{' '}
           That tells us where people stop, not who they are. No cookies, no fingerprinting, no

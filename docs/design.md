@@ -181,6 +181,11 @@ blips in keeping with the anti-casino aesthetic, not casino jingles.
   Never on a table, a drill in play, a lesson or the welcome flow, none of which is a
   `PageShell` with the sidebar. `<main>` gets the bar's height as bottom padding, in
   `PageShell` on the web and in `globals.css` for the store app's scroller.
+- **Play, at the top of Home on a phone** (`menu/HomePlay`, Will 2026-12-20). One button
+  under the number, below `lg` only: "Play The Pool Hall", or "Back to …" for a table left
+  open. It is the hero card's own answer (`nextUp`, or the open table) and goes where that
+  card goes; on a phone the card is usually under the reward, the shop and the rest, below
+  the first screen. Not on a desktop, where the card is already on the first screen.
 - **One lobby for everybody.** A new player sees the same lobby as anyone else, with the
   "Getting started" checklist under the Roll (docs/game-flow.md → The welcome flow).
 - **Above-the-fold copy on marketing pages animates in CSS (`.rise-in`), never with a Framer

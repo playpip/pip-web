@@ -27,6 +27,7 @@ import { ResumeTableCard } from './ResumeTableCard'
 import { QuickPlayCard } from './QuickPlayCard'
 import { YourGames } from './YourGames'
 import { HomeNumber } from './HomeNumber'
+import { HomePlay } from './HomePlay'
 import { SIDE_SHELF, RING_TABLES, THE_DAILY, tablePagePath, venueById } from '@/config/venues'
 import { CUSTOM_VENUE_ID, customVenue } from '@/config/customTable'
 import { loadTableSnapshot } from '@/store/game'
@@ -117,6 +118,14 @@ export function Home() {
           {hydrated ? `${greetingFor(hour)}, ${name}` : '\u00a0'}
         </p>
         <HomeNumber accent={accent} />
+        {/* The hero card's answer as one button, above everything that can
+            push that card off a phone's first screen (menu/HomePlay). */}
+        {hydrated && (
+          <HomePlay
+            pick={pick}
+            open={openTable && openVenue ? { venue: openVenue, snapshot: openTable } : null}
+          />
+        )}
         {/* Last week's hands and days, for a player who played (lib/lastWeek). */}
         <LastWeekLine />
         <DailyRewardSlot />
