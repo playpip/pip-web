@@ -152,7 +152,7 @@ function SessionReview({ ready }: { ready: boolean }) {
           <p className="mt-2 text-sm text-muted-foreground">
             {room
               ? 'Hands from a multiplayer game are kept on this device as they finish. Once one has been played to the end here, it shows up.'
-              : 'Play a few hands on the ladder, at the Rail or in the Daily, and this fills up. One session is kept at a time — the next table you sit down at replaces it.'}
+              : 'Play a few hands at any Hold’em table and this fills up. One session is kept at a time — the next table you sit down at replaces it.'}
           </p>
           <Link
             href={room ? '/game/multiplayer' : '/game'}

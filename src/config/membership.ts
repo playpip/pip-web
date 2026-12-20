@@ -435,7 +435,7 @@ export const MEMBERSHIP_FEATURES: readonly MembershipFeature[] = [
     id: 'review',
     title: 'Session review',
     blurb:
-      'Take any game you have played back to the felt, hand by hand, with every call and fold graded and what the pot was charging each time. The hands worth a second look are picked out for you. Ladder, Rail, the Daily, and your multiplayer games, fast or slow, with only the cards you saw at the table. Their folded hands stay theirs.',
+      'Take any game you have played back to the felt, hand by hand, with every call and fold graded and what the pot was charging each time. The hands worth a second look are picked out for you. Every Hold’em table bar the bounties, and your multiplayer games, fast or slow, with only the cards you saw at the table. Their folded hands stay theirs.',
     shipped: true,
     place: { href: '/game/games', name: 'your games' },
   },

@@ -1533,29 +1533,6 @@ export function canAfford(venue: Venue, roll: number): boolean {
 }
 
 /**
- * The tables whose sessions are kept for review: the core game, and only the
- * core game.
- *
- * **A list of ids rather than a shape test**, because the question "which
- * tables" is a product decision and a shape test would answer it by accident.
- * A Deep Stack room and a ladder rung are the same shape; one is reviewed and
- * one is not, and there is nowhere else that difference could be written down.
- *
- * The four it names are the four rule 1 protects — the ladder, the Rail, the
- * Daily and the freeroll — plus the requirement that the table deals Hold'em.
- * The review's arithmetic is `lib/coach.ts`'s, which prices a call against
- * two-card equity, so Omaha, Short Deck, Hi-Lo and Draw are excluded until
- * somebody writes the maths rather than being quietly graded by the wrong one.
- *
- * Side tables, Deep Stack, the challenge tables and anything built in the
- * builder are out by omission, which is the answer Will gave: the review is for
- * the game you actually climb.
- */
-const REVIEWED_VENUE_IDS: ReadonlySet<string> = new Set(
-  [...VENUES, ...RING_TABLES, THE_DAILY, KITCHEN_TABLE].map((v) => v.id),
-)
-
-/**
  * Does this table count towards the Pip Rating? Every Hold'em table dealt
  * through the game store, ladder or not, unless it says otherwise: the
  * pricing is two-card equity, so other variants are out for the reason the
@@ -1568,10 +1545,31 @@ export function ratedVenue(venue: Venue): boolean {
   return !venue.variant || venue.variant === 'holdem'
 }
 
-/** Is this a table whose session the review keeps? */
+/**
+ * Is this a table whose session the review keeps?
+ *
+ * **Every Hold'em table the Pip Rating already prices, bar three kinds**
+ * (Will, 2026-12-20). Until then it was a list of ids, the ladder, the Rail,
+ * the Daily and the freeroll: "the review is for the game you actually
+ * climb". That left the seven Hold'em side tables, Deep Stack, the challenge
+ * tables and built tables priced for the rating but never kept, and sitting
+ * at one threw away the session the player had just finished elsewhere. The
+ * arithmetic is the same two-card pricing (`lib/coach.ts`), so they are kept.
+ *
+ * Still out:
+ *
+ * - **Anything `ratedVenue` refuses**: Omaha, Short Deck, Hi-Lo and Draw,
+ *   which need maths nobody has written, and Mystery Card, which hides one of
+ *   the hero's cards from the pricing.
+ * - **Bounty tables.** A call there is also a shot at the bounty, and the
+ *   price does not know it: the review would grade those calls a little
+ *   wrong, with a straight face.
+ * - **The Welcome Table and the hand-scoring quick games**: a first sit-down
+ *   and a ten-hand round are not sessions anybody goes back through.
+ */
 export function reviewableVenue(venue: Venue): boolean {
-  if (venue.variant && venue.variant !== 'holdem') return false
-  return REVIEWED_VENUE_IDS.has(venue.id)
+  if (!ratedVenue(venue)) return false
+  return !venue.bounty && !venue.welcome && !venue.scoreHands
 }
 
 /** The table stack a venue seats you with (game.ts derives it the same way). */
