@@ -257,9 +257,12 @@ export default function PrivacyPage() {
           button was tapped. When someone tries to join a room with no seats left, we count that a
           full room turned someone away. Before your first free report opens, the lobby shows how
           many hands it needs, and we count that the free report card on the lobby was shown and
-          that the free report card on the lobby was tapped. On Android phones a row at the top
-          offers to add Pip to your home screen, and we count that the install row was shown, that
-          its install button was tapped and that Pip was added to a home screen.{' '}
+          that the free report card on the lobby was tapped. A member’s lobby has a card for their
+          report and their last session, and we count that the member card was shown, that its
+          report row was tapped and that its review row was tapped, and at the end of a run that the
+          report button on the end card was tapped. On Android phones a row at the top offers to add
+          Pip to your home screen, and we count that the install row was shown, that its install
+          button was tapped and that Pip was added to a home screen.{' '}
           {ratingEnabled() &&
             'For the Pip Rating we count that someone opened their rating and that someone opened the leaderboard. '}{' '}
           That tells us where people stop, not who they are. No cookies, no fingerprinting, no

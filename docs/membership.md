@@ -443,7 +443,9 @@ leak (`lib/review/teaser.ts` over `deepRead`), never written for the card, and a
 report has nothing to say. The test names `RunRecap.tsx` as the only file allowed, and checks
 it still takes `member` from the table rather than asking. Since 2026-11-02 the link is a button,
 and while the player's one free report is ready or open it reads *Your report is ready* and goes
-to `/game/report` instead (see "One free report").
+to `/game/report` instead (see "One free report"). Since 2026-12-20 a member is shown the same
+finding with a button, *See your report*, to `/game/report`, and nothing about buying
+(`member-report-line-tapped`).
 
 ## Building your own face
 
@@ -592,6 +594,19 @@ the first hand, nothing for members, nothing once it is open or used. It links t
 | `free-report-progress-tapped` | it was tapped |
 
 Tapped over seen is the card's own rate; `checkout-opened` in the same tabs is what it led to.
+
+**The member card (2026-12-20).** In the same place, a member sees `MemberCard` (in
+`components/menu`; the rules are in `lib/membership/memberCard`): their report's top finding,
+or the hands still to go before it opens, linking to `/game/report`; and the last finished
+session kept on the device, with its hands and the decisions the review marks wrong, linking to
+the review. Before it a member's lobby said nothing about the membership and the report had no
+way in from Home. It sells nothing and links to nothing about buying.
+
+| Event | Sent when |
+|---|---|
+| `member-card-seen` | the member card was shown on the lobby |
+| `member-card-report-tapped` / `member-card-review-tapped` | its report row / its review row was tapped |
+| `member-report-line-tapped` | a member tapped *See your report* on the end-of-run card |
 
 **The Android install row (2026-11-04).** Not a sale, but the same funnel's first step: a
 player who comes back. On Android Chrome, from the second visit, a slim row at the top of the

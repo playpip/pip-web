@@ -21,6 +21,9 @@
  *   Since 2026-11-18 (cmo#252) it also says what the report holds back —
  *   the other findings and what the priced decisions cost — and its button
  *   is the card's main one.
+ *   A member is shown the same finding (2026-12-20) with a button to their
+ *   report and nothing about buying: until then the line went away the day
+ *   somebody joined, along with the only prompt to go and read it.
  *   This card is the one place in the game loop allowed to mention the
  *   membership: the run is over and no hand is live
  *   (`tests/membershipSurfaces.test.ts`).
@@ -38,6 +41,7 @@ import { cn } from '@/lib/utils'
 import { bandFor, isProvisional } from '@/lib/rating'
 import { AccountOffer } from '@/components/settings/AccountOffer'
 import { membershipFor } from '@/config/membership'
+import { track } from '@/lib/analytics'
 import { useGame } from '@/store/game'
 import { useProfile } from '@/store/profile'
 
@@ -74,6 +78,7 @@ export function RunRecap({
         </div>
       )}
       {!member && <ReportLine />}
+      {member && <MemberReportLine />}
       {accountOffer && <AccountOffer variant="overlay" />}
     </div>
   )
@@ -106,6 +111,52 @@ function RatingLine({ from, to }: { from: number; to: number }) {
   )
 }
 
+/** The player's report as it stands, from their own hands. */
+function useRead() {
+  const tendencies = useProfile((s) => s.tendencies)
+  const stats = useProfile((s) => s.stats)
+  const venueRecords = useProfile((s) => s.venueRecords)
+  const rollHistory = useProfile((s) => s.rollHistory)
+  const reviewStats = useProfile((s) => s.reviewStats)
+  return useMemo(
+    () => deepRead({ tendencies, stats, venueRecords, rollHistory, reviewStats }),
+    [tendencies, stats, venueRecords, rollHistory, reviewStats],
+  )
+}
+
+/**
+ * A member's line: the same top finding, and a button to the report they
+ * already have. Absent while the report has nothing to say.
+ */
+function MemberReportLine() {
+  const router = useRouter()
+  const read = useRead()
+  const teaser = reportTeaser(read)
+  if (!teaser) return null
+
+  return (
+    <div className="mt-4 border-t border-white/10 pt-4 text-left">
+      <p className="text-2xs uppercase tracking-wider text-white/40">From your report</p>
+      <p className="mt-1 text-sm font-medium text-white">{teaser.title}</p>
+      <p className="mt-0.5 text-xs text-white/60">
+        Counted over {teaser.sample.toLocaleString('en-GB')} {teaser.unit}.
+      </p>
+      <button
+        type="button"
+        onClick={() => {
+          track('member-report-line-tapped')
+          useGame.getState().leave()
+          router.push('/game/report')
+        }}
+        className="mt-3 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-white/15 py-3 text-sm font-medium text-white ring-1 ring-white/25 transition ring-inset hover:bg-white/20 active:scale-[0.98]"
+      >
+        See your report
+        <ChevronRight className="size-4" />
+      </button>
+    </div>
+  )
+}
+
 /**
  * The player's own report, at the foot of the card: its top finding, and a
  * button to the rest.
@@ -117,16 +168,10 @@ function RatingLine({ from, to }: { from: number; to: number }) {
  */
 function ReportLine() {
   const router = useRouter()
-  const tendencies = useProfile((s) => s.tendencies)
-  const stats = useProfile((s) => s.stats)
-  const venueRecords = useProfile((s) => s.venueRecords)
-  const rollHistory = useProfile((s) => s.rollHistory)
-  const reviewStats = useProfile((s) => s.reviewStats)
+  const read = useRead()
   const record = useProfile((s) => s.freeReport)
-  const { teaser, free } = useMemo(() => {
-    const read = deepRead({ tendencies, stats, venueRecords, rollHistory, reviewStats })
-    return { teaser: reportTeaser(read), free: freeReportState(record, dailyDateKey(), read) }
-  }, [tendencies, stats, venueRecords, rollHistory, reviewStats, record])
+  const teaser = reportTeaser(read)
+  const free = freeReportState(record, dailyDateKey(), read)
   const yours = free === 'ready' || free === 'open'
   if (!teaser && !yours) return null
 

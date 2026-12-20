@@ -13,6 +13,7 @@ import { GettingStarted } from '@/components/menu/GettingStarted'
 import { LobbySaveOnce } from '@/components/onboarding/SavePlayer'
 import { MembershipCard } from './MembershipCard'
 import { FreeReportCard } from './FreeReportCard'
+import { MemberCard } from './MemberCard'
 import { ProfileDialog } from '@/components/profile/ProfileDialog'
 import { hasPlaceholderName } from '@/lib/newPlayer'
 import { useProfile } from '@/store/profile'
@@ -213,6 +214,9 @@ export function Home() {
             membership: absent for members and once it is open or used. */}
         <FreeReportCard delay={0.18} />
         <MembershipCard delay={0.2} />
+        {/* A member's own card in the same place: their report's top finding
+            and the last session kept for review. Absent for everybody else. */}
+        <MemberCard delay={0.18} />
 
         {/* The detours: the same game somewhere else, picked by mood rather
             than by progress. Still 16:10 tiles and still one tap, but under a
