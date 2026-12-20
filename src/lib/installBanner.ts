@@ -20,6 +20,7 @@ const ALLOWED = [
   /^\/blog(\/|$)/,
   /^\/poker-odds-calculator\/?$/,
   /^\/play-poker-free-no-signup\/?$/,
+  /^\/five-card-draw\/?$/,
   /^\/membership\/?$/,
   /^\/stats\/?$/,
   /^\/support\/?$/,

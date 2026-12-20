@@ -100,7 +100,6 @@ const ART: Record<string, { art: string; accent: string; category?: boolean }> =
   omaha: { art: 'bigpot', accent: '#5B7FC7' },
   shortdeck: { art: 'shortdeck-1000', accent: '#D95F43' },
   hilo: { art: 'hilo-2000', accent: '#4FB477' },
-  draw: { art: 'draw-1000', accent: '#8F6FE8' },
   blackjack: { art: 'casino', accent: '#C9873D' },
   'custom-tables': { art: 'custom', accent: '#8A8F98', category: true },
 }

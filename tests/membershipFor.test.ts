@@ -30,6 +30,7 @@ import {
   membershipForVenue,
   tappedFamily,
   venueById,
+  DRAW_TABLES,
 } from '@/config/venues'
 import { LESSONS, lessonQuestions, membershipForLesson, tappedLesson } from '@/config/lessons'
 import { SHOP_ITEMS, membershipForShopItem, tappedShopItem, tappedShopLine } from '@/config/shop'
@@ -256,8 +257,9 @@ test('every paid drill under "Every drill" is sampled', (t) => {
   }
 })
 
-test('every side-table family maps to a shipped feature', (t) => {
-  for (const family of SIDE_SHELF) {
+test('every gated side-table family maps to a shipped feature', (t) => {
+  // Five-Card Draw went free on 2026-12-20, so it has no feature to map to.
+  for (const family of SIDE_SHELF.filter((f) => f.membersOnly)) {
     t.true(SHIPPED.has(featureForFamily(family)), `${family.id} maps to nothing on the page`)
   }
 })
@@ -283,9 +285,11 @@ test('a table maps to the entry that names it, not just its shelf', (t) => {
   const custom = venueById('custom')
   t.truthy(custom)
   if (custom) t.is(featureForVenue(custom), 'custom-tables')
-  for (const family of SIDE_SHELF.filter((f) => f.section === 'games')) {
+  for (const family of SIDE_SHELF.filter((f) => f.section === 'games' && f.membersOnly)) {
     for (const room of family.rooms) t.is(featureForVenue(room), family.id, room.id)
   }
+  // A free game's rooms map to nothing: there is no padlock to answer for.
+  for (const room of DRAW_TABLES) t.is(featureForVenue(room), null, room.id)
 })
 
 // The Deep Stack tap names each price's ladder twin as the same table with

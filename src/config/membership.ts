@@ -365,18 +365,6 @@ export const MEMBERSHIP_FEATURES: readonly MembershipFeature[] = [
     place: { href: '/game/side', name: 'the side tables' },
   },
   {
-    // Shipped behind the check on the day The Parlour did and went unlisted
-    // until 2026-09-22 — the `shipped` flag catches a page advertising what
-    // does not exist, and nothing catches the reverse. A buyer reading this
-    // list should find every game they are paying for in it.
-    id: 'draw',
-    title: 'Five-Card Draw',
-    blurb:
-      'Five cards each, face down, and no board at all — nothing on the table to read and nothing to share. Bet, throw away as many as you like and take replacements, bet again, show. The only thing anybody learns all hand is how many cards you asked for. Two stakes, at The Parlour.',
-    shipped: true,
-    place: { href: '/game/side', name: 'the side tables' },
-  },
-  {
     id: 'side-tables',
     title: 'Every side table',
     blurb:

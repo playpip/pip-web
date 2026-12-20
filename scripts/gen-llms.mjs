@@ -89,6 +89,7 @@ const PAGES = [
   { route: '/learn', file: 'learn.html' },
   { route: '/daily', file: 'daily.html' },
   { route: '/play-poker-free-no-signup', file: 'play-poker-free-no-signup.html' },
+  { route: '/five-card-draw', file: 'five-card-draw.html' },
   { route: '/poker-odds-calculator', file: 'poker-odds-calculator.html' },
   { route: '/blog', file: 'blog.html' },
   { route: '/credits', file: 'credits.html' },

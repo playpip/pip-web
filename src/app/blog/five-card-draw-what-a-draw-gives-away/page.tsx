@@ -2,7 +2,6 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { LegalPage, Section, Src } from '@/components/marketing/LegalPage'
 import { BLOG_POSTS, formatPostDate, postMetadata } from '@/config/blog'
-import { membershipFor } from '@/config/membership'
 
 const post = BLOG_POSTS.find((p) => p.slug === 'five-card-draw-what-a-draw-gives-away')!
 
@@ -101,15 +100,12 @@ export default function FiveCardDrawPost() {
 
       <Section title="Where it is">
         <p>
-          The Parlour is one of the side tables in the{' '}
-          <Link
-            href={`${membershipFor('draw')}&from=blog&post=five-card-draw-what-a-draw-gives-away`}
-            className={linkClass}
-          >
-            membership
-          </Link>
-          , at two stakes. The page that link opens deals one hand through the draw first, each side
-          throwing by the same rule. The ladder, the Rail, the Daily and the freeroll stay free.
+          The Parlour is one of the side tables. When this post went up it came with the membership,
+          at two stakes. Since 20 December 2026 it is free for everybody, at three, and{' '}
+          <Link href="/five-card-draw" className={linkClass}>
+            the game has a page of its own
+          </Link>{' '}
+          that deals one hand through the draw, each side throwing by the same rule.
         </p>
       </Section>
     </LegalPage>
