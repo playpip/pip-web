@@ -36,6 +36,7 @@ import { liveStreak } from '@/lib/streak'
 import { roomsConfigured } from '@/lib/multiplayer/client'
 import { DailyRewardSlot } from './DailyReward'
 import { LobbyPush } from './LobbyPush'
+import { LobbyEmail } from './LobbyEmail'
 import { LastWeekLine } from './LastWeekLine'
 import { RegularsCard } from './RegularsCard'
 import { nextUp, quickPlay } from '@/lib/nextUp'
@@ -140,6 +141,9 @@ export function Home() {
         />
         {/* The one ask for notifications: the system's in the app, a card in a browser. */}
         <LobbyPush />
+        {/* The one ask for email, for an account that has never answered
+            it: once per device, and after the notifications card has had its turn. */}
+        <LobbyEmail />
         {/* A first visit deals you in as "Player" with a random face
             (onboarding/firstSeat). This is where you change that: furniture
             under the Roll, gone once you have a name. */}

@@ -57,6 +57,44 @@ export async function readEmailPrefs(): Promise<EmailPrefs | null> {
   }
 }
 
+/**
+ * Has the signed-in player ever answered about email? True once there is a
+ * row, whatever it says; null when it could not be read. The lobby's one ask
+ * (`menu/LobbyEmail`) is for a player with no row: somebody who has turned a
+ * switch off again has answered, and is not asked.
+ */
+export async function emailAnswered(): Promise<boolean | null> {
+  const who = await signedInUser()
+  if (!who) return null
+  const { data, error } = await who.sb
+    .from('email_prefs')
+    .select('user_id')
+    .eq('user_id', who.userId)
+    .maybeSingle()
+  if (error) return null
+  return data !== null
+}
+
+// The lobby asks once per device. Kept apart from the redirect's pending tick.
+const ASKED_KEY = 'pip.emailAsked'
+
+/** Has this device's lobby already asked? True when storage cannot say. */
+export function emailAskedBefore(): boolean {
+  try {
+    return localStorage.getItem(ASKED_KEY) === '1'
+  } catch {
+    return true
+  }
+}
+
+export function markEmailAsked(): void {
+  try {
+    localStorage.setItem(ASKED_KEY, '1')
+  } catch {
+    // Storage blocked: `emailAskedBefore` already answers true.
+  }
+}
+
 /** Write both switches. True when the row now says what was asked. */
 export async function writeEmailPrefs(prefs: EmailPrefs): Promise<boolean> {
   const who = await signedInUser()
