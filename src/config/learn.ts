@@ -48,8 +48,14 @@ export interface LearnGuide {
   metaTitle: string
   /** Meta description, and the blurb under the heading on the index. */
   description: string
-  /** ISO date, e.g. '2026-08-05'. Drives the sitemap's lastModified. */
+  /** ISO date, e.g. '2026-08-05': when it was published. */
   date: string
+  /**
+   * ISO date of the last change to what the page says, when it has changed in
+   * substance since `date`. The sitemap's lastModified and the Article's
+   * dateModified read this first. Not for typos.
+   */
+  updated?: string
   /**
    * Sibling guides linked at the foot of the page. Slugs that aren't in this
    * registry yet are dropped rather than rendered, so a guide can name the
@@ -121,6 +127,7 @@ export const LEARN_GUIDES: LearnGuide[] = [
     description:
       'All ten poker hands in order, strongest to weakest, with how ties are settled and how often each one actually turns up. No signup, and you can practise straight away.',
     date: '2026-08-05',
+    updated: '2026-12-20',
     related: ['how-to-play-texas-holdem', 'starting-hands', 'position'],
     hero: {
       src: '/learn/hand-rankings-hero.png',
