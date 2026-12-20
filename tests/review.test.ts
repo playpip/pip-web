@@ -32,6 +32,9 @@ import {
   KITCHEN_TABLE,
   BIG_POT,
   CUSTOM_TABLE_ROUTE,
+  WELCOME_TABLE,
+  MYSTERY_TABLE,
+  TEN_HANDS,
 } from '@/config/venues'
 import type { HandEvent, HandRecord } from '@/store/game'
 
@@ -329,22 +332,36 @@ test('no session, or an empty one, puts nothing on the membership page', (t) => 
 
 // --- which tables are reviewed ----------------------------------------------
 
-test('the review covers the core game and nothing else', (t) => {
+test('the review keeps every Hold’em table the rating prices, bar bounties', (t) => {
+  // The core game, as it always was.
   for (const venue of [...VENUES, ...RING_TABLES, THE_DAILY, KITCHEN_TABLE]) {
     t.true(reviewableVenue(venue), `${venue.id} is the core game and should be reviewed`)
   }
-  const out = [
-    ...SIDE_TABLES,
+  // Since 2026-12-20: the Hold'em side tables, Deep Stack, the challenge
+  // tables and a built table, which the rating already priced.
+  const bounties = SIDE_TABLES.filter((v) => v.bounty)
+  t.true(bounties.length > 0, 'there is no bounty table to leave out')
+  for (const venue of [
+    ...SIDE_TABLES.filter((v) => !v.bounty),
     ...CHALLENGE_TABLES,
     ...DEEP_STACK_TABLES,
+    CUSTOM_TABLE_ROUTE,
+  ]) {
+    t.true(reviewableVenue(venue), `${venue.id} deals priced Hold’em and should be reviewed`)
+  }
+  // A bounty changes what a call is worth and the price does not know it; the
+  // other variants need maths nobody has written.
+  for (const venue of [
+    ...bounties,
     ...SHORT_DECK_TABLES,
     ...HI_LO_TABLES,
     ...DRAW_TABLES,
     BIG_POT,
-    CUSTOM_TABLE_ROUTE,
-  ]
-  for (const venue of out) {
-    t.false(reviewableVenue(venue), `${venue.id} is not the core game and must not be reviewed`)
+    WELCOME_TABLE,
+    MYSTERY_TABLE,
+    TEN_HANDS,
+  ]) {
+    t.false(reviewableVenue(venue), `${venue.id} must not be reviewed`)
   }
 })
 

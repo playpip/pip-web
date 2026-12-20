@@ -11,7 +11,7 @@ guest's device keeps.
 | Kind | One game is | Written by |
 |---|---|---|
 | `cash` | a solo cash table, sit-down to stand-up | the device (`lib/games/upload.ts`) |
-| `tournament` | a solo run: the ladder, the Rail, the Daily, the freeroll | the device |
+| `tournament` | a solo run at any table the review keeps: the ladder, the Daily, the freeroll, the Hold'em side tables | the device |
 | `private` · `open` · `slow` | one multiplayer game | the room server (`rooms/src/games.ts`) |
 
 Solo tables are the ones the review already keeps (`reviewableVenue`). A

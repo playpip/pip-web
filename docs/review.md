@@ -243,15 +243,19 @@ about which way a move went, and "it cost 16 chips" needs no glossary.
 
 ## Which tables are reviewed
 
-`reviewableVenue()` in `config/venues.ts`: the ladder, the Rail, the Daily and
-the freeroll — the four things rule 1 protects — and Hold'em only. Side tables,
-Deep Stack, challenge tables and built tables are out by omission, and the
-non-Hold'em rooms are out because the arithmetic is two-card equity and a
-four-card game graded by it would be confidently wrong.
+`reviewableVenue()` in `config/venues.ts`: **every Hold'em table the Pip Rating prices
+(`ratedVenue`), bar bounty tables, the Welcome Table and the hand-scoring quick games** (Will,
+2026-12-20). That is the ladder, the Rail, the Daily and the freeroll, as before, plus the
+Hold'em side tables, Deep Stack, the challenge tables and built tables.
 
-It is a **list of ids, not a shape test**: a Deep Stack room and a ladder rung
-are the same shape, one is reviewed and one is not, and there is nowhere else
-that difference could be written down.
+Until that date it was a list of four ids, on the ruling that the review is for the game you
+climb. The paid Hold'em tables were priced for the rating all along but never kept, and sitting
+at one threw away the session just finished elsewhere.
+
+Still out: Omaha, Short Deck, Hi-Lo and Draw, because the arithmetic is two-card equity and a
+four-card game graded by it would be confidently wrong; Mystery Card, which hides a card from
+the pricing; and bounty tables, where a call is also a shot at the bounty and the price does
+not know it.
 
 ## Storage
 
