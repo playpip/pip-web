@@ -61,11 +61,11 @@ export const STAKE_CAP_BB = 200
 
 /**
  * How fast old decisions fade. Each new decision multiplies the weight of every
- * one before it by this, so the last ~300 carry most of the rating (the
+ * one before it by this, so the last ~600 carry most of the rating (the
  * effective window is `1 / (1 - DECAY)` decisions) and a player who has got
  * better is not held to last month.
  */
-export const DECAY = 1 - 1 / 300
+export const DECAY = 1 - 1 / 600
 
 /**
  * Where a new player starts: the share a sound beginner gives away, which the

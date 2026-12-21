@@ -125,8 +125,9 @@ test('good decisions raise it, costly ones lower it', (t) => {
 })
 
 test('recent play counts for more than old play', (t) => {
-  const reformed = play(play(emptyCore(), 600, 1.5), 600, 0.05)
-  const slipped = play(play(emptyCore(), 600, 0.05), 600, 1.5)
+  // Two memories of each (the memory is 600 decisions): the first has mostly faded.
+  const reformed = play(play(emptyCore(), 1_200, 1.5), 1_200, 0.05)
+  const slipped = play(play(emptyCore(), 1_200, 0.05), 1_200, 1.5)
   t.true(ratingOf(reformed) > ratingOf(slipped) + 500)
 })
 

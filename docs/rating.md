@@ -35,8 +35,9 @@ Edit `maths.ts` and copy it across.
    not rated. Its **stake**
    is the pot plus the price, in big blinds, capped at 200.
 2. **Recent play counts more.** `loss = Σ w·cost / Σ w·stake`, where each new decision
-   multiplies every earlier one's weight by `1 − 1/300`. So it is the share of what was at
-   stake that you gave away, over roughly your last 300 decisions. Weighting by stake is what
+   multiplies every earlier one's weight by `1 − 1/600`. So it is the share of what was at
+   stake that you gave away, over roughly your last 600 decisions (300 until the third
+   scale, 2026-12-21). Weighting by stake is what
    stops a player who folds every hand rating well on hundreds of cheap, correct folds.
 3. **The scale.** `rating = 1000 − 600 × log2(loss / 0.025)`, clamped to 100..3000. 1000
    gives away 2.5% of the stake; every halving of that is 600 points. So 100 is 7% or more
@@ -520,8 +521,14 @@ alone and the scale was stretched.
   1999, 2499, at the same 300, 1,000 and 2,500 decisions).
 - **Limits**: 100 points a submission (it was 60). The flag is now a share
   (`IMPLAUSIBLE_LOSS`), the same play it always was.
-- **Not changed**: what is graded, the 300-decision memory, the play behind every rating
-  (`core`), the starting rating of 1000.
+- **The memory is 600 decisions, not 300** (`DECAY`). Measured with `--wobble` (6,000 hands,
+  seed 3): with its play held the same, the middle 80% of a settled rating on the new scale
+  spanned 180 points for the Garage's regulars, 340 for the Casino's and 720 for the Main
+  Event's at 300 decisions; 110, 160 and 460 at 600; 80, 70 and 320 at 1,000. Will chose 600:
+  about half the swing, and an improvement still shows within some 800 hands. A stored
+  `core` carries over as it is and fades at the new rate from here.
+- **Not changed**: what is graded, the play behind every rating (`core`), the starting
+  rating of 1000.
 - **Device**: `PERSIST_VERSION` 39 keeps `core` and clears the peak, the graph and today's
   start, which were numbers on the old scale.
 - **Server**: `20261221220000_ratings_v3_scale.sql` works every board row out again from
