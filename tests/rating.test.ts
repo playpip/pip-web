@@ -76,20 +76,24 @@ test('the scale runs one way, from the ceiling down to the floor', (t) => {
   t.is(ratingFromLoss(10), RATING_FLOOR)
   t.is(ratingFromLoss(Number.NaN), RATING_CEILING)
   let previous = Number.POSITIVE_INFINITY
-  for (const loss of [0.006, 0.01, 0.02, 0.045, 0.09, 0.12]) {
+  for (const loss of [0.003, 0.006, 0.01, 0.02, 0.045, 0.065]) {
     const r = ratingFromLoss(loss)
     t.true(r < previous, `${loss} should rate below the smaller loss before it`)
     previous = r
   }
 })
 
-test('halving what you give away is worth 350 points, and the anchors hold', (t) => {
+test('halving what you give away is worth 600 points, and the anchors hold', (t) => {
   t.is(ratingFromLoss(0.025), 1000)
-  t.is(ratingFromLoss(0.0125), 1350)
-  t.is(ratingFromLoss(0.05), 650)
-  // The calibration's strongest proxy gives away about 0.45% of the stake:
-  // just under 2000, so Expert is past the best Pip plays.
-  t.true(Math.abs(ratingFromLoss(0.0045) - 1866) <= 1)
+  t.is(ratingFromLoss(0.0125), 1600)
+  t.is(ratingFromLoss(0.05), 400)
+  // The calibration's strongest table, The Main Event's regulars, gives away
+  // about 0.43% of the stake: just past 2500, where Master starts, and Vegas's
+  // 0.6% is past 2000 (docs/rating.md).
+  t.true(Math.abs(ratingFromLoss(0.0043) - 2524) <= 1)
+  t.true(ratingFromLoss(0.006) > 2000)
+  // Everything from about 7% up is the floor, so calling every bet is 100.
+  t.is(ratingFromLoss(0.08), RATING_FLOOR)
   for (const r of [500, 1000, 1500, 2000, 2500]) t.is(ratingFromLoss(lossForRating(r)), r)
 })
 
@@ -116,7 +120,7 @@ test('each decision is named by street and by call or fold', (t) => {
 })
 
 test('good decisions raise it, costly ones lower it', (t) => {
-  t.true(ratingOf(play(emptyCore(), 100, 0)) > 1500)
+  t.true(ratingOf(play(emptyCore(), 100, 0)) > 1400)
   t.true(ratingOf(play(emptyCore(), 100, 2)) < 700)
 })
 
@@ -140,26 +144,26 @@ test('the kinds that cost points are named, largest first', (t) => {
 })
 
 test('the top bands open only after enough decisions', (t) => {
-  t.is(experienceCap(0), 1599)
-  t.is(experienceCap(299), 1599)
+  t.is(experienceCap(0), 1499)
+  t.is(experienceCap(299), 1499)
   t.is(experienceCap(300), 1999)
   t.is(experienceCap(999), 1999)
-  t.is(experienceCap(1_000), 2399)
+  t.is(experienceCap(1_000), 2499)
   t.is(experienceCap(2_500), RATING_CEILING)
   // Flawless play is held under each band until its count, then let through.
   const short = play(emptyCore(), 100, 0)
-  t.is(ratingOf(short), 1599)
+  t.is(ratingOf(short), 1499)
   t.true(isCapped(short))
-  t.true(rawRatingOf(short) > 1599)
+  t.true(rawRatingOf(short) > 1499)
   const long = play(emptyCore(), EXPERIENCE_CAPS[EXPERIENCE_CAPS.length - 1].before, 0.05)
   t.false(isCapped(long))
   t.is(ratingOf(long), rawRatingOf(long))
 })
 
 test('a cap lifting is not a jump the server clamps', (t) => {
-  // 299 strong decisions: shown at 1599, earned well above it.
+  // 299 strong decisions: shown at 1499, earned well above it.
   const strong = play(emptyCore(), 299, 0.05)
-  t.is(ratingOf(strong), 1599)
+  t.is(ratingOf(strong), 1499)
   const { rating, clamped } = applySubmission(strong, hands(1, 0.05))
   t.false(clamped)
   t.is(rating, Math.min(1999, rawRatingOf(play(strong, 1, 0.05))))
@@ -245,7 +249,7 @@ test('a hand another device counted past is left out, and the newer ones still c
   if (!refused.ok) t.is(refused.reason, 'bad-loss')
 })
 
-test('an established rating moves at most 60 points a submission', (t) => {
+test('an established rating moves at most 100 points a submission', (t) => {
   const settled = play(emptyCore(), 300, 0.45)
   const before = ratingOf(settled)
   const { rating, clamped } = applySubmission(settled, hands(150, 0, 10))
@@ -408,7 +412,14 @@ test('bands are plain names that do not reuse the Roll titles', async (t) => {
   const { RANKS } = await import('@/config/ranks')
   const titles = new Set(RANKS.map((r) => r.name))
   for (const band of RATING_BANDS) t.false(titles.has(band.name), band.name)
-  t.is(bandFor(1000), 'Steady')
+  // The edges are the chess ladder Will asked for (2026-12-21): under 1000 a
+  // beginner, then 1000, 1500, 2000 and 2500.
+  t.deepEqual(
+    RATING_BANDS.map((b) => b.min),
+    [0, 600, 1000, 1500, 2000, 2500],
+  )
+  t.is(bandFor(999), 'Steady')
+  t.is(bandFor(1000), 'Solid')
   t.is(bandFor(2600), 'Master')
   t.is(bandFor(100), 'Novice')
 })

@@ -488,7 +488,7 @@ export function plainWhere(s: Worn, gone: (id: string) => boolean): Partial<Worn
   }
 }
 
-export const PERSIST_VERSION = 38
+export const PERSIST_VERSION = 39
 const PERSIST_KEY = 'pip.profile'
 
 /** A kind you have never answered a spot from. */
@@ -1120,6 +1120,14 @@ export function migrateProfile(persisted: unknown, fromVersion: number): Profile
   if (fromVersion < 38) {
     s.freeReview = null
     s.focus = null
+  }
+  // v38 → v39: the Pip Rating's third scale (docs/rating.md → "The scale, v3"):
+  // a halving of what you give away is 600 points, not 350, so the numbers
+  // read like a chess rating. The play behind it (`core`) carries over; the
+  // peak, the graph and today's start were numbers on the old scale, so they
+  // start again, as they did at v32.
+  if (fromVersion < 39) {
+    s.rating = { ...parseRating(s.rating), peak: null, history: [], dayStart: null }
   }
   return s
 }

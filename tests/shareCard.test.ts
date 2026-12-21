@@ -7,8 +7,8 @@ test('the line that goes with the picture says the number, the band and where to
     'My Pip Rating is 1,403 (Solid). playpip.io',
   )
   t.is(
-    shareText({ name: 'Will', rating: 2410, provisional: false, place: 3 }),
-    'My Pip Rating is 2,410 (Master), 3rd on the leaderboard. playpip.io',
+    shareText({ name: 'Will', rating: 2510, provisional: false, place: 3 }),
+    'My Pip Rating is 2,510 (Master), 3rd on the leaderboard. playpip.io',
   )
 })
 

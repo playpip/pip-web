@@ -1,6 +1,6 @@
 # The Pip Rating
 
-> **Status: live since 2026-11-04; second scale 2026-11-05** ([The scale, v2](#the-scale-v2)). The migration is applied, `submit-rating` is deployed, and
+> **Status: live since 2026-11-04; second scale 2026-11-05** ([The scale, v2](#the-scale-v2)); **third scale 2026-12-21** ([The scale, v3](#the-scale-v3)). The migration is applied, `submit-rating` is deployed, and
 > the repo Variable `NEXT_PUBLIC_RATING=1` is set. [To go live](#to-go-live) is kept as the
 > record of how, and for a fresh project.
 
@@ -38,18 +38,21 @@ Edit `maths.ts` and copy it across.
    multiplies every earlier one's weight by `1 − 1/300`. So it is the share of what was at
    stake that you gave away, over roughly your last 300 decisions. Weighting by stake is what
    stops a player who folds every hand rating well on hundreds of cheap, correct folds.
-3. **The scale.** `rating = 1000 − 350 × log2(loss / 0.025)`, clamped to 100..3000. 1000
-   gives away 2.5% of the stake; every halving of that is 350 points.
+3. **The scale.** `rating = 1000 − 600 × log2(loss / 0.025)`, clamped to 100..3000. 1000
+   gives away 2.5% of the stake; every halving of that is 600 points. So 100 is 7% or more
+   and 3000 is 0.25% or less. Drawn to read like a chess rating (Will, 2026-12-21,
+   [The scale, v3](#the-scale-v3)): under 1000 a beginner, 1000 to 1500 intermediate, 1500 to
+   2000 strong, 2000 and up very strong, 2500 and up the best there is.
 4. **New players** start at 1000: a prior worth 100 big blinds of stake (about twenty
    decisions) that fades like any old decision. **Provisional** until 50 rated decisions;
    the sheet says "Rated after N more hands" (N is the decisions left, an upper bound on
    hands for a player who calls or folds every hand). The **peak** starts at the first
    established rating: a provisional number is never a peak (fixed 2026-12-07; before that
    the first submission's provisional rating stayed as a floor under it).
-5. **Experience caps** (`EXPERIENCE_CAPS`). The number shown is held under Strong (1599)
-   until 300 rated decisions, under Expert (1999) until 1,000, and under Master (2399) until
+5. **Experience caps** (`EXPERIENCE_CAPS`). The number shown is held under Strong (1499)
+   until 300 rated decisions, under Expert (1999) until 1,000, and under Master (2499) until
    2,500. The play underneath counts in full (`rawRatingOf`), so the number catches up when a
-   cap lifts, and the server's 60-point limit is applied to the uncapped number so a cap
+   cap lifts, and the server's 100-point limit is applied to the uncapped number so a cap
    lifting is never clamped. The sheet says when a cap is holding someone back.
 
 ### Where the numbers come from
@@ -63,7 +66,8 @@ venue's profile.
 Run 2026-12-21, 1,500 hands a run, seeds 1 and 7, about 770 to 1,400 rated decisions a run
 (the player who calls everything, 2,400 to 3,500, and one seed at the Micro Ring). Each range is the two seeds, and for the
 scripted players the three tables. A single run is ±100 or so, and more when a few large pots
-carry it (the Riverboat's two seeds are 300 apart). Ratings are to the nearest 10.
+carry it (the Riverboat's two seeds are 500 apart). Ratings are to the nearest 10, on the
+third scale: the shares are as measured, and each rating is the scale's reading of its share.
 
 The rows from the Riverboat up, and the Mid, Big and High Rings, were measured after the top
 tables began opening by the chart the same day (`chartOpens`, docs/poker-engine.md); the
@@ -74,46 +78,48 @@ tables began opening by the chart the same day (`chartOpens`, docs/poker-engine.
 
 | Table | Skill | Share given away | Rating | Before `chartOpens` |
 |---|---:|---:|---:|---:|
-| Friends' Garage | 0.28 | 3.8% to 4.2% | 740 to 800 | |
-| The Pub | 0.36 | 3.6% to 3.9% | 780 to 810 | |
-| The Pool Hall | 0.44 | 2.7% to 2.9% | 940 to 960 | |
-| The Card Room | 0.54 | 2.2% to 2.6% | 990 to 1060 | |
-| Downtown Casino | 0.64 | 2.1% to 2.3% | 1040 to 1090 | |
-| The Riverboat | 0.74 | 0.92% to 1.7% | 1210 to 1510 | 1240 |
-| The Penthouse | 0.84 | 0.96% to 1.1% | 1420 to 1480 | 1410 to 1530 |
-| Monte Carlo | 0.91 | 0.66% to 0.85% | 1540 to 1670 | 1430 to 1500 |
-| Vegas Championship | 0.95 | 0.60% to 0.61% | 1710 to 1720 | 1380 to 1510 |
-| The Main Event | 1 | 0.40% to 0.45% | 1870 to 1930 | 1530 to 1670 |
-| Micro Ring | 0.24 | 4.1% to 5.1% | 640 to 750 | |
-| Small Ring | 0.36 | 3.9% to 4.0% | 760 to 780 | |
-| Low Ring | 0.49 | 3.3% to 4.1% | 750 to 860 | |
-| Club Ring | 0.61 | 2.5% to 3.0% | 900 to 1010 | |
-| Mid Ring | 0.74 | 1.7% | 1180 to 1200 | 930 to 1020 |
-| Big Ring | 0.82 | 1.2% to 1.5% | 1270 to 1360 | 1070 to 1180 |
-| High Ring | 0.89 | 1.0% to 1.1% | 1400 to 1460 | 1120 to 1250 |
+| Friends' Garage | 0.28 | 3.8% to 4.2% | 550 to 650 |  |
+| The Pub | 0.36 | 3.6% to 3.9% | 630 to 680 |  |
+| The Pool Hall | 0.44 | 2.7% to 2.9% | 890 to 930 |  |
+| The Card Room | 0.54 | 2.2% to 2.6% | 980 to 1100 |  |
+| Downtown Casino | 0.64 | 2.1% to 2.3% | 1080 to 1150 |  |
+| The Riverboat | 0.74 | 0.92% to 1.7% | 1360 to 1870 | 1410 |
+| The Penthouse | 0.84 | 0.96% to 1.1% | 1720 to 1830 | 1700 to 1910 |
+| Monte Carlo | 0.91 | 0.66% to 0.85% | 1930 to 2150 | 1730 to 1860 |
+| Vegas Championship | 0.95 | 0.60% to 0.61% | 2220 to 2240 | 1650 to 1870 |
+| The Main Event | 1 | 0.40% to 0.45% | 2480 to 2590 | 1900 to 2140 |
+| Micro Ring | 0.24 | 4.1% to 5.1% | 390 to 580 |  |
+| Small Ring | 0.36 | 3.9% to 4.0% | 590 to 620 |  |
+| Low Ring | 0.49 | 3.3% to 4.1% | 580 to 770 |  |
+| Club Ring | 0.61 | 2.5% to 3.0% | 830 to 1010 |  |
+| Mid Ring | 0.74 | 1.7% | 1320 to 1350 | 870 to 1030 |
+| Big Ring | 0.82 | 1.2% to 1.5% | 1470 to 1620 | 1120 to 1300 |
+| High Ring | 0.89 | 1.0% to 1.1% | 1690 to 1780 | 1210 to 1430 |
 
 **Scripted players, at the Garage, the Pub and the Micro Ring**
 (`--hands 1500 --seed 1 --venue garage,pub,ring-micro --hero <name>`):
 
 | Hero | Share given away | Rating |
 |---|---:|---:|
-| Calls everything | 7.9% to 9.3% | 340 to 420 |
-| Folds to any bet | 4.8% to 7.6% | 440 to 670 |
-| Coin flip | 6.4% to 7.8% | 430 to 520 |
-| Proxy "beginner" | 2.7% to 3.9% | 780 to 970 |
-| Proxy "casual" | 1.9% to 2.6% | 990 to 1130 |
-| Proxy "competent" | 1.3% to 1.9% | 1150 to 1340 |
-| Proxy "best" | 0.65% to 1.2% | 1370 to 1680 |
+| Calls everything | 7.9% to 9.3% | 100 |
+| Folds to any bet | 4.8% to 7.6% | 100 to 440 |
+| Coin flip | 6.4% to 7.8% | 100 to 180 |
+| Proxy "beginner" | 2.7% to 3.9% | 630 to 950 |
+| Proxy "casual" | 1.9% to 2.6% | 980 to 1230 |
+| Proxy "competent" | 1.3% to 1.9% | 1260 to 1570 |
+| Proxy "best" | 0.65% to 1.2% | 1630 to 2170 |
 
-At the Main Event and the High Ring (`--venue mainevent,ring-high`) "competent" rates 1300
-to 1530 and "best" 1510 to 1690.
+At the Main Event and the High Ring (`--venue mainevent,ring-high`) "competent" rates 1510
+to 1900 and "best" 1870 to 2180.
 
 What it shows (`--kinds` prints where each hero's loss comes from):
 
-- **Nothing Pip has reaches 2000.** The Main Event's regulars sit at 1870 to 1930, at the top
-  of Strong, and the "best" proxy around 1400 to 1700. The scale was drawn on 2026-11-05 so
-  that 2000 sat at the edge of the best proxy (then 1670 to 2160); grading value bets
-  (2026-12-07) moved every proxy down and the scale was not redrawn.
+- **Where the top sits.** The Main Event's regulars rate about 2500, Vegas's about 2200 and
+  Monte Carlo's about 2000, and the "best" proxy from 1600 to 2200. That is what the third
+  scale was drawn for. On the second scale the same play read 1870 to 1930 for the Main
+  Event and nothing Pip had reached 2000: that scale was drawn on 2026-11-05 so that 2000
+  sat at the edge of the best proxy, and grading value bets (2026-12-07) then moved every
+  proxy down.
 - **Before `chartOpens` the top of the ladder gave most away before the flop**: half to two
   thirds of the loss from the Penthouse up was opening, folding and calling against the
   charts, a third of it on the first move alone, because those rungs opened about half what
@@ -122,14 +128,14 @@ What it shows (`--kinds` prints where each hero's loss comes from):
   Main Event and puts the top four rungs in ladder order. What is left there is folding and
   calling to a raise before the flop (55% to 70% of the Main Event's loss), where the
   tables' AI reads its opponents as weighted ranges and the grader does not.
-- **The Rail rates lower than the ladder at the same skill** (High Ring 1400 to 1460 at 0.89,
-  Monte Carlo 1540 to 1670 at 0.91). A ladder run has 220 to 250 shove-chart spots, which
+- **The Rail rates lower than the ladder at the same skill** (High Ring 1690 to 1780 at 0.89,
+  Monte Carlo 1930 to 2150 at 0.91). A ladder run has 220 to 250 shove-chart spots, which
   these bots play at almost no cost and which carry weight; a Rail table is always 100 big
   blinds deep and has 3 to 18. The Rail's bots also give more away folding the turn and river.
 - **The "best" proxy's loss is mostly unbet value** (60% to 70% of it at the soft tables): it
   checks a hand that is well ahead about a third of the time. The tables' own AI bets them
   (`SURE_VALUE`).
-- **Folding to any bet rates 650 to 670 at the Pub** and 440 to 490 elsewhere.
+- **Folding to any bet rates 400 to 440 at the Pub** and is at or near the floor elsewhere.
 
 ### Checked against results
 
@@ -166,10 +172,10 @@ another's on the same cards, once in every chair, so the luck of the deal cancel
   three tables, each rung from the Garage to the Casino beats the one below, and the Main
   Event's regulars beat the Riverboat's and the Casino's tables.
 - **From the Riverboat up, adjacent rungs cannot be told apart on results** at this sample,
-  though their ratings run from about 1240 to 1900.
+  though their ratings run from about 1400 to 2500.
 - **The rating under-rates the tables' own AI against the proxies.** The "best" proxy rates
-  1370 to 1680 and loses 21 big blinds per 100 at the Casino, whose regulars rate 1040 to
-  1090; "competent" and "casual" lose as much. The Casino's bots are several hundred points
+  1630 to 2170 and loses 21 big blinds per 100 at the Casino, whose regulars rate 1080 to
+  1150; "competent" and "casual" lose as much. The Casino's bots are several hundred points
   stronger than their rating says. The proxies play the AI with no switches and the tables
   from the Pool Hall up play ranged reads, sure value bets and the story of the hand, most
   of which the rating does not grade (bluffs and thin bets), or grades with a cruder read of
@@ -185,17 +191,17 @@ own blinds): one seat of each player among the Casino's regulars, as the return 
 
 | One seat of | Rating | Return an entry |
 |---|---:|---:|
-| The Garage's regulars | 740 to 800 | -50% (-55 to -44) |
-| The Pub's | 780 to 810 | -36% (-42 to -30) |
-| Proxy "beginner" | 780 to 970 | -28% (-34 to -22) |
-| The Pool Hall's | 940 to 960 | -27% (-33 to -21) |
-| Proxy "casual" | 990 to 1130 | -5% (-12 to 2) |
-| The Casino's | 1040 to 1090 | 0 |
-| The Riverboat's | 1210 to 1510 | +12% (4 to 19) |
-| Proxy "competent" | 1150 to 1530 | +15% (8 to 23) |
-| Proxy "best" | 1370 to 1690 | +20% (12 to 28) |
-| Vegas's | 1710 to 1720 | +23% (15 to 30) |
-| The Main Event's | 1870 to 1930 | +26% (18 to 33) |
+| The Garage's regulars | 550 to 650 | -50% (-55 to -44) |
+| The Pub's | 630 to 680 | -36% (-42 to -30) |
+| Proxy "beginner" | 630 to 950 | -28% (-34 to -22) |
+| The Pool Hall's | 890 to 930 | -27% (-33 to -21) |
+| Proxy "casual" | 980 to 1230 | -5% (-12 to 2) |
+| The Casino's | 1080 to 1150 | 0 |
+| The Riverboat's | 1360 to 1870 | +12% (4 to 19) |
+| Proxy "competent" | 1260 to 1900 | +15% (8 to 23) |
+| Proxy "best" | 1630 to 2180 | +20% (12 to 28) |
+| Vegas's | 2220 to 2240 | +23% (15 to 30) |
+| The Main Event's | 2480 to 2590 | +26% (18 to 33) |
 
 - **In a sit-and-go the rating orders all eleven as their results do.** That includes the
   "best" proxy, which wins here and loses the cash game above.
@@ -204,32 +210,36 @@ own blinds): one seat of each player among the Casino's regulars, as the return 
   blind to a steal 11% (31%). Each of those calls is right on its price and loses over the
   streets that follow, which pot odds do not price.
 - **At the top the rating separates players more than this table's results do**: from the
-  "best" proxy to the Main Event's regulars is some 300 points and 5 points of return, inside
+  "best" proxy to the Main Event's regulars is some 600 points and 5 points of return, inside
   the interval. A table of the Casino's regulars is a poor yardstick for the top.
 
 **Was the grader's read of opponents the gap? No** (`--read ranged`, an experiment in
 `scripts/rating-calibrate.ts`, seed 1). A call or fold is priced against one selectivity
 number per opponent; the ranged tables' AI reads each opponent as a weighted range. Pricing
-with that read moves the ranged tables' regulars up (the Casino's 1090 to 1150, the
-Riverboat's 1210 to 1330, Vegas's 1710 to 1840, the Main Event's 1870 to 2050, the High
-Ring's 1460 to 1690) and leaves the Garage's, the Pub's and the proxies where they were.
+with that read moves the ranged tables' regulars up (the Casino's 1150 to 1270, the
+Riverboat's 1360 to 1570, Vegas's 2220 to 2450, the Main Event's 2480 to 2810, the High
+Ring's 1780 to 2180) and leaves the Garage's, the Pub's and the proxies where they were.
 Both reads put the eleven above in the same order, so it would cost a ranged estimate at
 every decision, on the device and the room server, for no better order. Not shipped.
 
 The proxies decide with the same equity estimate that grades them, so they agree with the
 grader more than a person would; real players will sit lower than their proxy. A sound human
-beginner will sit below the beginner proxy, roughly 600 to 900. The ladder's regulars rate
+beginner will sit below the beginner proxy, roughly 300 to 850. The ladder's regulars rate
 below what they win (above), because their difficulty is partly aggression, which this does
 not grade; that is why the bands are not named after venues.
 
-Earlier runs, for the record. 2026-11-04 (calls and folds only): "best" gave away 1.5% to
+Earlier runs, for the record, in the second scale's numbers. 2026-11-04 (calls and folds only): "best" gave away 1.5% to
 1.6%. 2026-11-05 (first moves graded off the charts, 400 hands, the AI before ranged reads):
 regulars from 710 to 950 at the bottom three rungs up to 1300 to 1400 at the Riverboat, and
 "best" 1670 to 2160, which the scale was drawn from. Those rows are not comparable with the
 table above: value bets were not yet graded and the tables played the older AI.
 
-**Bands** (`RATING_BANDS`): Novice (under 800; "Learning" until 2026-12-06, which was too long for the ladder), Steady (800), Solid (1200), Strong (1600),
-Expert (2000), Master (2400). None reuses a Roll title from `config/ranks.ts`.
+**Bands** (`RATING_BANDS`): Novice (under 600; "Learning" until 2026-12-06, which was too long for the ladder), Steady (600), Solid (1000), Strong (1500),
+Expert (2000), Master (2500). None reuses a Roll title from `config/ranks.ts`. The edges are the
+chess ladder Will asked for on 2026-12-21 (under 1000 beginner or amateur, 1000 to 1500
+intermediate, 1500 to 2000 strong intermediate, 2000 very strong, 2500 the best); Novice and
+Steady split the first of those so the ladder keeps six steps. On the second scale they were
+800, 1200, 1600, 2000 and 2400.
 
 ## What counts
 
@@ -273,7 +283,7 @@ Three families of decision (Will, 2026-11-05: "measure more factors too, like ra
    the opening chart's costs. The snapshot carries `checkedTo` for it; older records have none
    and are not graded.
 
-   Why: a simulation on 2026-12-07 (2,000 to 2,500 hands a player, the same deals) seated a
+   Why (ratings here are on the second scale): a simulation on 2026-12-07 (2,000 to 2,500 hands a player, the same deals) seated a
    proxy that makes the best proxy's calls and folds but never bets. It rated 1450 to 1600
    and won 17 big blinds per 100 hands at the weakest ring table and lost 34 at the Casino's,
    less than the "casual" proxy, which rated 1100 to 1240. With this it rates about 980 to
@@ -297,7 +307,7 @@ person's copy from what their seat saw (`lib/multiplayer/games.ts`), runs the sa
 `record_room_hands`). `submit-rating` counts the inbox with every submission, and on a read
 with an empty queue (`decideSubmission`'s `served`): first, outside the client's rate and
 timing checks, because the server saw them dealt and they finish at their own pace beside the
-device's hands. They still go through the shape checks and the 60-point limit. The device asks
+device's hands. They still go through the shape checks and the 100-point limit. The device asks
 three seconds after a hand finishes in front of the player, and three seconds after they open
 a table (a slow game finishes hands while they are away), so the move lands at the table
 (`readRatingSoon(true)`, Will 2026-12-04: a slow table "didn't move from 1086"). It asks again
@@ -354,10 +364,13 @@ that slow, bounded and visible, not impossible.
   that and counts once, even when the correction came out different the second time
   (2026-12-16).
 - **Rate**: one submission per 15 seconds, at most 900 decisions an hour.
-- **Max change**: once established, one submission moves the rating at most 60 points.
-- **Flag**: after 200 decisions, a record that rates 2600 or better (about 0.1% of the
-  stake, some 700 points past the Main Event's regulars, the best play measured) flags the row off the board until a
-  person clears it. Rejections are
+- **Max change**: once established, one submission moves the rating at most 100 points
+  (60 on the second scale; the same share of a halving).
+- **Flag**: after 200 decisions, a record that gives away less than 0.105% of the stake
+  (`IMPLAUSIBLE_LOSS`; the Main Event's regulars, the best play measured, give away four
+  times that) flags the row off the board until a person clears it. The line is a share and
+  not a rating because it is past the top of the scale, where 3000 is 0.25%: it is the
+  share that 2600 was on the second scale. Rejections are
   counted in `rating_state.rejected` for whoever reviews it.
 - Names and faces are cleaned (length, control characters, avatar shape).
 
@@ -485,6 +498,41 @@ then `pnpm supabase:db:push`), then push the app to main.
 
 Done 2026-11-05 in that order: `submit-rating` version 2 deployed, the migration applied (the
 three rows on the board then went from 1681 / 1590 / 1385 to 1043 / 998 / 896), then the app.
+
+## The scale, v3
+
+Built 2026-12-21 (Will: "I want the ratings to reflect a chess rating", and Vegas "should be
+2000+"). The ladder asked for: under 1000 beginner or amateur, 1000 to 1500 intermediate,
+1500 to 2000 strong intermediate, 2000 and up very strong, 2500 and up the best in the world,
+3000 an engine.
+
+What led to it, all on 2026-12-21 and all in [Where the numbers come from](#where-the-numbers-come-from):
+every rung measured (the Main Event's regulars at 1530 to 1670 on the second scale), the top
+tables retuned to open by the chart (1870 to 1930), and the rating checked against results,
+where in a sit-and-go it orders eleven players as their results do. So the grader was left
+alone and the scale was stretched.
+
+- **The scale**: 1000 stays at 2.5% of the stake; a halving is 600 points, not 350
+  (`STEP`). A rating `r` on the second scale is `1000 + (r − 1000) × 600 / 350` on the
+  third, until it meets the floor or the ceiling: 100 is now 7% or more (it was 15%), 3000
+  is 0.25% or less (it was 0.025%). Calling every bet, and a coin flip, are at the floor.
+- **Bands** to 600, 1000, 1500, 2000 and 2500, and the **experience caps** with them (1499,
+  1999, 2499, at the same 300, 1,000 and 2,500 decisions).
+- **Limits**: 100 points a submission (it was 60). The flag is now a share
+  (`IMPLAUSIBLE_LOSS`), the same play it always was.
+- **Not changed**: what is graded, the 300-decision memory, the play behind every rating
+  (`core`), the starting rating of 1000.
+- **Device**: `PERSIST_VERSION` 39 keeps `core` and clears the peak, the graph and today's
+  start, which were numbers on the old scale.
+- **Server**: `20261221220000_ratings_v3_scale.sql` works every board row out again from
+  `rating_state.core` by the same rule as `ratingOf`, and resets the peak and this week's
+  start to it.
+
+**Order to ship it**, from `pip-web/`, as for v2: deploy the function first
+(`supabase functions deploy submit-rating`), then apply the migration
+(`pnpm supabase:db:push:dry-run`, check it lists only `20261221220000_ratings_v3_scale.sql`,
+then `pnpm supabase:db:push`), then push the app to main. A device still on the old build
+shows its own number on the old scale until it updates; the board is right from the migration.
 
 ## To go live
 

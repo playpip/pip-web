@@ -7,6 +7,8 @@
 //                                           # each table's own regulars, at their own table
 //   pnpm rating-calibrate --kinds           # and where each hero's loss comes from, by kind
 //   pnpm rating-calibrate --ai wpf5         # the tables play another AI version (ai/versions.ts)
+//   pnpm rating-calibrate --wobble          # how far the rolling rating swings once it has settled,
+//                                           # for a memory of 300, 600 and 1,000 decisions
 //   pnpm rating-calibrate --read ranged     # an experiment: price calls and folds against the
 //                                           # weighted ranges the top tables' AI reads, not the
 //                                           # one selectivity number the grader ships with
@@ -239,6 +241,14 @@ function measure(venue: Venue, hero: Hero, hands: number, seed: number) {
   let core = emptyCore()
   let dealt = 0
   const kinds = new Map<string, { n: number; loss: number }>()
+  // `--wobble`: the rolling rating after each decision, for three memories.
+  const windows = [300, 600, 1000].map((n) => ({
+    n,
+    sum: 0,
+    weight: 0,
+    seen: 0,
+    at: [] as number[],
+  }))
   const startingStack = venue.startingStack ?? venue.buyIn
   for (let t = 0; dealt < hands; t++) {
     const rng = mulberry32((seed + t * 2654435761) >>> 0)
@@ -284,6 +294,13 @@ function measure(venue: Venue, hero: Hero, hands: number, seed: number) {
         kinds.set(d.kind, { n: k.n + 1, loss: k.loss + d.loss })
         potBb += d.stake
         core = applyDecision(core, d.kind, d.loss, d.stake)
+        for (const w of windows) {
+          const decay = 1 - 1 / w.n
+          w.sum = w.sum * decay + d.loss
+          w.weight = w.weight * decay + d.stake
+          // Settled: three memories in, so the start has faded.
+          if (++w.seen > w.n * 3) w.at.push(ratingFromLoss(w.sum / w.weight))
+        }
       }
       for (const p of finished) {
         const seat = seats.find((s) => s.id === p.id)
@@ -301,6 +318,12 @@ function measure(venue: Venue, hero: Hero, hands: number, seed: number) {
     perPot: total / Math.max(1, potBb),
     // The play's own number: the experience cap is about time, not skill.
     ewRating: rawRatingOf(core),
+    // The middle 80% of the settled rolling rating, per memory.
+    wobble: windows.map((w) => {
+      const sorted = [...w.at].sort((a, b) => a - b)
+      const q = (f: number) => sorted[Math.floor(f * (sorted.length - 1))] ?? 0
+      return `${w.n}: ${q(0.1)} to ${q(0.9)} (${q(0.9) - q(0.1)} wide, ${sorted.length} points)`
+    }),
     // Each kind's decisions, and its share of everything given away.
     kinds: [...kinds]
       .sort((a, b) => b[1].loss - a[1].loss)
@@ -341,5 +364,6 @@ for (const venue of venues) {
       ].join('\t'),
     )
     if (process.argv.includes('--kinds')) console.log(`  ${r.kinds.join(', ')}`)
+    if (process.argv.includes('--wobble')) console.log(`  rolling rating, ${r.wobble.join('; ')}`)
   }
 }

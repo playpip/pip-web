@@ -46,11 +46,11 @@ export function ratedStake(d: Pick<GradedDecision, 'pot' | 'toCall'>, bigBlind: 
  */
 export const RATING_BANDS = [
   { name: 'Novice', min: 0 },
-  { name: 'Steady', min: 800 },
-  { name: 'Solid', min: 1200 },
-  { name: 'Strong', min: 1600 },
+  { name: 'Steady', min: 600 },
+  { name: 'Solid', min: 1000 },
+  { name: 'Strong', min: 1500 },
   { name: 'Expert', min: 2000 },
-  { name: 'Master', min: 2400 },
+  { name: 'Master', min: 2500 },
 ] as const
 
 /** The band a rating is in, the next one up, and how far through this band it is. */

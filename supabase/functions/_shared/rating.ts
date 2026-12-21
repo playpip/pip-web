@@ -95,13 +95,15 @@ export const RATING_CEILING = 3000
  *
  * So `ANCHOR_RATING` is a player who gives away `ANCHOR_LOSS` of what is at
  * stake, and every halving of that is `STEP` points. The numbers are measured
- * (`pnpm rating-calibrate`, docs/rating.md), and set so that 2000 sits above
- * the strongest proxy Pip has: like 2000 in chess, most players never get
- * there.
+ * (`pnpm rating-calibrate`, docs/rating.md), and set to read like a chess
+ * rating (the third scale, 2026-12-21): under 1000 is a beginner, the middle
+ * of the ladder's regulars sit from 1000 to 1500, the top rungs' from 1500 to
+ * 2500 (Vegas's about 2200, The Main Event's about 2500), and 3000 is play
+ * that all but never disagrees with the grader.
  */
 export const ANCHOR_RATING = 1000
 export const ANCHOR_LOSS = 0.025
-export const STEP = 350
+export const STEP = 600
 
 export function ratingFromLoss(loss: number): number {
   if (!Number.isFinite(loss) || loss <= 0) return RATING_CEILING
@@ -198,9 +200,9 @@ export function lossOf(core: RatingCore): number {
  * so the number catches up the moment the cap lifts.
  */
 export const EXPERIENCE_CAPS: readonly { before: number; cap: number }[] = [
-  { before: 300, cap: 1599 },
+  { before: 300, cap: 1499 },
   { before: 1_000, cap: 1999 },
-  { before: 2_500, cap: 2399 },
+  { before: 2_500, cap: 2499 },
 ]
 
 /** The highest rating `decisions` rated decisions can show. */
@@ -299,16 +301,16 @@ export const MIN_SUBMIT_GAP_MS = 15_000
 export const MAX_DECISIONS_PER_HOUR = 900
 
 /** Once established, the most one submission may move the rating, either way. */
-export const MAX_CHANGE_PER_SUBMIT = 60
+export const MAX_CHANGE_PER_SUBMIT = 100
 
 /**
- * Below this share given away (what 2600 is), over at least `FLAG_AFTER`
- * decisions, a record is better than any player Pip has measured: the best
- * proxy rates about 2150 at its best table (docs/rating.md). It is flagged:
- * kept, rated, and left off the leaderboard until somebody looks at it.
+ * Below this share given away, over at least `FLAG_AFTER` decisions, a record
+ * is better than any player Pip has measured: The Main Event's regulars give
+ * away four times as much (docs/rating.md). It is flagged: kept, rated, and
+ * left off the leaderboard until somebody looks at it. The line is a share,
+ * not a rating, because it sits past the top of the scale: 3000 is 0.25%.
  */
-export const IMPLAUSIBLE_RATING = 2600
-export const IMPLAUSIBLE_LOSS = lossForRating(IMPLAUSIBLE_RATING)
+export const IMPLAUSIBLE_LOSS = 0.00105
 export const FLAG_AFTER = 200
 
 export type Rejection =

@@ -10,7 +10,7 @@ import {
   DECAY,
   EXPERIENCE_CAPS,
   FLAG_AFTER,
-  IMPLAUSIBLE_RATING,
+  IMPLAUSIBLE_LOSS,
   LOSS_CAP_BB,
   MAX_CHANGE_PER_SUBMIT,
   MAX_DECISIONS_PER_HOUR,
@@ -44,6 +44,20 @@ export default function PipRatingPost() {
       subtitle={formatPostDate(post.date)}
       back={{ href: '/blog', label: 'All posts' }}
     >
+      <Correction date="21 December 2026">
+        <p>
+          The scale was redrawn on 21 December so that it reads like a chess rating: every halving
+          of what you give away is now {STEP} points, and the bands moved with it. The scale, the
+          bands and the limits on this page come from the code, so they show the new numbers. The
+          scripted players do not: every rating quoted for them below, and in the note under this
+          one, is on the scale of the day it was written. Measured again on 21 December and put on
+          the new scale, calling every bet sits at the floor of 100, the best player we could script
+          rates about 1,630 to 2,170, and the regulars at The Main Event, who now open by the same
+          chart the rating grades, rate about 2,500. Everybody's number moved once; the play behind
+          it carried over.
+        </p>
+      </Correction>
+
       <Correction date="7 December 2026">
         <p>
           Since 7 December the rating grades one kind of bet. When it is checked to you after the
@@ -161,9 +175,9 @@ export default function PipRatingPost() {
           than trusting the number your device sends. It refuses decisions that cost more than they
           could, hands less than two seconds apart, hands it has already counted, and more than
           {n(MAX_DECISIONS_PER_HOUR)} decisions an hour. Once you are rated, one batch of hands
-          moves you at most {MAX_CHANGE_PER_SUBMIT} points. And a record of {n(IMPLAUSIBLE_RATING)}{' '}
-          or better after {FLAG_AFTER} decisions comes off the leaderboard until a person has looked
-          at it.
+          moves you at most {MAX_CHANGE_PER_SUBMIT} points. And a record that gives away less than{' '}
+          {pct(IMPLAUSIBLE_LOSS)} of the stake after {FLAG_AFTER} decisions comes off the
+          leaderboard until a person has looked at it.
         </p>
         <p>
           Someone patient enough can still beat that. If it becomes a problem, the fix is to rate
