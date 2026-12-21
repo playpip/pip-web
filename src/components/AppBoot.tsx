@@ -75,12 +75,18 @@ export function AppBoot() {
   // known: a member keeps what the membership includes. Not before. `member`
   // is false until the row comes back, and ending a loan against that
   // placeholder took the item off a member who was wearing it.
+  //
+  // The same answer takes off what the membership included once it has
+  // lapsed: the flair after their name shows at other players' tables and on
+  // their public profile, and would otherwise say "member" for good.
   const member = useMembership((state) => state.member)
   const checked = useMembership((state) => state.checked)
   useEffect(() => {
     if (!checked) return
-    const { endLoans, owned } = useProfile.getState()
-    endLoans(dailyDateKey(), (id) => member || owned.includes(id))
+    const { endLoans, owned, takeOffIncluded } = useProfile.getState()
+    const today = dailyDateKey()
+    endLoans(today, (id) => member || owned.includes(id))
+    if (!member) takeOffIncluded(today)
   }, [checked, member])
   return null
 }

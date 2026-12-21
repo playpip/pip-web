@@ -450,6 +450,16 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
   ...SHOP_BACKDROPS,
 ]
 
+/**
+ * What comes with the membership rather than being bought with it: priceless
+ * and members-only. When a membership lapses these come off (`takeOffIncluded`
+ * in store/profile); anything bought with chips stays, as `cosmeticUnlocked`
+ * says.
+ */
+export const INCLUDED_ITEM_IDS: ReadonlySet<string> = new Set(
+  SHOP_ITEMS.filter((item) => item.price === 0 && item.membersOnly === true).map((item) => item.id),
+)
+
 // --- where an item stands ------------------------------------------------------
 
 /**
