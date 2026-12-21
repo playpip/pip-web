@@ -101,7 +101,7 @@ None of it is ever metered.
 There is also an optional **membership** (£5.99/mo or £49/yr) that adds more to
 play: every side table and member room, the games that aren't Hold'em, build-your-own-table,
 the rest of the drills and practice packs, Lessons with Webb from Level 2, a report on
-your own play across every hand, the session review, and spectating after you bust. It's a real fence and we'd
+your own play across every hand, the game review past one free a day, and spectating after you bust. It's a real fence and we'd
 rather call it one than pretend otherwise. One member game a day is free without joining:
 any one poker table on the side tables shelf. **It is not pay-to-win.** Nobody at a
 table sees another player's Roll, the only leaderboard is the Pip Rating (how well you decide,

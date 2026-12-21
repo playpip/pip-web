@@ -50,6 +50,8 @@ export interface ValueGrade {
   kind: RatingKind
   loss: number
   stake: number
+  /** The chance to win the estimate gave, for the review's line (lib/review/heroMove). */
+  equity: number
 }
 
 /** What a check gave up, in pots: 0 below the line, `VALUE.share` at certainty. */
@@ -94,7 +96,7 @@ export function gradeValueSpots(record: HandRecord, rng?: Rng): ValueGrade[] {
     if (equity < VALUE.ahead) return
     const stake = d.pot / bigBlind
     const loss = ev.type === 'check' ? missedValue(equity, last) * stake : 0
-    out.push({ eventIndex, kind: `${street}-value`, loss, stake })
+    out.push({ eventIndex, kind: `${street}-value`, loss, stake, equity })
   })
   return out
 }

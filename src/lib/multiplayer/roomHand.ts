@@ -9,6 +9,7 @@ import type { HandActionEvent, HandEvent, HandRecord } from '@/lib/handRecord'
 import { type HandState, legalActions, potSize } from '@/lib/poker/engine'
 import { gradeDecision, isGraded } from '@/lib/review/grade'
 import { HERO_ID } from '@/lib/review/handState'
+import { buildHeroMoves } from '@/lib/review/heroMove'
 import type { ReviewHand } from '@/lib/review/types'
 import { venueById } from '@/config/venues'
 import { rebuild } from './catchUp'
@@ -144,6 +145,7 @@ export function roomHandRecord(
 
 /** A recorded hand, with your calls and folds graded the way the solo review grades them. */
 export function reviewedHand(record: HandRecord): ReviewHand {
-  const scored = scoreDecisions(record, { max: MAX_REVIEWED_DECISIONS }).filter(isGraded)
-  return { record, decisions: scored.map((s) => gradeDecision(s, record.bigBlind)) }
+  const scored = scoreDecisions(record, { max: MAX_REVIEWED_DECISIONS })
+  const decisions = scored.filter(isGraded).map((s) => gradeDecision(s, record.bigBlind))
+  return { record, decisions, moves: buildHeroMoves(record, scored, decisions) }
 }

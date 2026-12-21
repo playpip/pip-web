@@ -379,8 +379,14 @@ export function ReviewTable({
           nothing read as a step where the feature had failed. "Fine" is a
           verdict too: it means the chips did not care either way. */}
       <p className="flex items-center gap-2 text-sm font-medium">
-        {!plain && commentary.move && <MoveChip verdict={commentary.move.verdict} />}
+        {!plain && commentary.chip && <MoveChip verdict={commentary.chip} />}
         <span className="truncate">{commentary.said}</span>
+        {/* The better move, named, when the one made was not it. */}
+        {!plain && commentary.better && (
+          <span className="ml-auto shrink-0 rounded-full bg-foreground/[0.08] px-2.5 py-1 text-2xs font-semibold">
+            Best move: {commentary.better}
+          </span>
+        )}
       </p>
       {!plain && commentary.verdict && (
         <p

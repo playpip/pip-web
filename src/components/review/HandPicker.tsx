@@ -23,9 +23,11 @@ import {
 import Link from 'next/link'
 import { PlayingCard } from '@/components/PlayingCard'
 import { membershipFor } from '@/config/membership'
+import { useMemo } from 'react'
 import { GRADE_DOTS } from './GradeChip'
 import { isMistake } from '@/lib/review/grade'
 import { handGrade, tallySession, type ReviewHand, type ReviewSession } from '@/lib/review/session'
+import { countMoves } from '@/lib/review/heroMove'
 import { highlightsOf, PICKED_HIGHLIGHTS } from '@/lib/review/highlights'
 import { outcomeLine } from '@/lib/review/summary'
 import { useMoney } from '@/lib/useMoney'
@@ -70,6 +72,7 @@ export function HandPicker({
   const money = useMoney()
   const hands = session.hands
   const tally = tallySession(session)
+  const counts = useMemo(() => countMoves(session), [session])
   const highlights = highlightsOf(session, PICKED_HIGHLIGHTS)
   const rows = hands
     .map((hand, index) => ({ hand, index }))
@@ -105,15 +108,8 @@ export function HandPicker({
         ) : (
           <div className="grid grid-cols-3 gap-2">
             <Tile label="Chips" value={`${tally.chips > 0 ? '+' : ''}${money(tally.chips)}`} />
-            <Tile
-              label="Calls right"
-              value={tally.priced > 0 ? `${tally.right} of ${tally.right + tally.wrong}` : '—'}
-            />
-            <Tile
-              label="Given up"
-              value={tally.bbGivenUp > 0 ? tally.bbGivenUp.toFixed(1) : '—'}
-              sub={tally.bbGivenUp > 0 ? 'big blinds' : undefined}
-            />
+            <Tile label="Good moves" value={String(counts.brilliant + counts.good)} />
+            <Tile label="Mistakes" value={String(counts.mistake + counts.blunder)} />
           </div>
         )}
 
@@ -206,7 +202,7 @@ export function HandPicker({
           {rows.length === 0 && (
             <p className="px-3 py-4 text-sm text-muted-foreground">
               {filter === 'mistakes'
-                ? 'Nothing in this session went the wrong side of the price.'
+                ? 'No mistakes in this session’s calls and folds.'
                 : 'No hand here reached a showdown you saw.'}
             </p>
           )}

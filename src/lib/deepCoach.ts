@@ -45,10 +45,13 @@ import { venueById } from '@/config/venues'
 //    drawn from, and none appears below its own minimum. A confident sentence
 //    about eleven hands is worse than silence — it is the same mistake the
 //    odds calculator prints an error bar to avoid.
-// 2. **It never tells you to play more.** Not one finding here can be resolved
-//    by sitting at another table, and none of them is a streak, a goal, or
-//    anything you can be behind on. It is a mirror, not a lever — the rule
-//    `lib/drills/rating.ts` already sets for progress, applied to coaching.
+// 2. **Every finding says one thing to do, in words a new player knows**
+//    (Will, 2026-12-21). No "range", "showdown", "priced" or "big blinds per
+//    hundred": the report read like its own source code, and the people it is
+//    for could not follow it. The old rule 2 was that it never asks for more
+//    hands; Will relaxed it the same day, so the report can name one thing to
+//    work on and show whether it is improving (lib/report/focus), which needs
+//    hands played since.
 
 /** How many hands before this file will say anything at all about your play. */
 export const DEEP_MIN_HANDS = 120
@@ -142,6 +145,12 @@ export interface Leak {
    * none is not weaker, it just is not the kind of claim a single hand can show.
    */
   evidence?: EvidenceKey
+  /**
+   * The two counts behind the finding and which way is better, for the
+   * focus's progress (lib/report/focus): how often it has happened since the
+   * player started working on it, against how often before.
+   */
+  counts?: { hit: number; of: number; better: 'lower' | 'higher' }
 }
 
 export interface DeepCoachInput {
@@ -198,6 +207,14 @@ export interface DeepRead {
 
 const pct = (n: number) => `${Math.round(n * 100)}%`
 
+/** When in a hand, in words: "the river" means nothing in a player's first week. */
+export const STREET_WHEN: Record<PricedStreet, string> = {
+  preflop: 'before the first three cards',
+  flop: 'on the first three cards',
+  turn: 'on the fourth card',
+  river: 'on the last card',
+}
+
 /**
  * Read a player across every hand they have played.
  *
@@ -217,7 +234,7 @@ export function deepRead(input: DeepCoachInput): DeepRead {
       hands: null,
       cost: null,
       streets: [],
-      waitingFor: `Your report opens at ${DEEP_MIN_HANDS} hands. You have played ${hands}. Anything said before that would be about the cards, not about you.`,
+      waitingFor: `Your report opens at ${DEEP_MIN_HANDS} hands. You have played ${hands}. Before that there is too little to go on.`,
     }
   }
 
@@ -229,7 +246,7 @@ export function deepRead(input: DeepCoachInput): DeepRead {
   // coach and the player dialog cannot describe the same behaviour two ways.
   const vpip = t.vpipHands / hands
   const vpipMetric: LeakMetric = {
-    label: 'Hands entered',
+    label: 'Hands played',
     value: vpip,
     band: BANDS.vpip.band,
     scale: BANDS.vpip.scale,
@@ -238,10 +255,11 @@ export function deepRead(input: DeepCoachInput): DeepRead {
   if (vpip > BANDS.vpip.band[1]) {
     leaks.push({
       id: 'too-loose',
-      title: 'You enter too many pots',
-      finding: `You put chips in voluntarily on ${pct(vpip)} of hands, over ${hands} of them.`,
+      title: 'You play too many hands',
+      finding: `You played ${pct(vpip)} of the hands you were dealt, over ${hands} hands. Aim for under ${pct(BANDS.vpip.band[1])}.`,
       advice:
-        'Fold your weakest opening hands from early seats. The pots you are giving up are the ones you were going to have the worst of anyway.',
+        'Before the first three cards come, fold your weak hands unless you are one of the last to act. Two low cards that do not match are a fold.',
+      counts: { hit: t.vpipHands, of: hands, better: 'lower' },
       severity: vpip > BANDS.vpip.costlyAbove ? 'costly' : 'watch',
       sample: hands,
       metric: vpipMetric,
@@ -250,10 +268,11 @@ export function deepRead(input: DeepCoachInput): DeepRead {
   } else if (vpip < BANDS.vpip.band[0]) {
     leaks.push({
       id: 'too-tight',
-      title: 'You are folding your way out',
-      finding: `You enter only ${pct(vpip)} of hands, over ${hands} of them.`,
+      title: 'You fold too many hands',
+      finding: `You played only ${pct(vpip)} of the hands you were dealt, over ${hands} hands. Aim for at least ${pct(BANDS.vpip.band[0])}.`,
       advice:
-        'The blinds cost you whether you play or not. Open more hands on the button, where position pays for a weaker holding.',
+        'When everyone before you has folded and you are one of the last to act, raise with more hands: any pair, any ace, or any two cards ten or higher.',
+      counts: { hit: t.vpipHands, of: hands, better: 'higher' },
       severity: 'watch',
       sample: hands,
       metric: vpipMetric,
@@ -261,8 +280,8 @@ export function deepRead(input: DeepCoachInput): DeepRead {
   } else {
     strengths.push({
       id: 'selection',
-      title: 'Your hand selection is sound',
-      finding: `You enter ${pct(vpip)} of hands, which is where it should be.`,
+      title: 'You pick good hands to play',
+      finding: `You play ${pct(vpip)} of the hands you are dealt, which is a healthy amount.`,
       advice: 'Nothing to change here.',
       severity: 'watch',
       sample: hands,
@@ -284,10 +303,11 @@ export function deepRead(input: DeepCoachInput): DeepRead {
     if (aggression < BANDS.aggression.band[0]) {
       leaks.push({
         id: 'passive',
-        title: 'You call far more than you bet',
-        finding: `Only ${pct(aggression)} of your continues are bets or raises, over ${actions} of them.`,
+        title: 'You call when you could bet',
+        finding: `When you stay in a hand, you bet or raise only ${pct(aggression)} of the time and call the rest, over ${actions} moves.`,
         advice:
-          'When you would call, ask whether betting wins the pot outright. Calling can only win a showdown; betting can win two ways.',
+          'When you think you have the best hand, bet. A call only wins if your cards are best at the end. A bet also wins when they fold.',
+        counts: { hit: t.raises, of: actions, better: 'higher' },
         severity: aggression < BANDS.aggression.costlyBelow ? 'costly' : 'watch',
         sample: actions,
         metric: aggressionMetric,
@@ -295,10 +315,11 @@ export function deepRead(input: DeepCoachInput): DeepRead {
     } else if (aggression > BANDS.aggression.band[1]) {
       leaks.push({
         id: 'over-aggressive',
-        title: 'You bet almost everything',
-        finding: `${pct(aggression)} of your continues are bets or raises, over ${actions} of them.`,
+        title: 'You bet with almost everything',
+        finding: `When you stay in a hand, you bet or raise ${pct(aggression)} of the time, over ${actions} moves.`,
         advice:
-          'Against players who do not fold, a bet with nothing is just a bigger loss. Check back your weakest hands on the river.',
+          'Players who do not fold cannot be bluffed. On the last card, bet only when you expect a worse hand to call, and check the rest.',
+        counts: { hit: t.raises, of: actions, better: 'lower' },
         severity: 'watch',
         sample: actions,
         metric: aggressionMetric,
@@ -306,8 +327,8 @@ export function deepRead(input: DeepCoachInput): DeepRead {
     } else {
       strengths.push({
         id: 'aggression',
-        title: 'You bet when you continue',
-        finding: `${pct(aggression)} of your continues are bets or raises.`,
+        title: 'You bet your good hands',
+        finding: `When you stay in a hand, you bet or raise ${pct(aggression)} of the time.`,
         advice: 'Nothing to change here.',
         severity: 'watch',
         sample: actions,
@@ -329,10 +350,11 @@ export function deepRead(input: DeepCoachInput): DeepRead {
     if (foldRate > BANDS.foldToBet.band[1]) {
       leaks.push({
         id: 'folds-to-pressure',
-        title: 'You are bet off too many pots',
-        finding: `You fold to ${pct(foldRate)} of the bets you face, over ${t.betsFaced} of them.`,
+        title: 'You fold too often when someone bets',
+        finding: `You folded to ${pct(foldRate)} of the bets made against you, over ${t.betsFaced} bets.`,
         advice:
-          'Pick one hand a session you would normally fold and call it down. Folding everything but the top of your range is the easiest thing at a table to exploit.',
+          'A small bet into a big pot is cheap to call. When the bet is less than half the pot and you have a pair or better, call.',
+        counts: { hit: t.foldsToBet, of: t.betsFaced, better: 'lower' },
         severity: foldRate > BANDS.foldToBet.costlyAbove ? 'costly' : 'watch',
         sample: t.betsFaced,
         metric: foldMetric,
@@ -341,10 +363,11 @@ export function deepRead(input: DeepCoachInput): DeepRead {
     } else if (foldRate < BANDS.foldToBet.band[0]) {
       leaks.push({
         id: 'cannot-fold',
-        title: 'You do not fold enough',
-        finding: `You fold to only ${pct(foldRate)} of the bets you face, over ${t.betsFaced} of them.`,
+        title: 'You call too many bets',
+        finding: `You folded to only ${pct(foldRate)} of the bets made against you, over ${t.betsFaced} bets.`,
         advice:
-          'Count what the pot is charging before you call. A call that is wrong by a little, made often, is the most expensive habit in the game.',
+          'Before you call, ask which hands you beat. If you only beat a bluff, and the bet is big, fold.',
+        counts: { hit: t.foldsToBet, of: t.betsFaced, better: 'higher' },
         severity: foldRate < BANDS.foldToBet.costlyBelow ? 'costly' : 'watch',
         sample: t.betsFaced,
         metric: foldMetric,
@@ -353,8 +376,8 @@ export function deepRead(input: DeepCoachInput): DeepRead {
     } else {
       strengths.push({
         id: 'discipline',
-        title: 'You fold about as often as you should',
-        finding: `You fold to ${pct(foldRate)} of the bets you face, over ${t.betsFaced} of them.`,
+        title: 'You fold about the right amount',
+        finding: `You fold to ${pct(foldRate)} of the bets made against you, over ${t.betsFaced} bets.`,
         advice: 'Nothing to change here.',
         severity: 'watch',
         sample: t.betsFaced,
@@ -370,7 +393,7 @@ export function deepRead(input: DeepCoachInput): DeepRead {
   if (t.showdowns >= DEEP_MIN_SHOWDOWNS) {
     const winRate = stats.showdownsWon / t.showdowns
     const showdownMetric: LeakMetric = {
-      label: 'Showdowns won',
+      label: 'Won at the end',
       value: winRate,
       band: BANDS.showdown.band,
       scale: BANDS.showdown.scale,
@@ -379,10 +402,11 @@ export function deepRead(input: DeepCoachInput): DeepRead {
     if (winRate < BANDS.showdown.band[0]) {
       leaks.push({
         id: 'paying-off',
-        title: 'You pay off too often at the end',
-        finding: `You win ${pct(winRate)} of the ${t.showdowns} hands you take to showdown.`,
+        title: 'You lose too often when the cards are shown',
+        finding: `You won ${pct(winRate)} of the ${t.showdowns} hands you played to the end, where the cards are turned over.`,
         advice:
-          'The river call is the one that costs most. If the only hands that bet there beat you, the call is losing however big the pot is.',
+          'The last call costs the most. On the final card, when they bet big and you have one pair or less, fold.',
+        counts: { hit: stats.showdownsWon, of: t.showdowns, better: 'higher' },
         severity: winRate < BANDS.showdown.costlyBelow ? 'costly' : 'watch',
         sample: t.showdowns,
         metric: showdownMetric,
@@ -391,10 +415,11 @@ export function deepRead(input: DeepCoachInput): DeepRead {
     } else if (winRate > BANDS.showdown.band[1]) {
       leaks.push({
         id: 'too-selective-late',
-        title: 'You only show down the nuts',
-        finding: `You win ${pct(winRate)} of the ${t.showdowns} hands you take to showdown, which is higher than it should be.`,
+        title: 'You fold hands that would have won',
+        finding: `You won ${pct(winRate)} of the ${t.showdowns} hands you played to the end. That is so high that you must be folding winning hands before the end.`,
         advice:
-          'That number means you are folding winners earlier. Take a medium-strength hand to the river more often and find out.',
+          'With a middling hand like one pair, stay in to the last card more often when the bets are small.',
+        counts: { hit: stats.showdownsWon, of: t.showdowns, better: 'lower' },
         severity: 'watch',
         sample: t.showdowns,
         metric: showdownMetric,
@@ -402,8 +427,8 @@ export function deepRead(input: DeepCoachInput): DeepRead {
     } else {
       strengths.push({
         id: 'showdown',
-        title: 'You show down the right hands',
-        finding: `You win ${pct(winRate)} of your ${t.showdowns} showdowns.`,
+        title: 'You win your share at the end',
+        finding: `You won ${pct(winRate)} of the ${t.showdowns} hands you played to the end.`,
         advice: 'Nothing to change here.',
         severity: 'watch',
         sample: t.showdowns,
@@ -435,12 +460,13 @@ export function deepRead(input: DeepCoachInput): DeepRead {
   if (leakiest && leakiest.bbPer100 >= COSTLY_STREET_BB100) {
     leaks.push({
       id: `leaky-${leakiest.street}`,
-      title: `The ${leakiest.street} is where it goes`,
-      finding: `Your ${leakiest.street} calls and folds have given up ${leakiest.bbPer100.toFixed(1)} big blinds per hundred hands, over ${leakiest.settled} priced decisions.`,
+      title: `Most of your mistakes come ${STREET_WHEN[leakiest.street]}`,
+      finding: `You got ${leakiest.right} of your ${leakiest.settled} calls and folds ${STREET_WHEN[leakiest.street]} right. The wrong ones cost you more than at any other point in a hand.`,
       advice:
         leakiest.street === 'river'
-          ? 'The last call is the one with nothing behind it. Fold the hands that only beat a bluff.'
-          : `Take one ${leakiest.street} spot a session that you would normally continue, and work out what the pot is charging before you do.`,
+          ? 'On the last card there is nothing left to hope for. Fold hands that only beat a bluff.'
+          : `Before you call ${STREET_WHEN[leakiest.street]}, compare the bet with the pot. A big bet needs a strong hand or a strong draw to call.`,
+      counts: { hit: leakiest.right, of: leakiest.settled, better: 'higher' },
       severity: leakiest.bbPer100 >= 4 ? 'costly' : 'watch',
       sample: leakiest.settled,
       evidence: leakiest.street === 'river' ? 'river-call' : undefined,
@@ -456,10 +482,10 @@ export function deepRead(input: DeepCoachInput): DeepRead {
     if (callCost > foldCost * 2) {
       leaks.push({
         id: 'costly-calls',
-        title: 'Your mistakes are calls',
-        finding: `Of the big blinds you have given up at priced spots, ${pct(callCost / (callCost + foldCost))} went on calls rather than folds, over ${calls.priced + folds.priced} decisions.`,
+        title: 'Your mistakes are mostly calls',
+        finding: `Of what your mistakes cost you, ${pct(callCost / (callCost + foldCost))} went on calls you should have folded, over ${calls.priced + folds.priced} calls and folds.`,
         advice:
-          'You are not folding too much — you are calling too much. The cheapest fix in poker is one more fold a session with the hand you talked yourself into.',
+          'You do not fold too much. You call too much. Fold one more time a game with the hand you are unsure about.',
         severity: 'watch',
         sample: calls.priced + folds.priced,
         evidence: 'loose-call',
@@ -467,10 +493,10 @@ export function deepRead(input: DeepCoachInput): DeepRead {
     } else if (foldCost > callCost * 2) {
       leaks.push({
         id: 'costly-folds',
-        title: 'Your mistakes are folds',
-        finding: `Of the big blinds you have given up at priced spots, ${pct(foldCost / (callCost + foldCost))} went on folds rather than calls, over ${calls.priced + folds.priced} decisions.`,
+        title: 'Your mistakes are mostly folds',
+        finding: `Of what your mistakes cost you, ${pct(foldCost / (callCost + foldCost))} went on folds you should have called, over ${calls.priced + folds.priced} calls and folds.`,
         advice:
-          'The pots you are laying down were worth the price. When the pot is big and the bet is small, the odds do not care how much you dislike your hand.',
+          'When the pot is big and the bet is small, calling is usually right, even with a weak hand.',
         severity: 'watch',
         sample: calls.priced + folds.priced,
         evidence: 'tight-fold',
@@ -489,11 +515,11 @@ export function deepRead(input: DeepCoachInput): DeepRead {
   if (worst && worst.won === 0) {
     leaks.push({
       id: 'wrong-table',
-      title: 'One table keeps taking your money',
+      title: 'One table keeps beating you',
       // The record is keyed by id; the player knows the table by its name.
       finding: `You have entered ${venueById(worst.id)?.name ?? 'one table'} ${worst.entered} times and not won it.`,
       advice:
-        'Drop a rung and win there first. A table you never take down is paying for the practice at the worst possible price.',
+        'Drop down a table and win there first. The players are easier and the lessons cost less.',
       severity: 'costly',
       sample: worst.entered,
     })
@@ -510,8 +536,8 @@ export function deepRead(input: DeepCoachInput): DeepRead {
     if (trend === 'up') {
       strengths.push({
         id: 'trending-up',
-        title: 'You are moving in the right direction',
-        finding: `Across your last ${rollHistory.length} results, your Roll has averaged higher in the second half than the first.`,
+        title: 'Your chips are going up',
+        finding: `Over your last ${rollHistory.length} games, you had more chips in the second half than in the first.`,
         advice: 'Whatever changed, keep doing it.',
         severity: 'watch',
         sample: rollHistory.length,
@@ -519,10 +545,9 @@ export function deepRead(input: DeepCoachInput): DeepRead {
     } else if (trend === 'down') {
       leaks.push({
         id: 'trending-down',
-        title: 'You are going backwards',
-        finding: `Across your last ${rollHistory.length} results, your Roll has averaged lower in the second half than the first.`,
-        advice:
-          'This is usually stakes rather than skill. Drop a rung until the findings above stop appearing, then climb back.',
+        title: 'Your chips are going down',
+        finding: `Over your last ${rollHistory.length} games, you had fewer chips in the second half than in the first.`,
+        advice: 'Play a cheaper table until the mistakes above come down, then move back up.',
         severity: 'watch',
         sample: rollHistory.length,
       })

@@ -394,9 +394,9 @@ export const MEMBERSHIP_FEATURES: readonly MembershipFeature[] = [
   },
   {
     id: 'coaching',
-    title: 'Coaching that reads you, not just the hand',
+    title: 'Your report',
     blurb:
-      'A report drawn from every hand you have played: what it is costing you in big blinds, which street the money leaves by, and the hands it happened in. Every line is a ratio of two things that were counted, shown against where a sound player sits. The per-hand read stays free.',
+      'A report on how you play, counted from every hand: what you do well, what to work on, and one thing to try for each, with the hands it happened in. It keeps to one thing at a time and shows whether that is improving since you started on it. Your first report is free; the read on each hand stays free for everyone.',
     shipped: true,
     place: { href: '/game/report', name: 'your report' },
   },
@@ -421,9 +421,9 @@ export const MEMBERSHIP_FEATURES: readonly MembershipFeature[] = [
   },
   {
     id: 'review',
-    title: 'Session review',
+    title: 'Game review',
     blurb:
-      'Take any game you have played back to the felt, hand by hand, with every call and fold graded and what the pot was charging each time. The hands worth a second look are picked out for you. Every Hold’em table bar the bounties, and your multiplayer games, fast or slow, with only the cards you saw at the table. Their folded hands stay theirs.',
+      'Go back through any game you have played, move by move. Each move of yours is rated on the cards you could see, never on how the hand turned out, and every mistake shows the best move. Without the membership it is one full review a day and the summary of every game; members review every game, as often as they like. Every Hold’em table bar the bounties, and your multiplayer games, with only the cards you saw at the table.',
     shipped: true,
     place: { href: '/game/games', name: 'your games' },
   },
@@ -486,7 +486,7 @@ export const MEMBERSHIP_PILLARS = [
   {
     id: 'better',
     title: 'Get better',
-    lede: 'A report on your own play, every session back on the felt, and the drills and lessons to fix what it finds.',
+    lede: 'A review of every game with the best move for each mistake, a report on what to work on, and the drills and lessons to fix it.',
     ids: ['coaching', 'review', 'drills', 'lessons'],
   },
   {

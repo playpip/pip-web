@@ -23,7 +23,8 @@
 
 import type { HandRecord } from '@/lib/handRecord'
 import type { Scored } from '@/lib/coach'
-import { type GradedDecision, gradeDecision, isMistake } from './grade'
+import { type GradedDecision, gradeDecision, isGraded, isMistake } from './grade'
+import { buildHeroMoves } from './heroMove'
 
 const REVIEW_KEY = 'pip.review'
 
@@ -100,15 +101,20 @@ export function startReviewSession(venue: {
  * Add a finished hand to the open session.
  *
  * Takes decisions already scored — the store pays for that pass once and spends
- * it on the free read as well (see `readFrom` in lib/coach.ts). No-ops when no
- * session is open, which is every table the review does not cover.
+ * it on the free read as well (see `readFrom` in lib/coach.ts). Everything
+ * scored goes in, bets and raises too: the calls and folds are graded for the
+ * report, and every move is graded for the review (lib/review/heroMove).
+ * No-ops when no session is open, which is every table the review does not
+ * cover.
  */
 export function appendReviewHand(record: HandRecord, scored: readonly Scored[]): ReviewHand | null {
   const session = loadReview()
   if (!session || session.endedAt !== null) return null
+  const decisions = scored.filter(isGraded).map((s) => gradeDecision(s, record.bigBlind))
   const hand: ReviewHand = {
     record,
-    decisions: scored.map((s) => gradeDecision(s, record.bigBlind)),
+    decisions,
+    moves: buildHeroMoves(record, scored, decisions),
   }
   session.hands.push(hand)
   while (session.hands.length > MAX_REVIEW_HANDS) {

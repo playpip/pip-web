@@ -45,9 +45,9 @@ test('a call with far too little equity reads as the cheaper fold', (t) => {
   )
   t.truthy(read)
   t.is(read!.verdict, 'costly')
-  t.regex(read!.text, /^The flop call\./)
-  t.regex(read!.text, /You needed 25% and had about \d+%/)
-  t.regex(read!.text, /Folding was the cheaper option\./)
+  t.regex(read!.text, /^That call on the flop cost you\./)
+  t.regex(read!.text, /needs a 25% chance to win, and you had about \d+%/)
+  t.regex(read!.text, /Next time, fold a hand this weak/)
 })
 
 test('folding the best of it says so without scolding', (t) => {
@@ -60,8 +60,8 @@ test('folding the best of it says so without scolding', (t) => {
   )
   t.truthy(read)
   t.is(read!.verdict, 'costly')
-  t.regex(read!.text, /^The river fold\./)
-  t.regex(read!.text, /worth a call/)
+  t.regex(read!.text, /^That fold on the river was worth a call\./)
+  t.regex(read!.text, /call\.$/)
   t.notRegex(read!.text, /mistake|wrong of you|should have/i)
 })
 
@@ -71,8 +71,7 @@ test('a good laydown is worth as much airtime as a bad call', (t) => {
   )
   t.truthy(read)
   t.is(read!.verdict, 'good')
-  t.regex(read!.text, /^The turn fold\./)
-  t.regex(read!.text, /Good laydown\./)
+  t.regex(read!.text, /^Good fold on the turn\./)
 })
 
 test('calling with the best of it names the price it paid', (t) => {
@@ -83,8 +82,8 @@ test('calling with the best of it names the price it paid', (t) => {
   )
   t.truthy(read)
   t.is(read!.verdict, 'good')
-  t.regex(read!.text, /Good call\./)
-  t.regex(read!.text, /you put in 100 to win 1,000/)
+  t.regex(read!.text, /^Good call /)
+  t.regex(read!.text, /You put in 100 to win 1,000/)
 })
 
 // --- when it says nothing, which is most hands ------------------------------
@@ -102,7 +101,7 @@ test('a close spot is inside the noise and gets no read', (t) => {
       community: cards('Ah', 'Kd', '9s', '4c', '2h'),
     }),
   )
-  if (read) t.regex(read.text, /Good call\./, 'if it speaks at all it must not call this a mistake')
+  if (read) t.regex(read.text, /^Good call /, 'if it speaks at all it must not call this a mistake')
   t.pass()
 })
 
@@ -159,7 +158,7 @@ test('the price quoted is the price the pot laid', (t) => {
     hand('call', decision({ board: cards('Ah', 'Kh', '9s'), pot: 450, toCall: 150 })),
   )
   t.truthy(read)
-  t.regex(read!.text, /You needed 25%/)
+  t.regex(read!.text, /25%/)
 })
 
 // --- a short stack's call -------------------------------------------------
@@ -199,7 +198,7 @@ test('a short stack calling an over-bet plays for what it can match', (t) => {
 
   const read = readHand(hand('call', { ...d, board: cards('Ah', 'Kh', 'Qs') }))
   t.truthy(read)
-  t.regex(read!.text, /You needed 27%/)
+  t.regex(read!.text, /27%/)
 })
 
 test('a covered call still plays for the whole pot', (t) => {
@@ -246,7 +245,7 @@ test('the largest swing is the one that gets talked about', (t) => {
   }
   const read = readHand(record)
   t.truthy(read)
-  t.regex(read!.text, /^The river fold\./)
+  t.regex(read!.text, /^That fold on the river /)
 })
 
 // ---------------------------------------------------------------------------
@@ -317,9 +316,8 @@ test('a bet with the best of it is good whether or not anybody folded', (t) => {
   t.truthy(read)
   t.is(read!.verdict, 'good')
   t.is(read!.needsFold, undefined)
-  t.regex(read!.text, /^The flop bet\./)
-  t.regex(read!.text, /paid even if nobody folded/)
-  t.regex(read!.text, /Good bet\./)
+  t.regex(read!.text, /^Good bet on the flop\./)
+  t.regex(read!.text, /better than an even share of the pot/)
 })
 
 test('a bet without it is priced, not scolded', (t) => {
@@ -332,7 +330,7 @@ test('a bet without it is priced, not scolded', (t) => {
   t.truthy(read)
   t.is(read!.verdict, 'priced')
   t.true(read!.needsFold! > 0 && read!.needsFold! < 1)
-  t.regex(read!.text, /wanted them to fold about \d+% of the time/)
+  t.regex(read!.text, /only pays when they fold about \d+% of the time/)
   t.notRegex(read!.text, /mistake|wrong|should have|bad|worse/i)
 })
 

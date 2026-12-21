@@ -10,6 +10,7 @@ import { DRILL_KINDS } from '@/config/drills'
 import { COURSE } from '@/config/lessons'
 import { sellableFeatures } from '@/config/membership'
 import { FREE_REPORT_COPY } from '@/lib/membership/freeReport'
+import { FREE_REVIEW_COPY } from '@/lib/membership/freeReview'
 import { FREE_SLOW_GAMES } from '@/lib/multiplayer/freeRoom'
 import { FREE_ROOM_SEATS, MAX_ROOM_SEATS } from '@/lib/multiplayer/room'
 
@@ -45,7 +46,7 @@ export function comparisonRows(): CompareRow[] {
       ids: ['coaching'],
     },
     { thing: 'Your games, hand by hand', free: 'With an account', member: true, ids: [] },
-    { thing: 'Session review', free: false, member: 'Every game', ids: ['review'] },
+    { thing: 'Game review', free: FREE_REVIEW_COPY.short, member: 'Every game', ids: ['review'] },
     {
       thing: 'Drills',
       free: `${freeDrills} of ${drills}`,

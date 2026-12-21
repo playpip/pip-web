@@ -59,6 +59,12 @@ export interface PreflopGrade {
   kind: RatingKind
   loss: number
   stake: number
+  /**
+   * The move the chart makes, when it is not the one made: for the review's
+   * "Best move" line (lib/review/heroMove). The rating reads only the three
+   * numbers above.
+   */
+  better?: 'raise' | 'fold' | 'allin'
 }
 
 /** The deepest stack the shove chart answers, and the shallowest the opening chart does. */
@@ -131,7 +137,12 @@ export function gradeFirstIn(
     // Inside the chart's own sampling margin it cannot say which was better.
     const wrong = shoved ? -value.ev : value.ev
     const loss = Math.abs(value.ev) <= value.band ? 0 : Math.min(stake, Math.max(0, wrong))
-    return { kind: 'preflop-shove', loss, stake }
+    return {
+      kind: 'preflop-shove',
+      loss,
+      stake,
+      ...(loss > 0 ? { better: shoved ? ('fold' as const) : ('allin' as const) } : {}),
+    }
   }
 
   if (spot.effectiveBb < OPEN_FROM_BB) return null
@@ -161,5 +172,11 @@ export function gradeFirstIn(
   } else {
     return null
   }
-  return { kind: 'preflop-open', loss: Math.min(OPEN_STAKE, loss), stake: OPEN_STAKE }
+  const better = loss <= 0 ? undefined : opens ? ('raise' as const) : ('fold' as const)
+  return {
+    kind: 'preflop-open',
+    loss: Math.min(OPEN_STAKE, loss),
+    stake: OPEN_STAKE,
+    ...(better ? { better } : {}),
+  }
 }

@@ -267,19 +267,21 @@ export default function PrivacyPage() {
           report and their last session, and we count that the member card was shown, that its
           report row was tapped and that its review row was tapped, and at the end of a run that the
           report button on the end card was tapped. A session review opens on a summary, and we
-          count that the review summary was shown and that a review was started. A new member’s
-          welcome lists where to start, and we count that a row on the member welcome was tapped. On
-          a phone a bar at the foot of the menu screens goes to the main places, and we count that
-          Play in the bottom bar was tapped, that Drills in the bottom bar was tapped, that Learn in
-          the bottom bar was tapped, that Stats in the bottom bar was tapped and that More in the
-          bottom bar was tapped. Home on a phone has a Play button under your number, and we count
-          that Play on Home was tapped. An account that has never answered about email is asked once
-          on Home, and we count that the email question was shown, that email was turned on from it
-          and that the email question was put away. A play button on a page you arrive at from a
-          search sits you straight down, and we count that someone was dealt in from a page. On
-          Android phones a row at the top offers to add Pip to your home screen, and we count that
-          the install row was shown, that its install button was tapped and that Pip was added to a
-          home screen.{' '}
+          count that the review summary was shown and that a review was started. Without the
+          membership one full review a day is free, and we count that the day’s free review was
+          started, that the note that the day’s free review is used was shown and that its
+          membership button was tapped. A new member’s welcome lists where to start, and we count
+          that a row on the member welcome was tapped. On a phone a bar at the foot of the menu
+          screens goes to the main places, and we count that Play in the bottom bar was tapped, that
+          Drills in the bottom bar was tapped, that Learn in the bottom bar was tapped, that Stats
+          in the bottom bar was tapped and that More in the bottom bar was tapped. Home on a phone
+          has a Play button under your number, and we count that Play on Home was tapped. An account
+          that has never answered about email is asked once on Home, and we count that the email
+          question was shown, that email was turned on from it and that the email question was put
+          away. A play button on a page you arrive at from a search sits you straight down, and we
+          count that someone was dealt in from a page. On Android phones a row at the top offers to
+          add Pip to your home screen, and we count that the install row was shown, that its install
+          button was tapped and that Pip was added to a home screen.{' '}
           {ratingEnabled() &&
             'For the Pip Rating we count that someone opened their rating and that someone opened the leaderboard. '}{' '}
           That tells us where people stop, not who they are. No cookies, no fingerprinting, no

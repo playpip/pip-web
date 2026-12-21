@@ -807,7 +807,7 @@ export const useGame = create<GameState>((set, get) => {
     // No-ops at every table the review does not cover — nothing opened a
     // session there. The store never asks who is paying (see the `member`
     // field): collecting is free, the screen that reads it is not.
-    const reviewed = appendReviewHand(record, priced)
+    const reviewed = appendReviewHand(record, scored)
     // The career table behind the report. Same rule: written at reviewed tables
     // only, for everybody, and the screen that reads it is the gated one.
     if (reviewed) {

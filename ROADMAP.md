@@ -45,7 +45,8 @@ and dates aren't listed on purpose. If something here matters to you,
   for every account, with the games you have played on it
 - **The Pip Rating** — a public rating of how close your decisions are to the best play,
   with a leaderboard. It moves hand by hand at the table, and multiplayer hands count
-- **Session review** — the hands of a sitting played back, single player or multiplayer
+- **Game review** — a game played back move by move, single player or multiplayer, with
+  each of your moves rated on the cards you could see and the best move named on a mistake
 - **A report on your own play** — leaks and strengths drawn from every hand you have
   played, each one showing the sample it came from
 - **Watching a tournament out after you bust**, with every hand face up
@@ -102,7 +103,8 @@ mode; the practice packs "Calling the river", "Open or fold", "Bet or check" and
 fold"; the interactive lessons with
 Webb from Level 2 up; Deep Stack at five prices, with three regulars of its own; build-your-own-table;
 a report that reads your play across every hand you have ever played; watching a
-tournament out after you bust; the session review; the breakdown of your Pip Rating (the
+tournament out after you bust; the game review past one a day (one full review a day
+and the summary of every game are free); the breakdown of your Pip Rating (the
 number and the leaderboard are free); building your avatar feature by feature; the members'
 shelf in the Chip Shop; double daily rewards; the quick
 games (Poker Solitaire, Ten Hands and Mystery Card), with one free round of each a day for everybody; and

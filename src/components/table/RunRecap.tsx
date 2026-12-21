@@ -34,6 +34,9 @@ import { useRouter } from 'next/navigation'
 import { ChevronRight } from 'lucide-react'
 import type { Recap } from '@/lib/recap'
 import { deepRead } from '@/lib/deepCoach'
+import { countMoves } from '@/lib/review/heroMove'
+import { gradedMoves, MoveTiles } from '@/components/review/GradeChip'
+import { loadReview } from '@/lib/review/session'
 import { heldBack, reportTeaser } from '@/lib/review/teaser'
 import { FREE_REPORT_COPY, freeReportState } from '@/lib/membership/freeReport'
 import { dailyDateKey } from '@/lib/daily'
@@ -49,9 +52,16 @@ export function RunRecap({
   recap,
   member,
   accountOffer = true,
+  onReview,
 }: {
   recap: Recap
   member: boolean
+  /**
+   * Open the game review. Set at every table the review covers, for everybody
+   * (2026-12-21): the card then shows the count of good moves, mistakes and
+   * blunders the review opens on, and the button to it.
+   */
+  onReview?: () => void
   /** Off at the Welcome Table, whose next screen is the account. */
   accountOffer?: boolean
 }) {
@@ -68,6 +78,7 @@ export function RunRecap({
         ))}
       </div>
       {recap.rating && <RatingLine from={recap.rating.from} to={recap.rating.to} />}
+      {onReview && <GameReview onReview={onReview} />}
       {recap.lines.length > 0 && (
         <div className="mt-4 flex flex-col gap-2 border-t border-white/10 pt-4">
           {recap.lines.map((line) => (
@@ -80,6 +91,33 @@ export function RunRecap({
       {!member && <ReportLine />}
       {member && <MemberReportLine />}
       {accountOffer && <AccountOffer variant="overlay" />}
+    </div>
+  )
+}
+
+/**
+ * How you played it, as three counts, and the way into the review.
+ *
+ * The counts are the review's own (`countMoves` over the session the store
+ * kept), so the card and the screen it opens cannot disagree. Graded on the
+ * cards the player could see, never on how a hand turned out.
+ */
+function GameReview({ onReview }: { onReview: () => void }) {
+  const counts = useMemo(() => {
+    const session = loadReview()
+    return session ? countMoves(session) : null
+  }, [])
+  return (
+    <div className="mt-4 border-t border-white/10 pt-4">
+      {counts && gradedMoves(counts) > 0 && <MoveTiles counts={counts} className="mb-3" />}
+      <button
+        type="button"
+        onClick={onReview}
+        className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-primary py-3 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 active:scale-[0.98]"
+      >
+        Game review
+        <ChevronRight className="size-4" />
+      </button>
     </div>
   )
 }
@@ -199,12 +237,8 @@ function ReportLine() {
           useGame.getState().leave()
           router.push(yours ? '/game/report' : membershipFor('coaching'))
         }}
-        className={cn(
-          'mt-3 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl py-3 text-sm font-medium text-white transition active:scale-[0.98]',
-          yours
-            ? 'bg-white/15 ring-1 ring-white/25 ring-inset hover:bg-white/20'
-            : 'bg-primary font-semibold text-primary-foreground hover:bg-primary/90',
-        )}
+        // Quiet: the card's one filled button is the game review (2026-12-21).
+        className="mt-3 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-white/15 py-3 text-sm font-medium text-white ring-1 ring-white/25 transition ring-inset hover:bg-white/20 active:scale-[0.98]"
       >
         {free === 'ready'
           ? FREE_REPORT_COPY.ready
