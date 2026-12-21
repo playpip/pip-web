@@ -64,6 +64,12 @@ export interface Highlight {
  */
 const RARE_HANDS = new Set(['Straight Flush', 'Four of a Kind', 'Full House', 'Flush', 'Straight'])
 
+/** "1,240 chips": one hand is one stake, so chips are the plain unit here. */
+function chips(delta: number): string {
+  const size = Math.round(Math.abs(delta))
+  return `${size.toLocaleString('en-GB')} ${size === 1 ? 'chip' : 'chips'}`
+}
+
 function bbOf(hand: ReviewHand): number {
   const bb = hand.record.bigBlind
   return bb > 0 ? (hand.record.heroDelta ?? 0) / bb : 0
@@ -80,7 +86,7 @@ export function highlightsOfHand(hand: ReviewHand, index: number): Highlight[] {
       index,
       kind: 'won',
       label: 'Big pot',
-      note: `Won ${Math.round(swing)}bb`,
+      note: `Won ${chips(hand.record.heroDelta ?? 0)}`,
       weight: swing,
     })
   } else if (swing <= -BIG_SWING_BB) {
@@ -88,7 +94,7 @@ export function highlightsOfHand(hand: ReviewHand, index: number): Highlight[] {
       index,
       kind: 'lost',
       label: 'Expensive',
-      note: `Lost ${Math.round(-swing)}bb`,
+      note: `Lost ${chips(hand.record.heroDelta ?? 0)}`,
       weight: -swing,
     })
   }
@@ -103,8 +109,12 @@ export function highlightsOfHand(hand: ReviewHand, index: number): Highlight[] {
       // Named for the moment, not for the verdict: "the turn call" is a thing
       // you can go and look at, and a strip of cards all reading "Worth a look"
       // under a heading that says Worth a look is a strip that says nothing.
-      label: `The ${worst.street} ${worst.folded ? 'fold' : 'call'}`,
-      note: `Gave up ${Math.abs(worst.bb).toFixed(1)}bb`,
+      label:
+        worst.street === 'preflop'
+          ? `The ${worst.folded ? 'fold' : 'call'} before the flop`
+          : `The ${worst.street} ${worst.folded ? 'fold' : 'call'}`,
+      // What to do instead, not what it cost in a unit nobody has met yet.
+      note: `${worst.folded ? 'Calling' : 'Folding'} was better`,
       weight: Math.abs(worst.bb) * 1.5, // a mistake outranks a pot of the same size
     })
   }
@@ -116,8 +126,11 @@ export function highlightsOfHand(hand: ReviewHand, index: number): Highlight[] {
     found.push({
       index,
       kind: 'sharp',
-      label: best.folded ? 'Sharp laydown' : 'Sharp call',
-      note: `${best.street}, and the price was close`,
+      label: best.folded ? 'Brilliant fold' : 'Brilliant call',
+      note:
+        best.street === 'preflop'
+          ? 'Before the flop, and it was close'
+          : `On the ${best.street}, and it was close`,
       weight: best.bb,
     })
   }

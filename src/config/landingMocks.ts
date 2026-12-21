@@ -127,5 +127,5 @@ export const READ_SAMPLE = {
     ],
     summary: 'Priya wins with a pair of kings',
   } satisfies HandRecord,
-  text: 'The river call. You needed 33% and had about 16%, so you put in 400 to win 800 on the wrong side of it. Folding was the cheaper option.',
+  text: 'That call on the river cost you. You put in 400 to win 800, which needs a 33% chance to win, and you had about 16%. Next time, fold a hand this weak to a bet that size.',
 }

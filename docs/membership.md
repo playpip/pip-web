@@ -23,7 +23,7 @@ got?* and *Which hand wins?* — every written guide, the odds calculator, and s
 Behind the check: **every side table**, every game that is not Hold'em (Pot-Limit Omaha,
 Short Deck, Omaha Hi-Lo and blackjack; Five-Card Draw was one until it went free on
 2026-12-20), build-your-own-table, eight more
-drill kinds (including the practice packs *Open or fold*, *Calling the river*, *Bet or check* and *Shove or fold*) plus the play-it-out mode, the across-sessions play report, the session review,
+drill kinds (including the practice packs *Open or fold*, *Calling the river*, *Bet or check* and *Shove or fold*) plus the play-it-out mode, the across-sessions play report, the game review past one a day,
 spectating after you bust, **building your avatar feature by feature** (below), **Lessons with Webb** from Level 2 up (interactive lessons on the felt — see below), the members' shelf, and **multiplayer**: opening a private room for friends (camera and mic included) and quick match. Joining a member's room with a code needs only a free account (see below and [multiplayer.md](./multiplayer.md)).
 
 **The free half of the drills is where a beginner learns to read a hand, and the paid half
@@ -207,6 +207,15 @@ names each game. That entry is `shipped` exactly while the registry has a game i
 | `quick-<id>-started` | a round of that game was started (`QUICK_EVENTS` in `lib/quick/events.ts`) |
 | `quick-<id>-finished` | a round of it reached its end card |
 | `limit-card-seen-round` / `limit-card-tapped-round` | a quick game's free round today is used: the card shown / its button tapped |
+
+## One free review a day (2026-12-21)
+
+The session review was the membership's from the day it shipped. Since this date the review's
+summary is free for every game and going through a game move by move is free once a UTC day;
+members review every game. The end-of-run card shows everybody the count of good moves,
+mistakes and blunders and a *Game review* button. Rules, record and events:
+[review.md](./review.md#one-free-review-a-day). Why: 340 views of `/membership` to 13 December
+and 6 presses of Join, and nobody without the membership had ever seen a review.
 
 ## One free report (2026-11-02)
 

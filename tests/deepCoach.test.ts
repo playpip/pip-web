@@ -216,8 +216,8 @@ test('the street that is costing you is named, with the decisions behind it', (t
   const read = deepRead(input({ tendencies: played(600), reviewStats: stats }))
   const leak = read.leaks.find((l) => l.id === 'leaky-river')
   t.truthy(leak, 'the worst street was not named')
-  t.regex(leak?.finding ?? '', /3\.0 big blinds per hundred hands/)
-  t.regex(leak?.finding ?? '', /70 priced decisions/, 'a finding arrived without its sample')
+  t.regex(leak?.finding ?? '', /on the last card/)
+  t.regex(leak?.finding ?? '', /of your 70 calls and folds/, 'a finding arrived without its sample')
   t.is(read.streets[0]?.settled, 70)
   t.is(leak?.evidence, 'river-call', 'the river finding cannot show a river hand')
 

@@ -3,11 +3,18 @@
 
 import type { HandRecord } from '@/lib/handRecord'
 import type { GradedDecision } from './grade'
+import type { HeroMove } from './heroMove'
 
 export interface ReviewHand {
   record: HandRecord
   /** Every priced decision in the hand, graded. Empty is normal and common. */
   decisions: GradedDecision[]
+  /**
+   * Every move of the hero's graded on what they could see, with the better
+   * move named (lib/review/heroMove). Absent on a hand kept before 2026-12-21;
+   * read it through `heroMovesOf`, which fills in what it can.
+   */
+  moves?: HeroMove[]
 }
 
 export type SessionOutcome =

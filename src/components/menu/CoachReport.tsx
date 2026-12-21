@@ -32,7 +32,7 @@
  *   ship by accident.
  */
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { motion } from 'framer-motion'
@@ -63,6 +63,9 @@ import { useMoney } from '@/lib/useMoney'
 import { cn } from '@/lib/utils'
 import { drillHref } from '@/components/drills/exit'
 import { membershipFor } from '@/config/membership'
+import { dailyDateKey } from '@/lib/daily'
+import { type FocusRecord, focusLeak, focusProgress, pickFocus } from '@/lib/report/focus'
+import { STREET_WHEN } from '@/lib/deepCoach'
 
 export function CoachReport() {
   const router = useRouter()
@@ -100,13 +103,13 @@ export function CoachReport() {
           </p>
           <h1 className="mt-1 text-3xl font-semibold tracking-tight md:text-4xl">Your report</h1>
           <p className="mt-1.5 max-w-2xl text-muted-foreground">
-            Nothing here is a simulation of you — each line is a ratio of two things that were
-            counted, and each one shows the sample it came from.{' '}
+            What you do well, what to work on, and one thing to try next. All of it is counted from
+            your own hands.{' '}
             <Link
               href="/game/review"
               className="underline underline-offset-4 hover:text-foreground"
             >
-              Or review your last session, hand by hand
+              Or review your last game, hand by hand
             </Link>
             .
           </p>
@@ -210,7 +213,19 @@ function Report({
   // Findings share a row with each other, so a lone one is the row. Two sit
   // side by side; three or more wrap in halves. A card whose width depends on
   // how many siblings it has is the difference between a page and a pile.
-  const leakSpan = read.leaks.length === 1 ? 'lg:col-span-6' : 'lg:col-span-3'
+  // **One thing first** (Will, 2026-12-21). The focus is kept on the profile
+  // with the counts as they stood when it was set, so the card can say how it
+  // has gone since (lib/report/focus). Kept here, where the report is read.
+  const stored = useProfile((s) => s.focus)
+  const setFocus = useProfile((s) => s.setFocus)
+  const today = dailyDateKey()
+  const focus = useMemo(() => pickFocus(stored, read, today), [stored, read, today])
+  useEffect(() => {
+    if (focus !== stored) setFocus(focus)
+  }, [focus, stored, setFocus])
+  const focused = focusLeak(focus, read)
+  const others = read.leaks.filter((leak) => leak.id !== focused?.id)
+  const leakSpan = others.length === 1 ? 'lg:col-span-6' : 'lg:col-span-3'
 
   return (
     // **One grid for the whole report, six columns wide.** Every card is a
@@ -219,28 +234,35 @@ function Report({
     // its own column count and its own gap, and the result was cards in five
     // widths that agreed with nothing above or below them.
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-6">
-      {/* the hero figure — the one number the whole screen is about */}
+      {focused && focus && (
+        <Reveal className="lg:col-span-6">
+          <LeakCard leak={focused} focus={focus} />
+        </Reveal>
+      )}
+
+      {/* the hero figure: how many calls and folds were right, as a count */}
       <Reveal className="lg:col-span-2">
         <Card className="h-full">
-          <CardLabel>It is costing you</CardLabel>
+          <CardLabel>Calls and folds you got right</CardLabel>
           {read.cost ? (
             <>
               <p className="mt-2 text-5xl font-semibold tracking-tight tabular-nums">
-                {read.cost.bbPer100.toFixed(1)}
+                {read.cost.right.toLocaleString()}
                 <span className="ml-1.5 text-base font-medium text-muted-foreground">
-                  big blinds per 100 hands
+                  of {(read.cost.right + read.cost.wrong).toLocaleString()}
                 </span>
               </p>
               <p className="mt-2 text-sm text-muted-foreground">
-                At the calls and folds the pot put a price on. A big blind is the table's own unit
-                of money — counting in them is what lets a hand at Friends' Garage and a hand at The
-                Main Event mean the same thing here.
+                Each time someone bet and you called or folded, Pip worked out which was better from
+                the cards you could see. The wrong ones cost you about{' '}
+                {read.cost.bbPer100.toFixed(1)} big blinds every 100 hands. The big blind is the
+                larger of the two bets players have to put in before the cards are dealt.
               </p>
             </>
           ) : (
             <p className="mt-3 text-sm text-muted-foreground">
-              Not enough priced decisions yet. A call or a fold counts once the pot has charged you
-              for it, so this fills up as you play — nothing you can do to hurry it.
+              Not enough calls and folds yet. Each time someone bets and you call or fold, it counts
+              here.
             </p>
           )}
         </Card>
@@ -251,10 +273,10 @@ function Report({
       <Reveal className="lg:col-span-4" delay={0.06}>
         <Card className="flex h-full flex-col">
           <div className="flex items-baseline justify-between gap-4">
-            <CardLabel>Calls and folds</CardLabel>
+            <CardLabel>Right against wrong</CardLabel>
             {read.cost && (
               <p className="text-xs text-muted-foreground/70 tabular-nums">
-                {read.cost.right + read.cost.wrong} spots the price settled
+                {read.cost.right + read.cost.wrong} calls and folds counted
               </p>
             )}
           </div>
@@ -272,7 +294,10 @@ function Report({
 
       {read.streets.length > 0 && (
         <>
-          <SectionHeading title="Where it goes" aside="Big blinds per 100 hands" />
+          <SectionHeading
+            title="When your mistakes happen"
+            aside="What they cost, in big blinds per 100 hands"
+          />
           <Reveal className="lg:col-span-6">
             <Card>
               {/* The sentence first, the chart under it. Somebody who reads one
@@ -282,11 +307,11 @@ function Report({
               <p className="text-lg font-semibold">
                 {read.streets[0].bbPer100 >= 0.05 ? (
                   <>
-                    The most goes on the{' '}
-                    <span className="text-suit-red">{read.streets[0].street}</span>.
+                    Your most expensive mistakes come{' '}
+                    <span className="text-suit-red">{STREET_WHEN[read.streets[0].street]}</span>.
                   </>
                 ) : (
-                  'Next to nothing has gone on any street.'
+                  'Your mistakes have cost you next to nothing at any point in a hand.'
                 )}
               </p>
               <StreetCosts streets={read.streets} />
@@ -295,10 +320,10 @@ function Report({
         </>
       )}
 
-      <SectionHeading title="What is costing you" />
+      <SectionHeading title={focused ? 'Also worth working on' : 'What to work on'} />
 
-      {read.leaks.length > 0 ? (
-        read.leaks.map((leak, i) => (
+      {others.length > 0 ? (
+        others.map((leak, i) => (
           <Reveal key={leak.id} className={leakSpan} delay={0.04 * (i % 2)}>
             <LeakCard leak={leak} />
           </Reveal>
@@ -307,7 +332,9 @@ function Report({
         <Reveal className="lg:col-span-6">
           <Card>
             <p className="text-sm text-muted-foreground">
-              Nothing in your numbers is far enough out to name. That is a good report.
+              {focused
+                ? 'Nothing else. Stick with the one thing above.'
+                : 'Nothing in your play stands out as a problem. That is a good report.'}
             </p>
           </Card>
         </Reveal>
@@ -352,9 +379,8 @@ function Report({
       {/* The small print, and it stays small print: what is measured, what is
           deliberately not, and in what unit. */}
       <p className="px-1 text-xs text-muted-foreground/80 lg:col-span-6">
-        Drawn from {read.hands?.toLocaleString()} hands. Only calls and folds are graded — what
-        makes a bet good is whether they fold, and that is a guess rather than a number. Measured in
-        big blinds, so a hand at the Garage and a hand at the Main Event count the same.
+        Counted from {read.hands?.toLocaleString()} hands. Calls and folds are judged on the cards
+        you could see, never on how the hand turned out.
       </p>
     </div>
   )
@@ -419,7 +445,65 @@ function PracticeLink({ id, label = 'Practise this' }: { id: string; label?: str
   )
 }
 
-function LeakCard({ leak }: { leak: Leak }) {
+/** What a focus's sample is a count of, in plain words. */
+const FOCUS_UNITS: Record<string, string> = {
+  'too-loose': 'hands',
+  'too-tight': 'hands',
+  passive: 'calls, bets and raises',
+  'over-aggressive': 'calls, bets and raises',
+  'folds-to-pressure': 'bets against you',
+  'cannot-fold': 'bets against you',
+  'paying-off': 'hands played to the end',
+  'too-selective-late': 'hands played to the end',
+}
+
+const percent = (n: number) => `${Math.round(n * 100)}%`
+
+/** "21 Dec", from a UTC day key. */
+function shortDay(key: string): string {
+  return new Date(`${key}T00:00:00Z`).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  })
+}
+
+/** How the focus has gone since it was set: the rate since, beside the rate before. */
+function FocusLine({ leak, focus }: { leak: Leak; focus: FocusRecord }) {
+  const progress = focusProgress(focus, leak)
+  if (!progress) return null
+  const unit = FOCUS_UNITS[leak.id] ?? 'calls and folds'
+  if (progress.state === 'early') {
+    return (
+      <p className="mt-4 rounded-xl bg-foreground/[0.05] px-3.5 py-3 text-sm text-muted-foreground">
+        Your focus since {shortDay(focus.since)}. After {progress.more} more {unit}, this will show
+        whether it is improving.
+      </p>
+    )
+  }
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-foreground/[0.05] px-3.5 py-3 text-sm">
+      <span
+        className={cn(
+          'rounded-full px-2.5 py-1 text-2xs font-semibold',
+          progress.better ? 'bg-emerald-500/15 text-emerald-500' : 'bg-amber-500/15 text-amber-500',
+        )}
+      >
+        {progress.better ? 'Improving' : 'Not yet'}
+      </span>
+      <span className="tabular-nums">
+        Since {shortDay(focus.since)}:{' '}
+        <span className="font-semibold">{percent(progress.since)}</span>, from{' '}
+        {percent(progress.before)} before.
+      </span>
+      <span className="text-xs text-muted-foreground tabular-nums">
+        Over {progress.sample} {unit}.
+      </span>
+    </div>
+  )
+}
+
+function LeakCard({ leak, focus }: { leak: Leak; focus?: FocusRecord }) {
   const evidence = useProfile((s) => s.reviewStats.evidence)
   const [open, setOpen] = useState(false)
   const hands = leak.evidence ? evidenceFor({ evidence }, leak.evidence as EvidenceKey) : []
@@ -428,20 +512,31 @@ function LeakCard({ leak }: { leak: Leak }) {
     <article
       className={cn(
         'flex h-full flex-col rounded-2xl border p-5',
-        leak.severity === 'costly'
-          ? 'border-foreground/25 bg-foreground/[0.05]'
-          : 'border-foreground/10 bg-foreground/[0.02]',
+        focus
+          ? 'border-pip/40 bg-pip/[0.06]'
+          : leak.severity === 'costly'
+            ? 'border-foreground/25 bg-foreground/[0.05]'
+            : 'border-foreground/10 bg-foreground/[0.02]',
       )}
     >
+      {focus && (
+        <p className="mb-1.5 text-2xs font-medium uppercase tracking-[0.15em] text-pip">
+          Work on this first
+        </p>
+      )}
       <div className="flex items-baseline justify-between gap-3">
-        <h3 className="font-semibold">{leak.title}</h3>
+        <h3 className={cn('font-semibold', focus && 'text-xl')}>{leak.title}</h3>
         {/* The sample, next to the claim, always. A finding without one is a
             confident sentence about nothing. */}
         <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{leak.sample}</span>
       </div>
       <p className="mt-1.5 text-sm text-muted-foreground">{leak.finding}</p>
       {leak.metric && <BandMeter className="mt-4" metric={leak.metric} />}
-      <p className="mt-3 text-sm">{leak.advice}</p>
+      <p className="mt-3 text-sm">
+        <span className="font-semibold">Try this: </span>
+        {leak.advice}
+      </p>
+      {focus && <FocusLine leak={leak} focus={focus} />}
 
       <PracticeLink id={leak.id} />
 

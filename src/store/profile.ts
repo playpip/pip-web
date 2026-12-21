@@ -25,6 +25,8 @@ import { type PlayStreak, emptyStreak, recordPlay, streakFromDaily } from '@/lib
 import { dailyDateKey } from '@/lib/daily'
 import { spendTaste, type TasteRecord, type TasteTarget } from '@/lib/membership/taste'
 import { type FreeReportRecord, openFreeReport } from '@/lib/membership/freeReport'
+import { type FreeReviewRecord, spendFreeReview } from '@/lib/membership/freeReview'
+import type { FocusRecord } from '@/lib/report/focus'
 import { type QuickBests, type QuickRounds, recordBest, spendFreeRound } from '@/lib/quick/rounds'
 import { deepRead } from '@/lib/deepCoach'
 import { claimable, rewardFor, yourTable, type Reward, type RewardRecord } from '@/lib/dailyReward'
@@ -303,6 +305,19 @@ export interface ProfileState {
    */
   freeReport: FreeReportRecord | null
   /**
+   * Today's free full review, once spent: the UTC day and the session it
+   * opened (lib/membership/freeReview). Client-written like `taste`, and fine
+   * for the same reason: editing it gets somebody a review they could have
+   * had tomorrow, never the membership.
+   */
+  freeReview: FreeReviewRecord | null
+  /**
+   * The report's one thing to work on: which finding, since when, and the
+   * counts as they stood then, so progress since can be counted
+   * (lib/report/focus).
+   */
+  focus: FocusRecord | null
+  /**
    * Quick games: the UTC day each one's free round was last spent
    * (lib/quick/rounds). Client-written like `taste`, and for the same reason
    * that is fine: editing it gets somebody a round they could have had
@@ -421,6 +436,13 @@ export interface ProfileState {
    * ready (or is already open today), false once used or with nothing in it.
    */
   openFreeReport: (today: string) => boolean
+  /**
+   * Spend today's free review on this session (its `startedAt`). True if it is
+   * open on it, now or already; false if today's went on another session.
+   */
+  spendFreeReview: (today: string, session: number) => boolean
+  /** Keep the report's focus (lib/report/focus). */
+  setFocus: (focus: FocusRecord | null) => void
   /** Spend today's free round of a quick game. False if it was already spent today. */
   spendQuickRound: (id: string, today: string) => boolean
   /**
@@ -466,7 +488,7 @@ export function plainWhere(s: Worn, gone: (id: string) => boolean): Partial<Worn
   }
 }
 
-export const PERSIST_VERSION = 37
+export const PERSIST_VERSION = 38
 const PERSIST_KEY = 'pip.profile'
 
 /** A kind you have never answered a spot from. */
@@ -523,6 +545,8 @@ export const useProfile = create<ProfileState>()(
       blackjack: null,
       taste: null,
       freeReport: null,
+      freeReview: null,
+      focus: null,
       quickRounds: {},
       quickBests: {},
       rating: emptyRating(),
@@ -761,6 +785,13 @@ export const useProfile = create<ProfileState>()(
         if (next !== s.freeReport) set({ freeReport: next })
         return true
       },
+      spendFreeReview: (today, session) => {
+        const next = spendFreeReview(get().freeReview, today, session)
+        if (!next) return false
+        if (next !== get().freeReview) set({ freeReview: next })
+        return true
+      },
+      setFocus: (focus) => set({ focus }),
       spendQuickRound: (id, today) => {
         const next = spendFreeRound(get().quickRounds, id, today)
         if (!next) return false
@@ -854,6 +885,8 @@ export const useProfile = create<ProfileState>()(
           blackjack: null,
           taste: null,
           freeReport: null,
+          freeReview: null,
+          focus: null,
           quickRounds: {},
           quickBests: {},
           rating: emptyRating(),
@@ -1082,6 +1115,12 @@ export function migrateProfile(persisted: unknown, fromVersion: number): Profile
   }
   // v36 → v37: the 12 Days of Chip-mas (lib/chipmas). None claimed.
   if (fromVersion < 37) s.chipmas = null
+  // v37 → v38: the daily free review (lib/membership/freeReview). Never spent.
+  // The same version: the report's focus (lib/report/focus). None set.
+  if (fromVersion < 38) {
+    s.freeReview = null
+    s.focus = null
+  }
   return s
 }
 

@@ -42,7 +42,7 @@ import { useProfile } from '@/store/profile'
 import { useRoom } from '@/store/room'
 import { useSlowGames } from '@/store/slowGames'
 import { useSync } from '@/store/sync'
-import { useEntitlement, useMembership } from '@/store/entitlement'
+import { useMembership } from '@/store/entitlement'
 import { RoomLobby } from './RoomLobby'
 import { RoomTable } from './RoomTable'
 
@@ -68,7 +68,6 @@ export function RoomScreen() {
   const error = useRoom((s) => s.error)
   const leave = useRoom((s) => s.leave)
   const exit = useRoom((s) => s.exit)
-  const member = useEntitlement() || devMember()
   // Known not to be a member, so the end screen's "host your own" never flashes
   // past a member while the row loads.
   const notMember = useMembership((s) => s.checked && !s.member) && !devMember()
@@ -164,7 +163,8 @@ export function RoomScreen() {
           live={live}
           onLeave={goBack}
           onLeaveGame={leaveGame}
-          onReview={member ? review : undefined}
+          // For everybody (2026-12-21): the review's page says what is free.
+          onReview={review}
           onHostOwn={notMember && view.kind === 'private' && !view.isHost ? leaveTo : undefined}
         />
       ) : (

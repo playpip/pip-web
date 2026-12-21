@@ -39,7 +39,8 @@ import type { Card } from '@/lib/poker/cards'
 import type { HandRecord } from '@/store/game'
 import { HERO_ID, everyLiveHandKnown, handStateAt } from './handState'
 
-export type MoveVerdict = 'brilliant' | 'good' | 'standard' | 'mistake' | 'blunder'
+export type { MoveVerdict } from './verdict'
+import type { MoveVerdict } from './verdict'
 
 /**
  * Was this hand recorded with everything a rating needs?

@@ -138,18 +138,6 @@ export function gradeLabel(d: Pick<GradedDecision, 'grade' | 'folded'>): string 
 }
 
 /**
- * The arithmetic, said the way the free read says it. One sentence.
- *
- * Kept exported and unused by the review, which grades moves against the cards
- * they actually held instead (lib/review/moveGrade). This is the other half of
- * the pair — what the price alone said — and the report is built on it.
- */
-export function priceLine(d: GradedDecision): string {
-  const pct = (n: number) => `${Math.round(n * 100)}%`
-  return `To call, you needed a ${pct(d.required)} chance to win. From the cards you could see, you had about ${pct(d.equity)}`
-}
-
-/**
  * What it was worth, in blinds, or null when the answer is "nothing worth
  * counting". Below a tenth of a blind the number is rounding, and a review
  * printing "0.0bb" beside a verdict looks like it has lost its nerve.

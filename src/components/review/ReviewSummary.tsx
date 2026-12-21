@@ -12,24 +12,34 @@
  */
 
 import { useEffect, useMemo } from 'react'
+import Link from 'next/link'
 import { motion } from 'framer-motion'
 import { ChevronRight } from 'lucide-react'
 import { PageShell } from '@/components/PageShell'
-import { GRADE_DOTS } from './GradeChip'
+import { MOVE_INKS, MoveBadge } from './GradeChip'
 import type { Highlight } from '@/lib/review/highlights'
 import type { ReviewSession } from '@/lib/review/session'
 import { outcomeLine, summariseSession } from '@/lib/review/summary'
 import { trackOnce } from '@/lib/analytics'
+import { membershipFor } from '@/config/membership'
+import { FREE_REVIEW_COPY, type FreeReviewState } from '@/lib/membership/freeReview'
 import { useMoney } from '@/lib/useMoney'
 import { sound } from '@/lib/sound'
+import { smoothPath } from '@/lib/smoothPath'
 import { cn } from '@/lib/utils'
 
 export function ReviewSummary({
   session,
   onStart,
   onBack,
+  allowance = null,
 }: {
   session: ReviewSession
+  /**
+   * Without the membership: where today's free review stands for this session
+   * (`lib/membership/freeReview`). Null for a member.
+   */
+  allowance?: FreeReviewState | null
   /** Go to the felt, opened on this hand. */
   onStart: (hand: number) => void
   onBack?: () => void
@@ -37,11 +47,16 @@ export function ReviewSummary({
   useEffect(() => trackOnce('review-summary-seen'), [])
   const money = useMoney()
   const summary = useMemo(() => summariseSession(session), [session])
-  const { tally, grades, highlights } = summary
+  const { tally, moves, counts, highlights } = summary
   const hands = session.hands.length
-  const settled = tally.right + tally.wrong
+
+  const locked = allowance === 'used'
+  useEffect(() => {
+    if (locked) trackOnce('review-limit-seen')
+  }, [locked])
 
   const start = (hand: number) => {
+    if (locked) return
     sound.play('tap')
     onStart(hand)
   }
@@ -59,9 +74,7 @@ export function ReviewSummary({
             read as a dialog that had lost its backdrop. */}
         <header className="flex items-end justify-between gap-6 px-1">
           <div className="min-w-0">
-            <p className="text-2xs uppercase tracking-[0.2em] text-muted-foreground">
-              Session review
-            </p>
+            <p className="text-2xs uppercase tracking-[0.2em] text-muted-foreground">Game review</p>
             <h1 className="mt-1 text-3xl font-semibold tracking-tight md:text-4xl">
               {session.venueName}
             </h1>
@@ -71,7 +84,9 @@ export function ReviewSummary({
           </div>
           {/* With room for it the button sits by the title; on a phone it is
               stuck to the foot instead. */}
-          <StartButton onClick={() => start(0)} className="hidden shrink-0 px-8 lg:flex" />
+          {!locked && (
+            <StartButton onClick={() => start(0)} className="hidden shrink-0 px-8 lg:flex" />
+          )}
         </header>
 
         <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
@@ -80,34 +95,37 @@ export function ReviewSummary({
             <StackChart stack={summary.stack} highlights={highlights} />
             <div className="mt-auto grid grid-cols-3 gap-2 pt-3">
               <Tile label="Chips" value={`${tally.chips > 0 ? '+' : ''}${money(tally.chips)}`} />
-              <Tile
-                label="Calls right"
-                value={settled > 0 ? `${tally.right} of ${settled}` : '—'}
-              />
-              <Tile
-                label="Given up"
-                value={tally.bbGivenUp > 0 ? tally.bbGivenUp.toFixed(1) : '—'}
-                sub={tally.bbGivenUp > 0 ? 'big blinds' : undefined}
-              />
+              <Tile label="Good moves" value={String(counts.brilliant + counts.good)} />
+              <Tile label="Mistakes" value={String(counts.mistake + counts.blunder)} />
             </div>
           </section>
 
           <section className="rounded-2xl border border-foreground/10 bg-foreground/[0.03] p-4 md:p-5">
             <h2 className="text-2xs font-medium uppercase tracking-wider text-muted-foreground">
-              Calls and folds
+              Your moves
             </h2>
             <ul className="mt-2 flex flex-col">
-              {grades.map((row) => (
+              {moves.map((row) => (
                 <li
-                  key={row.grade}
+                  key={row.verdict}
                   className="flex items-center gap-3 border-t border-foreground/5 py-2.5 first:border-t-0"
                 >
-                  <span className={cn('size-2.5 shrink-0 rounded-full', GRADE_DOTS[row.grade])} />
-                  <span className="flex-1 text-sm font-medium">{row.label}</span>
+                  <MoveBadge
+                    verdict={row.verdict}
+                    className={cn(row.count === 0 && 'opacity-40')}
+                  />
                   <span
                     className={cn(
-                      'text-base font-semibold tabular-nums',
-                      row.count === 0 && 'text-muted-foreground/60',
+                      'flex-1 text-sm font-semibold',
+                      row.count === 0 ? 'text-muted-foreground/60' : MOVE_INKS[row.verdict],
+                    )}
+                  >
+                    {row.label}
+                  </span>
+                  <span
+                    className={cn(
+                      'text-lg font-semibold tabular-nums',
+                      row.count === 0 ? 'text-muted-foreground/60' : MOVE_INKS[row.verdict],
                     )}
                   >
                     {row.count}
@@ -116,11 +134,16 @@ export function ReviewSummary({
               ))}
             </ul>
             <p className="mt-2 text-xs text-muted-foreground">
-              Counted from the price and the cards you could see. Bets and raises are rated in the
-              review, a move at a time.
+              Graded on the cards you could see, not on how the hand turned out. The review shows
+              the best move for each mistake.
             </p>
           </section>
         </div>
+
+        {allowance === 'ready' && (
+          <p className="px-1 text-sm text-muted-foreground">{FREE_REVIEW_COPY.note}</p>
+        )}
+        {locked && <ReviewLimit />}
 
         {highlights.length > 0 && (
           <section>
@@ -133,7 +156,8 @@ export function ReviewSummary({
                   key={`${h.index}-${h.kind}`}
                   type="button"
                   onClick={() => start(h.index)}
-                  className="group flex min-h-11 w-full items-center gap-3 rounded-2xl border border-foreground/10 bg-foreground/[0.02] px-4 py-3 text-left transition hover:border-foreground/25 hover:bg-foreground/[0.05] active:scale-[0.99]"
+                  disabled={locked}
+                  className="disabled:pointer-events-none disabled:opacity-60 group flex min-h-11 w-full items-center gap-3 rounded-2xl border border-foreground/10 bg-foreground/[0.02] px-4 py-3 text-left transition hover:border-foreground/25 hover:bg-foreground/[0.05] active:scale-[0.99]"
                 >
                   <span className={cn('size-2.5 shrink-0 rounded-full', HIGHLIGHT_DOTS[h.kind])} />
                   <span className="min-w-0 flex-1">
@@ -152,10 +176,33 @@ export function ReviewSummary({
       </motion.div>
 
       {/* Stuck to the foot on a phone, where the arrows are once the review starts. */}
-      <div className="sticky bottom-0 z-10 mt-4 w-full pb-[calc(env(safe-area-inset-bottom)+1rem)] lg:hidden">
-        <StartButton onClick={() => start(0)} className="flex w-full" />
-      </div>
+      {!locked && (
+        <div className="sticky bottom-0 z-10 mt-4 w-full pb-[calc(env(safe-area-inset-bottom)+1rem)] lg:hidden">
+          <StartButton onClick={() => start(0)} className="flex w-full" />
+        </div>
+      )}
     </PageShell>
+  )
+}
+
+/**
+ * Today's free review went on another game: what that means, and the page
+ * that answers it. In the flow of the summary, never over it.
+ */
+function ReviewLimit() {
+  return (
+    <section className="rounded-2xl border border-foreground/10 bg-foreground/[0.03] p-4 md:p-5">
+      <p className="font-medium">{FREE_REVIEW_COPY.used}</p>
+      <p className="mt-1 text-sm text-muted-foreground">{FREE_REVIEW_COPY.back}</p>
+      <Link
+        href={membershipFor('review')}
+        onClick={() => trackOnce('review-limit-tapped')}
+        className="mt-3 inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 active:scale-[0.98]"
+      >
+        {FREE_REVIEW_COPY.action}
+        <ChevronRight className="size-4" />
+      </Link>
+    </section>
   )
 }
 
@@ -186,20 +233,23 @@ const HIGHLIGHT_DOTS: Record<Highlight['kind'], string> = {
 
 /**
  * The hero's chips against where they sat down, hand by hand, with a dot on
- * each picked hand. A line, a baseline and nothing else: the numbers are in
+ * each picked hand. A soft line, a baseline and nothing else: the numbers are in
  * the tiles under it.
  */
 function StackChart({ stack, highlights }: { stack: number[]; highlights: Highlight[] }) {
   if (stack.length < 3) return null
   const W = 320
   const H = 96
-  const PAD = 6
+  // Room above and below: a curve bends a little past its highest and lowest points.
+  const PAD = 10
   const min = Math.min(...stack)
   const max = Math.max(...stack)
   const span = max - min || 1
   const x = (i: number) => (i / (stack.length - 1)) * W
   const y = (v: number) => PAD + (1 - (v - min) / span) * (H - PAD * 2)
-  const line = stack.map((v, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(v).toFixed(1)}`)
+  // The soft curve every chart in Pip draws (lib/smoothPath). It still passes
+  // through each hand's point, so the dots sit on the line.
+  const line = smoothPath(stack.map((v, i) => ({ x: x(i), y: y(v) })))
   const zero = y(0)
   const up = stack[stack.length - 1] >= 0
 
@@ -222,11 +272,11 @@ function StackChart({ stack, highlights }: { stack: number[]; highlights: Highli
           vectorEffect="non-scaling-stroke"
         />
         <path
-          d={`${line.join(' ')} L${W},${zero} L0,${zero} Z`}
+          d={`${line} L${W},${zero} L0,${zero} Z`}
           className={up ? 'fill-emerald-500/10' : 'fill-suit-red/10'}
         />
         <path
-          d={line.join(' ')}
+          d={line}
           fill="none"
           strokeWidth="2"
           strokeLinejoin="round"

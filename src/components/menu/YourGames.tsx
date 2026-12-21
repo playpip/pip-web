@@ -114,7 +114,7 @@ export function YourGames({ delay = 0, className }: { delay?: number; className?
               className="flex items-center justify-center gap-2 rounded-2xl bg-primary py-3 font-semibold text-primary-foreground transition hover:bg-primary/90"
             >
               <History className="size-4" />
-              Session review
+              Game review
             </button>
             <button
               type="button"

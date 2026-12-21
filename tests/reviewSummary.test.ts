@@ -1,16 +1,20 @@
 import test from 'ava'
 import type { GradedDecision } from '@/lib/review/grade'
 import { tallySession } from '@/lib/review/session'
-import { GRADE_ROWS, headlineOf, outcomeLine, summariseSession } from '@/lib/review/summary'
+import { countMoves } from '@/lib/review/heroMove'
+import { headlineOf, MOVE_ROWS, outcomeLine, summariseSession } from '@/lib/review/summary'
 import type { ReviewHand, ReviewSession } from '@/lib/review/types'
 
 // The screen a review opens on (docs/review.md → "It opens on a summary").
 //
-// What has to hold: every number is the tally's, every grade is counted once,
-// and the sentence at the top is a count, never a percentage.
+// What has to hold: every number is the tally's, every graded move is counted
+// once under the five ratings the felt uses, and the sentence at the top is a
+// count, never a percentage.
 
+let at = 0
 const decision = (grade: GradedDecision['grade'], bb: number): GradedDecision => ({
-  eventIndex: 0,
+  // One event each: a hand's moves are kept one per event.
+  eventIndex: at++,
   street: 'flop',
   folded: false,
   required: 0.3,
@@ -51,7 +55,7 @@ const session = (hands: ReviewHand[], over: Partial<ReviewSession> = {}): Review
   ...over,
 })
 
-test('the grades are counted once each, all five in order, zeros included', (t) => {
+test('the moves are counted once each, all five in order, zeros included', (t) => {
   const s = session([
     hand(200, [decision('sound', 2), decision('sharp', 4)]),
     hand(-300, [decision('costly', -6)]),
@@ -59,17 +63,17 @@ test('the grades are counted once each, all five in order, zeros included', (t) 
   ])
   const summary = summariseSession(s)
   t.deepEqual(
-    summary.grades.map((g) => [g.grade, g.count]),
+    summary.moves.map((m) => [m.verdict, m.label, m.count]),
     [
-      ['sharp', 1],
-      ['sound', 1],
-      ['close', 1],
-      ['slip', 0],
-      ['costly', 1],
+      ['brilliant', 'Brilliant', 1],
+      ['good', 'Good', 1],
+      ['standard', 'Standard', 1],
+      ['mistake', 'Mistake', 0],
+      ['blunder', 'Blunder', 1],
     ],
   )
-  t.is(summary.grades.length, GRADE_ROWS.length)
-  const counted = summary.grades.reduce((n, g) => n + g.count, 0)
+  t.is(summary.moves.length, MOVE_ROWS.length)
+  const counted = summary.moves.reduce((n, m) => n + m.count, 0)
   t.is(counted, summary.tally.priced, 'the rows add up to the tally’s priced decisions')
   t.deepEqual(summary.tally, tallySession(s))
 })
@@ -81,22 +85,19 @@ test('the stack starts at nought and ends on the tally’s chips', (t) => {
 })
 
 test('the headline is a count, and says nothing it has not counted', (t) => {
-  const of = (hands: ReviewHand[]) => headlineOf(tallySession(session(hands)))
-  t.is(of([hand(0)]), 'No call or fold in this session came down to the price.')
-  t.is(
-    of([hand(0, [decision('close', 0)])]),
-    'Every call and fold the price could weigh was too close to call either way.',
-  )
+  const of = (hands: ReviewHand[]) => headlineOf(countMoves(session(hands)))
+  t.is(of([hand(0)]), 'No move in this session could be graded.')
+  t.is(of([hand(0, [decision('close', 0)])]), 'You made no mistakes in 1 graded move.')
   t.is(
     of([hand(0, [decision('sound', 2), decision('sharp', 3)])]),
-    'You got all 2 calls and folds the price could settle right.',
+    'You made no mistakes in 2 graded moves.',
   )
   t.is(
     of([hand(0, [decision('sound', 2), decision('slip', -1.5), decision('costly', -5)])]),
-    'You got 1 of 3 calls and folds right, and gave up 6.5 big blinds on the rest.',
+    'You made 1 mistake and 1 blunder in 3 graded moves.',
   )
   for (const line of [of([hand(0, [decision('sound', 2), decision('slip', -1)])])]) {
-    t.notRegex(line, /%/)
+    t.notRegex(line, /%|big blind|price/)
   }
 })
 
@@ -104,7 +105,7 @@ test('somebody else’s game is told in their name', (t) => {
   const s = session([hand(0, [decision('sound', 2), decision('slip', -1)])], {
     owner: { handle: 'ada', name: 'Ada' },
   })
-  t.regex(summariseSession(s).headline, /^Ada got 1 of 2/)
+  t.regex(summariseSession(s).headline, /^Ada made 1 mistake in 2/)
 })
 
 test('the outcome line reads the way the hand list always did', (t) => {

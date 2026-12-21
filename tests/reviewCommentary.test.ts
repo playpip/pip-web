@@ -82,12 +82,42 @@ const say = (verdict: 'right' | 'wrong', heroShare: number) => {
 
 test('a fold right on the price that would have won says the fold was right', (t) => {
   const line = say('right', 0.8) ?? ''
-  t.regex(line, /folding was right/)
-  t.notRegex(line, /better hand this time/)
+  t.regex(line, /Good fold\./)
+  t.regex(line, /folding was still right/)
+  t.notRegex(line, /It lost this time/)
 })
 
-test('a fold wrong on the price that would have lost says the fold was wrong', (t) => {
+test('a fold wrong on the price that would have lost says calling was better', (t) => {
   const line = say('wrong', 0.1) ?? ''
-  t.regex(line, /you should have called/)
+  t.regex(line, /Calling was better\./)
+  t.regex(line, /happened to save chips/)
   t.notRegex(line, /worked out/)
+})
+
+// The chip is the decision, never the result (Will, 2026-12-21): a fold that
+// was right stays Good when calling would have won, and a fold that was wrong
+// is a Mistake, with the better move named, when folding happened to save chips.
+test('the chip on your own move is the decision, and a mistake names the better move', (t) => {
+  const at = (verdict: 'right' | 'wrong', heroShare: number) => {
+    const record = foldHand()
+    const solve = () => ({
+      share: { hero: heroShare, ai1: 1 - heroShare },
+      exact: true,
+      runouts: 1,
+    })
+    return commentaryAt(
+      { record, decisions: [priced(verdict)] },
+      handStateAt(record, 3),
+      String,
+      solve,
+    )
+  }
+  const right = at('right', 0.8)
+  t.is(right.chip, 'good')
+  t.is(right.better, null)
+  t.is(right.tone, 'good')
+  const wrong = at('wrong', 0.1)
+  t.is(wrong.chip, 'mistake')
+  t.is(wrong.better, 'Call')
+  t.is(wrong.tone, 'bad')
 })

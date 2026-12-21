@@ -27,6 +27,8 @@ import { emptyReviewStats } from '@/lib/review/stats'
 import { mergeStreaks, streakFromDaily } from '@/lib/streak'
 import { mergeTaste } from '@/lib/membership/taste'
 import { mergeFreeReport } from '@/lib/membership/freeReport'
+import { mergeFreeReview } from '@/lib/membership/freeReview'
+import { mergeFocus } from '@/lib/report/focus'
 import { mergeRatings } from '@/lib/rating/local'
 import { mergeBests, mergeFreeRounds } from '@/lib/quick/rounds'
 import { mergeChipmas } from '@/lib/chipmas'
@@ -197,6 +199,10 @@ export function mergeProfiles(local: ProfileData, remote: ProfileData, side: Sid
     // The free report, for the same reason: an opened one stays opened, and
     // the earlier day stands so a second device cannot stretch it.
     freeReport: mergeFreeReport(local.freeReport, remote.freeReport),
+    // Today's free review: a spent one stays spent.
+    freeReview: mergeFreeReview(local.freeReview, remote.freeReview),
+    // The report's focus: the one set earlier, so its progress is kept.
+    focus: mergeFocus(local.focus, remote.focus),
     // A claimed reward stays claimed, for the same reason.
     dailyReward: mergeRewards(local.dailyReward, remote.dailyReward),
     // Chip-mas rewards claimed: the device that is ahead has seen more of them.
@@ -267,6 +273,7 @@ export function isPristine(p: ProfileData): boolean {
     // it would hand this device a second one today.
     (p.taste ?? null) === null &&
     (p.freeReport ?? null) === null &&
+    (p.freeReview ?? null) === null &&
     // Same for a spent free round, and a best is progress.
     Object.keys(p.quickRounds ?? {}).length === 0 &&
     Object.keys(p.quickBests ?? {}).length === 0 &&
@@ -497,6 +504,8 @@ function pickUnhandled(winner: ProfileData, loser: ProfileData): Partial<Profile
     'streak',
     'taste',
     'freeReport',
+    'freeReview',
+    'focus',
     'dailyReward',
     'chipmas',
     'quickRounds',

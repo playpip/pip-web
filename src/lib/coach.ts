@@ -286,12 +286,6 @@ export function streetOf(board: readonly Card[]): PricedStreet {
   return 'river'
 }
 
-/** "The turn call", "The preflop fold", "The flop bet". */
-function momentOf(board: readonly Card[], action: HeroAction): string {
-  const street = streetOf(board)
-  return street === 'preflop' ? `The preflop ${action}` : `The ${street} ${action}`
-}
-
 const pct = (fraction: number): string => `${Math.round(fraction * 100)}%`
 
 /**
@@ -513,9 +507,13 @@ function scoreAggressive(
 
 /**
  * The copy. Calm, and never a telling-off: Pip is a good player looking over
- * your shoulder, not a coach with a whistle. "Folding was cheaper" beats "that
- * was a mistake", and the hands they got right are worth as much airtime as the
- * ones they did not.
+ * your shoulder, not a coach with a whistle, and the hands they got right are
+ * worth as much airtime as the ones they did not.
+ *
+ * **Every line says what happened in chips and what to do next time** (Will,
+ * 2026-12-21). It used to read "You had about 37% and those chips needed 50%,
+ * so it wanted them to fold about 97% of the time", which is arithmetic with
+ * no lesson in it and useless to a beginner.
  *
  * "About" belongs on anything the simulation touched and nowhere else. The
  * price the pot laid and the share a bet's extra chips have to win back are
@@ -524,19 +522,30 @@ function scoreAggressive(
  * first dishonest thing in the feature.
  */
 function phrase(s: Scored): string {
-  const moment = momentOf(s.decision.board, s.action)
-  if (s.action === 'bet' || s.action === 'raise') return phraseAggressive(s, moment)
-  const price = `You needed ${pct(s.required)} and had about ${pct(s.equity)}`
+  const where = whereOf(s.decision.board)
+  if (s.action === 'bet' || s.action === 'raise') return phraseAggressive(s, where)
+  const cost = formatChips(s.decision.toCall)
+  const pot = formatChips(s.decision.pot)
+  const need = pct(s.required)
+  const had = `about ${pct(s.equity)}`
   if (s.action === 'fold') {
     return s.margin > 0
-      ? `${moment}. ${price}. Good laydown.`
-      : `${moment}. ${price}. That one was worth a call.`
+      ? `Good fold ${where}. Calling needed a ${need} chance to win and you had ${had}.`
+      : `That fold ${where} was worth a call. It cost ${cost} to win ${pot}, which needs only a ${need} chance to win, and you had ${had}. When the bet is small next to the pot, call.`
   }
-  const stake = `you put in ${formatChips(s.decision.toCall)} to win ${formatChips(s.decision.pot)}`
   return s.margin > 0
-    ? `${moment}. ${price}, so ${stake} on the right side of it. Good call.`
-    : `${moment}. ${price}, so ${stake} on the wrong side of it. Folding was the cheaper option.`
+    ? `Good call ${where}. You put in ${cost} to win ${pot}, so you needed to win ${need} of the time, and you had ${had}.`
+    : `That call ${where} cost you. You put in ${cost} to win ${pot}, which needs a ${need} chance to win, and you had ${had}. Next time, fold a hand this weak to a bet that size.`
 }
+
+/** "before the flop", "on the turn": where in the hand, as a player would say it. */
+function whereOf(board: readonly Card[]): string {
+  const street = streetOf(board)
+  return street === 'preflop' ? 'before the flop' : `on the ${street}`
+}
+
+/** How often they have to fold before a bet is asking a lot of them. */
+const A_LOT_TO_ASK = 0.7
 
 /**
  * The copy for a bet or a raise, which has one more job than the rest: it has
@@ -549,10 +558,15 @@ function phrase(s: Scored): string {
  * it a mistake would be the invented number this feature has gone out of its
  * way not to have.
  */
-function phraseAggressive(s: Scored, moment: string): string {
-  const held = `You had about ${pct(s.equity)} and those chips needed ${pct(s.required)}`
+function phraseAggressive(s: Scored, where: string): string {
+  const had = `about ${pct(s.equity)} to win`
   if (s.needsFold === undefined) {
-    return `${moment}. ${held}, so it paid even if nobody folded. Good ${s.action}.`
+    return `Good ${s.action} ${where}. Even if they called, your chance to win (about ${pct(s.equity)}) was better than an even share of the pot, so more chips in was good for you.`
   }
-  return `${moment}. ${held}, so it wanted them to fold about ${pct(s.needsFold)} of the time.`
+  const line = `Your ${s.action} ${where} needed them to fold. If they called you were behind, ${had}, so it only pays when they fold about ${pct(s.needsFold)} of the time.`
+  if (s.needsFold < A_LOT_TO_ASK) return line
+  // Still no verdict on the bet: what is said is which move risked less.
+  return `${line} That is a lot to ask. With a hand this weak, ${
+    s.action === 'bet' ? 'checking costs nothing' : 'folding risks less'
+  }.`
 }

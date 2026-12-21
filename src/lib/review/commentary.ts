@@ -6,16 +6,20 @@
  * player reads is testable and cannot quietly become advice built on a card
  * they could not see.
  *
- * **Bets and raises get described, never graded.** What makes a bet good is
- * whether they fold, which is a guess about somebody else rather than a number
- * on the table — `lib/coach.ts` sets that line and everything downstream of it
- * keeps it. "You should have bet here" would be the first dishonest sentence in
- * the feature, and it would be the most quotable one.
+ * **Your own moves are graded on what you could see, and the best move is
+ * named** (Will, 2026-12-21; lib/review/heroMove). The chip used to be
+ * hindsight, so a call that was right on the odds and lost wore "Mistake".
+ * Hindsight is now one short aside, and only where it disagrees with the
+ * decision: "It lost this time." Other players' moves are still rated with
+ * the cards face up, because nobody recorded what they could see.
+ *
+ * A best move is only named where the arithmetic or a chart has one. A bet
+ * that needed folds says so and names nothing.
  */
 
-import { priceLine } from './grade'
 import { HERO_ID, type ReplayStep } from './handState'
-import { gradeMove, gradeable, type MoveGrade } from './moveGrade'
+import { betterLabel, type HeroMove, heroMoveAt, heroMoveLine } from './heroMove'
+import { gradeMove, gradeable, type MoveGrade, type MoveVerdict } from './moveGrade'
 import type { ReviewHand } from './session'
 
 export interface Commentary {
@@ -24,7 +28,11 @@ export interface Commentary {
   /** The engine's read on it, when there is one to give. */
   verdict: string | null
   tone: 'good' | 'bad' | 'flat'
-  /** The graded move this step landed on, for the chip beside the line. */
+  /** The rating on the chip beside the line, or null where the step has none. */
+  chip: MoveVerdict | null
+  /** "Fold", "Raise": the better move, when the one made was not it. */
+  better: string | null
+  /** The move rated with every card face up, where that could be worked out. */
   move: MoveGrade | null
 }
 
@@ -36,6 +44,9 @@ const BOARD_LINE: Record<string, string> = {
   Runout: 'All in — the rest of the board runs out.',
 }
 
+const toneOf = (verdict: MoveVerdict): Commentary['tone'] =>
+  verdict === 'mistake' || verdict === 'blunder' ? 'bad' : verdict === 'standard' ? 'flat' : 'good'
+
 export function commentaryAt(
   hand: ReviewHand,
   frame: ReplayStep,
@@ -44,23 +55,24 @@ export function commentaryAt(
   solve?: Parameters<typeof gradeMove>[2],
   /**
    * Somebody else's game (docs/games.md): the hero is called by their name,
-   * and the price's second opinion, which talks to "you", is left out.
+   * and the grade on what they could see, which talks to "you", is left out.
    */
   watching = false,
 ): Commentary {
   const { record } = hand
   const event = frame.lastEvent
+  const none = { chip: null, better: null, move: null }
 
   // Before the first step, and after the last: bookends, rather than an empty
   // line that reads as something failing to load.
-  if (!event) return { said: 'Cards in the air.', verdict: null, tone: 'flat', move: null }
+  if (!event) return { said: 'Cards in the air.', verdict: null, tone: 'flat', ...none }
 
   if (event.kind === 'board') {
     return {
       said: BOARD_LINE[event.label] ?? `The ${event.label.toLowerCase()}.`,
       verdict: null,
       tone: 'flat',
-      move: null,
+      ...none,
     }
   }
 
@@ -81,27 +93,37 @@ export function commentaryAt(
   const said = mine ? `You ${verb[1]}.` : `${event.playerName} ${verb[0]}.`
   const tail = frame.done && record.summary ? record.summary : null
 
-  // **Everybody's move is graded, not only yours** — seeing where the table
-  // went wrong is most of what makes a replay worth stepping through, and the
-  // arithmetic does not care whose turn it was (lib/review/moveGrade).
+  // With every card face up (lib/review/moveGrade): the rating on everybody
+  // else's moves, and the aside on yours.
   const move = gradeMove(record, frame.lastIndex, solve, money, watching)
+
+  // **Your own move, on what you could see.** This is the chip.
+  const own = mine ? heroMoveAt(hand, frame.lastIndex) : null
+  if (own) {
+    return {
+      said,
+      verdict: `${heroMoveLine(own)}${asideFor(own, move)}`,
+      tone: toneOf(own.verdict),
+      chip: own.verdict,
+      better: own.better ? betterLabel(own.better) : null,
+      move,
+    }
+  }
+
   if (!move) {
     // A hand from before the review kept what a rating needs shows nothing at
     // all otherwise, which reads as the feature being broken rather than as the
     // hand being old.
     const why = gradeable(record) ? tail : 'Played before ratings — this hand is not graded.'
-    return { said, verdict: why, tone: 'flat', move: null }
+    return { said, verdict: why, tone: 'flat', ...none }
   }
 
   return {
     said,
-    verdict: `${move.line}${watching ? '' : priceNote(hand, frame.lastIndex, move.bb)}`,
-    tone:
-      move.verdict === 'mistake' || move.verdict === 'blunder'
-        ? 'bad'
-        : move.verdict === 'standard'
-          ? 'flat'
-          : 'good',
+    verdict: move.line,
+    tone: toneOf(move.verdict),
+    chip: move.verdict,
+    better: null,
     move,
   }
 }
@@ -109,27 +131,21 @@ export function commentaryAt(
 /**
  * The one sentence that stops a review teaching the wrong lesson.
  *
- * The rating is hindsight — every card face up — and hindsight is the point of
- * a replay. But a call that was right on the price and lost is not a mistake,
- * and a call that was wrong on the price and got there is not a read. Where the
- * two disagree, this says so, using the price the pot actually laid
- * (`lib/coach.ts`, which sees only what you could see).
- *
- * Only your own calls and folds carry that second opinion: they are the only
- * moves scored from a snapshot of what was visible at the time.
+ * The chip is the decision. Where the cards then went the other way, this says
+ * so in a few words: a good call that lost is still a good call, and a bad one
+ * that got there is still a bad one. Nothing when the two agree, or when the
+ * decision was too close to call.
  */
-function priceNote(hand: ReviewHand, eventIndex: number, gained: number): string {
-  const priced = hand.decisions.find((d) => d.eventIndex === eventIndex)
-  if (!priced || priced.verdict === 'unknowable') return ''
-  if (priced.verdict === 'right' && gained < 0) {
-    return priced.folded
-      ? ` ${priceLine(priced)}, so folding was right. Calling would have won this time.`
-      : ` ${priceLine(priced)}, so calling was right. They had a better hand this time.`
+function asideFor(own: HeroMove, faceUp: MoveGrade | null): string {
+  if (!faceUp || own.verdict === 'standard' || faceUp.verdict === 'standard') return ''
+  const folded = own.action === 'fold'
+  if (own.cost <= 0 && faceUp.bb < 0) {
+    return folded
+      ? ' Calling would have won this time, and folding was still right.'
+      : ' It lost this time, and it was still right.'
   }
-  if (priced.verdict === 'wrong' && gained > 0) {
-    return priced.folded
-      ? ` ${priceLine(priced)}, so you should have called. Folding happened to save chips this time.`
-      : ` ${priceLine(priced)}, so you should have folded. It worked out this time.`
+  if (own.cost > 0 && faceUp.bb > 0) {
+    return folded ? ' Folding happened to save chips this time.' : ' It worked out this time.'
   }
   return ''
 }

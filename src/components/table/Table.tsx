@@ -23,7 +23,8 @@ import { HandsHelpDialog } from './HandsHelpDialog'
 import { LeaveDialog } from './LeaveDialog'
 import { PlayerDialog } from './PlayerDialog'
 import { RunRecap } from './RunRecap'
-import { loadReview, tallySession } from '@/lib/review/session'
+import { loadReview } from '@/lib/review/session'
+import { countMoves } from '@/lib/review/heroMove'
 import { useGame } from '@/store/game'
 import { useProfile } from '@/store/profile'
 import { useSync } from '@/store/sync'
@@ -256,23 +257,18 @@ export function Table() {
     useProfile.getState().recordRollPoint()
     goHome()
   }
-  // Offered only where there is a session to read and only to somebody it is
-  // for — `member` was handed in at sit-down, exactly as "Watch it out" gets
-  // it, so nothing here looks up entitlement and nothing about buying reaches
-  // the game loop (tests/membershipSurfaces.test.ts).
-  const canReview = member && reviewableVenue(venue)
+  // Offered wherever there is a session to read, to everybody (Will,
+  // 2026-12-21): the review's summary is free and one full review a day is
+  // (lib/membership/freeReview). `/game/review` decides what a player without
+  // the membership gets; nothing here looks up entitlement and nothing about
+  // buying reaches the game loop (tests/membershipSurfaces.test.ts).
+  const canReview = reviewableVenue(venue)
   // The session so far, for the review's card on the leave dialog. Only read
   // while the dialog is open, and not a hook: this sits below the early return.
   const leaveSession = (() => {
     const kept = leaveOpen && canReview ? loadReview() : null
     if (!kept) return null
-    const tally = tallySession(kept)
-    return {
-      hands: tally.hands,
-      right: tally.right,
-      settled: tally.right + tally.wrong,
-      bbGivenUp: tally.bbGivenUp,
-    }
+    return { hands: kept.hands.length, counts: countMoves(kept) }
   })()
   const goReview = () => {
     sound.play('tap')
@@ -683,9 +679,10 @@ export function Table() {
                   key="bust-cash"
                   title="Out of chips"
                   subtitle="The table’s still running — buy back in, or call it a session."
+                  secondaryLabel={canReview ? 'Game review' : undefined}
+                  onSecondary={canReview ? goReview : undefined}
                   onPeek={peek}
                   onHome={goHome}
-                  onReview={canReview ? goReview : undefined}
                   primaryLabel={
                     freerollOffered
                       ? 'Play the freeroll'
@@ -721,12 +718,16 @@ export function Table() {
                   }
                   detail={
                     recap && (
-                      <RunRecap recap={recap} member={member} accountOffer={!venue.welcome} />
+                      <RunRecap
+                        recap={recap}
+                        member={member}
+                        accountOffer={!venue.welcome}
+                        onReview={canReview ? goReview : undefined}
+                      />
                     )
                   }
                   onPeek={peek}
                   onHome={venue.welcome ? undefined : goHome}
-                  onReview={canReview ? goReview : undefined}
                   secondaryLabel={canWatch ? 'Watch it out' : undefined}
                   onSecondary={
                     canWatch
@@ -781,13 +782,17 @@ export function Table() {
                       </div>
                     )}
                     {recap && (
-                      <RunRecap recap={recap} member={member} accountOffer={!venue.welcome} />
+                      <RunRecap
+                        recap={recap}
+                        member={member}
+                        accountOffer={!venue.welcome}
+                        onReview={canReview ? goReview : undefined}
+                      />
                     )}
                   </>
                 }
                 onPeek={peek}
                 onHome={venue.welcome ? undefined : goHome}
-                onReview={canReview ? goReview : undefined}
                 primaryLabel={endPrimary?.label}
                 onPrimary={endPrimary?.go}
                 celebrate
@@ -837,7 +842,6 @@ function EndOverlay({
   onPrimary,
   secondaryLabel,
   onSecondary,
-  onReview,
 }: {
   title: string
   subtitle: string
@@ -862,28 +866,16 @@ function EndOverlay({
    */
   secondaryLabel?: string
   onSecondary?: () => void
-  /**
-   * Open the session review.
-   *
-   * Sits with the recap card rather than in the stack of buttons below,
-   * because it belongs to the account of how the run went rather than to the
-   * decision about what to do next. Absent unless the table is one the review
-   * covers and the player is one it is for — decided by the caller from what
-   * the store was handed at sit-down, never by asking here.
-   */
-  onReview?: () => void
 }) {
   // **One primary, one row of equals, one way out** (Will, 2026-12-20). This
   // card had grown six actions in four styles: an underlined link under the
   // subtitle, an outlined pill under the recap, a solid button, another
   // underlined link and a plain one. Now the thing to do next is the one solid
-  // button; looking back (the review, the last hand, watching it out) is a row
-  // of identical quiet buttons; and leaving is one line of text at the foot.
+  // button; looking back (the last hand, watching it out) is a row of identical
+  // quiet buttons; the game review sits in the recap card with the count of
+  // good moves and mistakes it opens on (2026-12-21); and leaving is one line of text at the foot.
   // Everything is the recap card's width.
   const looks: { label: string; go: () => void; icon?: React.ReactNode }[] = [
-    ...(onReview
-      ? [{ label: 'Review', go: onReview, icon: <History className="size-4" aria-hidden /> }]
-      : []),
     ...(onPeek ? [{ label: 'Last hand', go: onPeek }] : []),
     ...(secondaryLabel && onSecondary ? [{ label: secondaryLabel, go: onSecondary }] : []),
   ]

@@ -85,8 +85,9 @@ export function reportTeaser(read: DeepRead): ReportTeaser | null {
 
 /** What the report holds back, from its own counts: for the line under the finding. */
 export function heldBack({ more, costBb100 }: Pick<ReportTeaser, 'more' | 'costBb100'>): string {
-  const findings = more === 1 ? '1 more finding' : `${more} more findings`
-  if (costBb100 === null) return `${findings} in your report, with the hands they came from.`
-  const cost = `Your calls and folds have cost ${costBb100.toFixed(1)} big blinds per 100 hands.`
-  return more > 0 ? `${cost} ${findings} say where.` : cost
+  const things = more === 1 ? '1 more thing' : `${more} more things`
+  if (more > 0) return `Your report has ${things} to work on, each with what to try.`
+  return costBb100 === null
+    ? 'Your report says what to try, with the hands it came from.'
+    : 'Your report shows where your calls and folds go wrong, and what to try.'
 }
