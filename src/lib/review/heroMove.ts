@@ -38,7 +38,7 @@ import type { HandRecord } from '@/lib/handRecord'
 import { gradeFirstIn } from '@/lib/rating/preflop'
 import { gradeValueSpots } from '@/lib/rating/value'
 import { COSTLY_BB, type GradedDecision } from './grade'
-import type { MoveVerdict } from './moveGrade'
+import type { MoveVerdict } from './verdict'
 import type { ReviewHand, ReviewSession } from './types'
 
 /** A move the review can name as the better one. */
