@@ -173,10 +173,48 @@ another's on the same cards, once in every chair, so the luck of the deal cancel
   stronger than their rating says. The proxies play the AI with no switches and the tables
   from the Pool Hall up play ranged reads, sure value bets and the story of the hand, most
   of which the rating does not grade (bluffs and thin bets), or grades with a cruder read of
-  opponents than the bots have (calls and folds). So the grader is what needs to change
-  before the scale is redrawn.
+  opponents than the bots have (calls and folds). That holds for deep cash; see the
+  sit-and-go table below before reading it as the whole story.
 - A caveat on the comparison: this is deep cash with capped sims, and the ratings above come
-  from sit-and-gos with the shove chart in them.
+  from sit-and-gos with the shove chart in them. The next table is the same check in the
+  ladder's own format, and there the order holds.
+
+**As sit-and-gos** (`--mode sng --layout solo --venue casino`, 600 deals each, the Casino's
+own blinds): one seat of each player among the Casino's regulars, as the return on an entry.
+0 is the Casino's regulars themselves.
+
+| One seat of | Rating | Return an entry |
+|---|---:|---:|
+| The Garage's regulars | 740 to 800 | -50% (-55 to -44) |
+| The Pub's | 780 to 810 | -36% (-42 to -30) |
+| Proxy "beginner" | 780 to 970 | -28% (-34 to -22) |
+| The Pool Hall's | 940 to 960 | -27% (-33 to -21) |
+| Proxy "casual" | 990 to 1130 | -5% (-12 to 2) |
+| The Casino's | 1040 to 1090 | 0 |
+| The Riverboat's | 1210 to 1510 | +12% (4 to 19) |
+| Proxy "competent" | 1150 to 1530 | +15% (8 to 23) |
+| Proxy "best" | 1370 to 1690 | +20% (12 to 28) |
+| Vegas's | 1710 to 1720 | +23% (15 to 30) |
+| The Main Event's | 1870 to 1930 | +26% (18 to 33) |
+
+- **In a sit-and-go the rating orders all eleven as their results do.** That includes the
+  "best" proxy, which wins here and loses the cash game above.
+- **The cash loss is a deep-stack leak the grader cannot see.** At 100 big blinds the "best"
+  proxy folds to a 3-bet 0.5% of the time (the Casino's regulars 26%) and gives up its big
+  blind to a steal 11% (31%). Each of those calls is right on its price and loses over the
+  streets that follow, which pot odds do not price.
+- **At the top the rating separates players more than this table's results do**: from the
+  "best" proxy to the Main Event's regulars is some 300 points and 5 points of return, inside
+  the interval. A table of the Casino's regulars is a poor yardstick for the top.
+
+**Was the grader's read of opponents the gap? No** (`--read ranged`, an experiment in
+`scripts/rating-calibrate.ts`, seed 1). A call or fold is priced against one selectivity
+number per opponent; the ranged tables' AI reads each opponent as a weighted range. Pricing
+with that read moves the ranged tables' regulars up (the Casino's 1090 to 1150, the
+Riverboat's 1210 to 1330, Vegas's 1710 to 1840, the Main Event's 1870 to 2050, the High
+Ring's 1460 to 1690) and leaves the Garage's, the Pub's and the proxies where they were.
+Both reads put the eleven above in the same order, so it would cost a ranged estimate at
+every decision, on the device and the room server, for no better order. Not shipped.
 
 The proxies decide with the same equity estimate that grades them, so they agree with the
 grader more than a person would; real players will sit lower than their proxy. A sound human

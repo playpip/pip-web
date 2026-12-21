@@ -7,6 +7,9 @@
 //                                           # each table's own regulars, at their own table
 //   pnpm rating-calibrate --kinds           # and where each hero's loss comes from, by kind
 //   pnpm rating-calibrate --ai wpf5         # the tables play another AI version (ai/versions.ts)
+//   pnpm rating-calibrate --read ranged     # an experiment: price calls and folds against the
+//                                           # weighted ranges the top tables' AI reads, not the
+//                                           # one selectivity number the grader ships with
 //
 // Seats a proxy hero at real venues against that venue's own AI, plays hands
 // back to back, prices every hero call and fold exactly as the game store does
@@ -36,6 +39,8 @@ import {
   type TableMemory,
 } from '@/lib/poker/ai/memory'
 import { decideAction, type AiProfile } from '@/lib/poker/ai/policy'
+import { opponentRanges } from '@/lib/poker/ai/weightedRange'
+import { estimateEquity } from '@/lib/poker/equity'
 import { tableAi } from '@/lib/poker/ai/tableAi'
 import { versionProfile } from '@/lib/poker/ai/versions'
 import {
@@ -113,6 +118,48 @@ const HEROES: Record<string, Hero> = {
   best: proxy({ tightness: 0.4, aggression: 0.55, bluff: 0.1, iterations: 600, skill: 1 }),
 }
 
+const rangedRead = process.argv.includes('--read')
+  ? process.argv[process.argv.indexOf('--read') + 1] === 'ranged'
+  : false
+
+/**
+ * The hero's equity facing a bet, against each opponent's weighted range as
+ * the ranged tables' AI reads it at full skill (`opponentRanges`, every part
+ * of the second round of tuning, re-raises by percentile). Facing an all in
+ * before the flop the field is whoever has paid the price, as in `decideAction`.
+ */
+function rangedEquity(state: HandState, memory: TableMemory, rng: Rng): number {
+  const hero = state.players[state.toActIndex]
+  const live = state.players.filter(
+    (p) => p.id !== hero.id && p.status !== 'folded' && p.status !== 'out',
+  )
+  let lastRaiser: string | undefined
+  for (const a of state.actions)
+    if (a.street === 'preflop' && a.type === 'raise') lastRaiser = a.playerId
+  const facingShove =
+    state.street === 'preflop' && live.some((p) => p.id === lastRaiser && p.status === 'allin')
+  const field = facingShove
+    ? live.filter((p) => p.status === 'allin' || p.committedThisStreet >= state.currentBet)
+    : live
+  return estimateEquity({
+    hole: hero.hole,
+    community: state.community,
+    opponents: field.length,
+    iterations: 600,
+    rng,
+    fastShowdown: true,
+    opponentRanges: opponentRanges(
+      state,
+      hero,
+      field,
+      memory,
+      1,
+      { wideReads: true, flattenManiacs: true, shoveReads: true },
+      true,
+    ),
+  }).equity
+}
+
 function arg(name: string, fallback: number): number {
   const i = process.argv.indexOf(`--${name}`)
   return i > 0 ? Number(process.argv[i + 1]) : fallback
@@ -127,9 +174,16 @@ function playHand(
   villain: AiProfile,
   rng: Rng,
   memory: TableMemory,
-): { record: HandRecord; finished: { id: string; stack: number }[] } {
+): {
+  record: HandRecord
+  finished: { id: string; stack: number }[]
+  ranged: Map<number, number>
+} {
   let state = startHand({ seats, buttonIndex, ...blinds, rng })
   const events: HandEvent[] = []
+  // `--read ranged`: the hero's equity by the ranged read, by event index.
+  const ranged = new Map<number, number>()
+  const readRng = mulberry32((handNo * 7919 + buttonIndex) >>> 0)
   let guard = 0
   while (!isHandComplete(state)) {
     if (++guard > 400) throw new Error('hand never completed')
@@ -139,6 +193,13 @@ function playHand(
     const action =
       actor?.id === HERO_ID ? hero(prev, rng, memory) : decideAction(prev, villain, rng, memory)
     if (actor) {
+      if (
+        rangedRead &&
+        actor.id === HERO_ID &&
+        (legal?.callAmount ?? 0) > 0 &&
+        (action.type === 'call' || action.type === 'fold')
+      )
+        ranged.set(events.length, rangedEquity(prev, memory, readRng))
       observeAction(memory, prev, action)
       events.push({
         kind: 'action',
@@ -169,7 +230,7 @@ function playHand(
       .map((p) => ({ playerId: p.id, playerName: p.name, cards: p.hole.slice() })),
     summary: '',
   }
-  return { record, finished: state.players.map((p) => ({ id: p.id, stack: p.stack })) }
+  return { record, finished: state.players.map((p) => ({ id: p.id, stack: p.stack })), ranged }
 }
 
 function measure(venue: Venue, hero: Hero, hands: number, seed: number) {
@@ -197,7 +258,7 @@ function measure(venue: Venue, hero: Hero, hands: number, seed: number) {
         venue.escalation === false
           ? { smallBlind: venue.smallBlind, bigBlind: venue.bigBlind }
           : blindsAt(venue, h)
-      const { record, finished } = playHand(
+      const { record, finished, ranged } = playHand(
         live.map((s) => ({ ...s })),
         button % live.length,
         blinds,
@@ -210,6 +271,12 @@ function measure(venue: Venue, hero: Hero, hands: number, seed: number) {
       dealt++
       const graded = scoreDecisions(record, { max: 8 })
         .filter(isGraded)
+        .map((s) => {
+          const equity = ranged.get(s.eventIndex)
+          return equity === undefined
+            ? s
+            : { ...s, equity, margin: s.scale * (equity - s.required) }
+        })
         .map((s) => gradeDecision(s, record.bigBlind))
       for (const d of ratedDecisionsOf(record, graded)) {
         losses.push(d.loss)
