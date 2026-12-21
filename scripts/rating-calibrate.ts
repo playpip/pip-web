@@ -3,12 +3,20 @@
 //   pnpm rating-calibrate                   # garage + rail, every proxy, 600 hands each
 //   pnpm rating-calibrate --hands 1500      # hands dealt to each hero per venue
 //   pnpm rating-calibrate --seed 7          # deterministic; same seed = same result
+//   pnpm rating-calibrate --venue vegas,ring-high --hero regulars
+//                                           # each table's own regulars, at their own table
+//   pnpm rating-calibrate --kinds           # and where each hero's loss comes from, by kind
 //
 // Seats a proxy hero at real venues against that venue's own AI, plays hands
 // back to back, prices every hero call and fold exactly as the game store does
 // (`scoreDecisions` then `gradeDecision`), turns each into a loss with
 // `ratedLoss`, and prints the mean loss per rated decision and the rating the
 // shipped scale gives it.
+//
+// The table's players decide as they do in the game store: through `tableAi`
+// (ranged reads from `RANGED_AI_FROM_SKILL` up) and with the table's memory of
+// who has done what. Named characters' own profiles and habits are not seated:
+// every opponent plays the venue's profile.
 //
 // The proxies decide with the same equity estimate that grades them, so even
 // the "beginner" agrees with the grader more often than a person new to the
@@ -20,7 +28,14 @@
 import { blindsAt } from '@/config/blinds'
 import { RING_TABLES, VENUES, type Venue } from '@/config/venues'
 import { heroDecision, scoreDecisions } from '@/lib/coach'
+import {
+  createTableMemory,
+  observeAction,
+  observeHandEnd,
+  type TableMemory,
+} from '@/lib/poker/ai/memory'
 import { decideAction, type AiProfile } from '@/lib/poker/ai/policy'
+import { tableAi } from '@/lib/poker/ai/tableAi'
 import {
   type Action,
   applyAction,
@@ -37,12 +52,18 @@ import type { HandEvent, HandRecord } from '@/store/game'
 
 const HERO_ID = 'hero'
 
-type Hero = (state: HandState, rng: Rng) => Action
+type Hero = (state: HandState, rng: Rng, memory: TableMemory) => Action
 
 const proxy =
   (profile: AiProfile): Hero =>
   (state, rng) =>
     decideAction(state, profile, rng)
+
+/** A table's own regular in the hero's chair: its AI as the store plays it, reads and all. */
+const regular =
+  (venue: Venue): Hero =>
+  (state, rng, memory) =>
+    decideAction(state, tableAi(venue.ai, venue), rng, memory)
 
 /** Pays whatever it is charged and never raises. */
 const station: Hero = (state) => {
@@ -95,6 +116,7 @@ function playHand(
   hero: Hero,
   villain: AiProfile,
   rng: Rng,
+  memory: TableMemory,
 ): { record: HandRecord; finished: { id: string; stack: number }[] } {
   let state = startHand({ seats, buttonIndex, ...blinds, rng })
   const events: HandEvent[] = []
@@ -104,8 +126,10 @@ function playHand(
     const prev = state
     const actor = prev.players[prev.toActIndex]
     const legal = legalActions(prev)
-    const action = actor?.id === HERO_ID ? hero(prev, rng) : decideAction(prev, villain, rng)
+    const action =
+      actor?.id === HERO_ID ? hero(prev, rng, memory) : decideAction(prev, villain, rng, memory)
     if (actor) {
+      observeAction(memory, prev, action)
       events.push({
         kind: 'action',
         playerId: actor.id,
@@ -123,6 +147,7 @@ function playHand(
     }
     state = applyAction(prev, action)
   }
+  observeHandEnd(memory, state)
   const record: HandRecord = {
     handNo,
     smallBlind: blinds.smallBlind,
@@ -142,6 +167,7 @@ function measure(venue: Venue, hero: Hero, hands: number, seed: number) {
   let potBb = 0
   let core = emptyCore()
   let dealt = 0
+  const kinds = new Map<string, { n: number; loss: number }>()
   const startingStack = venue.startingStack ?? venue.buyIn
   for (let t = 0; dealt < hands; t++) {
     const rng = mulberry32((seed + t * 2654435761) >>> 0)
@@ -150,6 +176,9 @@ function measure(venue: Venue, hero: Hero, hands: number, seed: number) {
       name: i === 0 ? 'Hero' : `AI ${i}`,
       stack: startingStack,
     }))
+    // A new table each time the hero sits down, as in the store.
+    const memory = createTableMemory()
+    const villain = tableAi(venue.ai, venue)
     let button = Math.floor(rng() * seats.length)
     for (let h = 0; h < 400 && dealt < hands; h++) {
       const live = seats.filter((s) => s.stack > 0)
@@ -164,8 +193,9 @@ function measure(venue: Venue, hero: Hero, hands: number, seed: number) {
         blinds,
         h + 1,
         hero,
-        venue.ai,
+        villain,
         rng,
+        memory,
       )
       dealt++
       const graded = scoreDecisions(record, { max: 8 })
@@ -173,6 +203,8 @@ function measure(venue: Venue, hero: Hero, hands: number, seed: number) {
         .map((s) => gradeDecision(s, record.bigBlind))
       for (const d of ratedDecisionsOf(record, graded)) {
         losses.push(d.loss)
+        const k = kinds.get(d.kind) ?? { n: 0, loss: 0 }
+        kinds.set(d.kind, { n: k.n + 1, loss: k.loss + d.loss })
         potBb += d.stake
         core = applyDecision(core, d.kind, d.loss, d.stake)
       }
@@ -192,6 +224,10 @@ function measure(venue: Venue, hero: Hero, hands: number, seed: number) {
     perPot: total / Math.max(1, potBb),
     // The play's own number: the experience cap is about time, not skill.
     ewRating: rawRatingOf(core),
+    // Each kind's decisions, and its share of everything given away.
+    kinds: [...kinds]
+      .sort((a, b) => b[1].loss - a[1].loss)
+      .map(([kind, k]) => `${kind} ${k.n} ${((100 * k.loss) / Math.max(total, 1e-9)).toFixed(0)}%`),
   }
 }
 
@@ -205,12 +241,14 @@ const venueIds = process.argv.includes('--venue')
   : ['garage', 'pub', RING_TABLES[0].id]
 const venues = [...VENUES, ...RING_TABLES].filter((v) => venueIds.includes(v.id))
 
-// The ladder's own regulars, seated as the hero: where each venue's AI lands
-// on the scale is what the band names are pinned to.
-for (const v of VENUES) HEROES[`ai:${v.id}`] = proxy(v.ai)
+// The ladder's and the Rail's own regulars, seated as the hero: `ai:<id>` at
+// any table, or `--hero regulars` for each table's own at their own table.
+for (const v of [...VENUES, ...RING_TABLES]) HEROES[`ai:${v.id}`] = regular(v)
 
 for (const venue of venues) {
-  for (const [name, hero] of Object.entries(HEROES)) {
+  const heroes: [string, Hero][] =
+    only === 'regulars' ? [['regulars', regular(venue)]] : Object.entries(HEROES)
+  for (const [name, hero] of heroes) {
     if (only && name !== only) continue
     const r = measure(venue, hero, hands, seed)
     console.log(
@@ -225,5 +263,6 @@ for (const venue of venues) {
         r.ewRating,
       ].join('\t'),
     )
+    if (process.argv.includes('--kinds')) console.log(`  ${r.kinds.join(', ')}`)
   }
 }

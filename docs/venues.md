@@ -65,7 +65,7 @@ all pure venue config, no engine changes:
 | `docks` | The Docks | Bounty | 2,000 | `bounty: 500` paid instantly per knockout |
 | `allnighter` | The All-Nighter | Hyper | 1,500 | shallow `startingStack: 900` + `handsPerLevel: 2` |
 | `chopshop` | The Chop Shop | Bounty | 5,000 | `bounty: 1500` + `handsPerLevel: 3` — turbo bounty |
-| `vault` | The Vault | Heads-up | 25,000 | `seats: 2`, sharp AI (skill 0.82) — the side-table boss |
+| `vault` | The Vault | Heads-up | 25,000 | `seats: 2`, sharp AI (skill 0.78) — the side-table boss |
 
 **A `startingStack` that isn't the buy-in is an exchange rate.** The Study sells a 2,000
 stack for 1,000, the All-Nighter a 900 stack for 1,500, so those chips are not Roll chips
@@ -266,8 +266,8 @@ removing one can land quietly.
 
 `AiProfile` scales up the ladder on two axes. **Personality** — higher
 `tightness`/`aggression`/`bluff` and more equity `iterations` (sharper reads) at
-higher venues. **Soundness** — `skill` climbs from 0.35 at the Garage (players who
-just learned: misread hands, fold under pressure) through 0.97 at Vegas to 1.0 at
+higher venues. **Soundness** — `skill` climbs from 0.28 at the Garage (players who
+just learned: misread hands, fold under pressure) through 0.95 at Vegas to 1.0 at
 the Main Event (plays its best game, no manufactured mistakes). The Kitchen Table
 freeroll sits below the ladder at 0.3. **Reads** — a table whose `skill` reaches
 `RANGED_AI_FROM_SKILL` (`config/aiGates.ts`) reads its opponents as weighted ranges
