@@ -4,7 +4,7 @@ import { mulberry32 } from '@/lib/poker/cards'
 import { applyAction, isHandComplete, startHand } from '@/lib/poker/engine'
 import { createTableMemory, observeAction } from '@/lib/poker/ai/memory'
 import { decideAction, type AiProfile } from '@/lib/poker/ai/policy'
-import { RANGED_AI, WPF3 } from '@/lib/poker/ai/tableAi'
+import { WPF3, WPF4 } from '@/lib/poker/ai/tableAi'
 
 // `sureValue` (SURE_VALUE in config/aiGates): a hand that is well ahead is bet
 // nearly every time. It draws nothing extra, so on the same numbers the only
@@ -14,7 +14,7 @@ test('sureValue only ever turns a check into a bet, and does', (t) => {
   const venue = venueById('mainevent') as Venue
   const base: AiProfile = { ...venue.ai, iterations: 60 }
   const off: AiProfile = { ...base, experiment: WPF3 }
-  const on: AiProfile = { ...base, experiment: RANGED_AI }
+  const on: AiProfile = { ...base, experiment: WPF4 }
   const deal = mulberry32(5)
   const memory = createTableMemory()
   let decisions = 0

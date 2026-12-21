@@ -25,13 +25,29 @@ export const WPF3: AiExperiment = {
 }
 
 /**
- * The switches ranged tables play with, the version `pnpm bot-duel` calls
- * `wpf4`: `wpf3`, and a hand that is well ahead is bet nearly every time
- * (`SURE_VALUE` in config/aiGates). Against `wpf3` on the same cards it wins
- * 1.2 to 1.9 big blinds per 100 hands a chair at The Main Event and Downtown
- * Casino (20,000 deals, two seeds, both clear of zero).
+ * `wpf4`, what the ranged tables played from 2026-12-07 to 2026-12-21: `wpf3`,
+ * and a hand that is well ahead is bet nearly every time (`SURE_VALUE` in
+ * config/aiGates). Against `wpf3` on the same cards it wins 1.2 to 1.9 big
+ * blinds per 100 hands a chair at The Main Event and Downtown Casino (20,000
+ * deals, two seeds, both clear of zero).
  */
-export const RANGED_AI: AiExperiment = { ...WPF3, sureValue: true }
+export const WPF4: AiExperiment = { ...WPF3, sureValue: true }
+
+/**
+ * The switches ranged tables play with, the version `pnpm bot-duel` calls
+ * `wpf5`: `wpf4`, and first in and deep a seat opens by the chart the guides
+ * teach, more often the higher its skill (`CHART_OPENS` in config/aiGates):
+ * never at 0.7 or below, always at The Main Event. It changes nothing below
+ * The Riverboat.
+ *
+ * Measured 2026-12-21. Against `wpf4` on the same cards (20,000 cash deals,
+ * and 1,500 sit-and-gos at the top two rungs) it wins 4.3 big blinds per 100
+ * hands a chair at The Main Event (95% 0.8 to 7.8) and nothing can be told
+ * apart at Vegas, Monte Carlo, The Penthouse or the High Ring. On the Pip
+ * Rating it moves The Main Event's regulars from 1530-1670 to 1870-1930 and
+ * Vegas's from 1380-1510 to about 1710 (docs/rating.md).
+ */
+export const RANGED_AI: AiExperiment = { ...WPF4, chartOpens: true }
 
 /**
  * The profile a seat plays at this table: its own, with `RANGED_AI` on when the

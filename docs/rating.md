@@ -62,30 +62,35 @@ venue's profile.
 
 Run 2026-12-21, 1,500 hands a run, seeds 1 and 7, about 770 to 1,400 rated decisions a run
 (the player who calls everything, 2,400 to 3,500, and one seed at the Micro Ring). Each range is the two seeds, and for the
-scripted players the three tables; a single run is ±60 or so. Ratings are to the nearest 10.
+scripted players the three tables. A single run is ±100 or so, and more when a few large pots
+carry it (the Riverboat's two seeds are 300 apart). Ratings are to the nearest 10.
+
+The rows from the Riverboat up, and the Mid, Big and High Rings, were measured after the top
+tables began opening by the chart the same day (`chartOpens`, docs/poker-engine.md); the
+"before" column is the same run without it. The switch changes nothing at a softer table.
 
 **Each table's own regulars, at their own table**
 (`--hands 1500 --seed 1 --venue <id> --hero regulars`):
 
-| Table | Skill | Share given away | Rating |
-|---|---:|---:|---:|
-| Friends' Garage | 0.28 | 3.8% to 4.2% | 740 to 800 |
-| The Pub | 0.36 | 3.6% to 3.9% | 780 to 810 |
-| The Pool Hall | 0.44 | 2.7% to 2.9% | 940 to 960 |
-| The Card Room | 0.54 | 2.2% to 2.6% | 990 to 1060 |
-| Downtown Casino | 0.64 | 2.1% to 2.3% | 1040 to 1090 |
-| The Riverboat | 0.74 | 1.6% | 1240 |
-| The Penthouse | 0.84 | 0.87% to 1.1% | 1410 to 1530 |
-| Monte Carlo | 0.91 | 0.93% to 1.1% | 1430 to 1500 |
-| Vegas Championship | 0.95 | 0.92% to 1.2% | 1380 to 1510 |
-| The Main Event | 1 | 0.67% to 0.88% | 1530 to 1670 |
-| Micro Ring | 0.24 | 4.1% to 5.1% | 640 to 750 |
-| Small Ring | 0.36 | 3.9% to 4.0% | 760 to 780 |
-| Low Ring | 0.49 | 3.3% to 4.1% | 750 to 860 |
-| Club Ring | 0.61 | 2.5% to 3.0% | 900 to 1010 |
-| Mid Ring | 0.74 | 2.4% to 2.9% | 930 to 1020 |
-| Big Ring | 0.82 | 1.8% to 2.2% | 1070 to 1180 |
-| High Ring | 0.89 | 1.5% to 2.0% | 1120 to 1250 |
+| Table | Skill | Share given away | Rating | Before `chartOpens` |
+|---|---:|---:|---:|---:|
+| Friends' Garage | 0.28 | 3.8% to 4.2% | 740 to 800 | |
+| The Pub | 0.36 | 3.6% to 3.9% | 780 to 810 | |
+| The Pool Hall | 0.44 | 2.7% to 2.9% | 940 to 960 | |
+| The Card Room | 0.54 | 2.2% to 2.6% | 990 to 1060 | |
+| Downtown Casino | 0.64 | 2.1% to 2.3% | 1040 to 1090 | |
+| The Riverboat | 0.74 | 0.92% to 1.7% | 1210 to 1510 | 1240 |
+| The Penthouse | 0.84 | 0.96% to 1.1% | 1420 to 1480 | 1410 to 1530 |
+| Monte Carlo | 0.91 | 0.66% to 0.85% | 1540 to 1670 | 1430 to 1500 |
+| Vegas Championship | 0.95 | 0.60% to 0.61% | 1710 to 1720 | 1380 to 1510 |
+| The Main Event | 1 | 0.40% to 0.45% | 1870 to 1930 | 1530 to 1670 |
+| Micro Ring | 0.24 | 4.1% to 5.1% | 640 to 750 | |
+| Small Ring | 0.36 | 3.9% to 4.0% | 760 to 780 | |
+| Low Ring | 0.49 | 3.3% to 4.1% | 750 to 860 | |
+| Club Ring | 0.61 | 2.5% to 3.0% | 900 to 1010 | |
+| Mid Ring | 0.74 | 1.7% | 1180 to 1200 | 930 to 1020 |
+| Big Ring | 0.82 | 1.2% to 1.5% | 1270 to 1360 | 1070 to 1180 |
+| High Ring | 0.89 | 1.0% to 1.1% | 1400 to 1460 | 1120 to 1250 |
 
 **Scripted players, at the Garage, the Pub and the Micro Ring**
 (`--hands 1500 --seed 1 --venue garage,pub,ring-micro --hero <name>`):
@@ -100,34 +105,84 @@ scripted players the three tables; a single run is ±60 or so. Ratings are to th
 | Proxy "competent" | 1.3% to 1.9% | 1150 to 1340 |
 | Proxy "best" | 0.65% to 1.2% | 1370 to 1680 |
 
-At the top tables the two strongest proxies land in the same place: "competent" 1300 to 1450
-and "best" 1370 to 1580 at the Main Event and the High Ring (`--venue mainevent,ring-high`).
+At the Main Event and the High Ring (`--venue mainevent,ring-high`) "competent" rates 1300
+to 1530 and "best" 1510 to 1690.
 
 What it shows (`--kinds` prints where each hero's loss comes from):
 
-- **Nothing Pip has reaches 2000.** The Main Event's regulars and the "best" proxy both sit
-  around 1400 to 1700, in Solid and the bottom of Strong. The scale was drawn on 2026-11-05
-  so that 2000 sat at the edge of the best proxy (then 1670 to 2160); grading value bets
+- **Nothing Pip has reaches 2000.** The Main Event's regulars sit at 1870 to 1930, at the top
+  of Strong, and the "best" proxy around 1400 to 1700. The scale was drawn on 2026-11-05 so
+  that 2000 sat at the edge of the best proxy (then 1670 to 2160); grading value bets
   (2026-12-07) moved every proxy down and the scale was not redrawn.
-- **The Penthouse, Monte Carlo and Vegas cannot be told apart** on this measure. Only the
-  Main Event is clearly above them.
-- **The top of the ladder gives most away before the flop**: half to two thirds of the loss
-  from the Penthouse up is opening, folding and calling against the charts. Those rungs are
-  tight on purpose (`OPENING` in config/aiGates), and folding a hand the chart opens costs.
-- **The Rail rates lower than the ladder at the same skill** (High Ring 1120 to 1250 at 0.89,
-  Monte Carlo 1430 to 1500 at 0.91). A ladder run has 220 to 250 shove-chart spots, which
+- **Before `chartOpens` the top of the ladder gave most away before the flop**: half to two
+  thirds of the loss from the Penthouse up was opening, folding and calling against the
+  charts, a third of it on the first move alone, because those rungs opened about half what
+  the chart opens (`OPENING` in config/aiGates). The Penthouse, Monte Carlo and Vegas could
+  not be told apart. Opening by the chart takes the first move's share to nothing at the
+  Main Event and puts the top four rungs in ladder order. What is left there is folding and
+  calling to a raise before the flop (55% to 70% of the Main Event's loss), where the
+  tables' AI reads its opponents as weighted ranges and the grader does not.
+- **The Rail rates lower than the ladder at the same skill** (High Ring 1400 to 1460 at 0.89,
+  Monte Carlo 1540 to 1670 at 0.91). A ladder run has 220 to 250 shove-chart spots, which
   these bots play at almost no cost and which carry weight; a Rail table is always 100 big
   blinds deep and has 3 to 18. The Rail's bots also give more away folding the turn and river.
 - **The "best" proxy's loss is mostly unbet value** (60% to 70% of it at the soft tables): it
   checks a hand that is well ahead about a third of the time. The tables' own AI bets them
-  (`SURE_VALUE`), which is why the Main Event's regulars rate level with it.
+  (`SURE_VALUE`).
 - **Folding to any bet rates 650 to 670 at the Pub** and 440 to 490 elsewhere.
+
+### Checked against results
+
+Does a higher rating win? `pnpm bot-duel --layout solo` seats one player at a table of
+another's on the same cards, once in every chair, so the luck of the deal cancels. Run
+2026-12-21: 100 big blinds, the stack reset every hand, sims capped at 300, 6,000 deals
+(24,000 for the two marked). Big blinds per 100 hands for the one seat, with the 95% interval.
+
+| One seat of | At a table of | Result |
+|---|---|---:|
+| The Pub's regulars | the Garage's | +8.1 (-1.1 to 17.3) |
+| The Pool Hall's | the Pub's | +12.1 (1.7 to 22.4) |
+| The Card Room's | the Pool Hall's | +8.5 (-0.7 to 17.6) |
+| The Casino's | the Card Room's | +12.3 (3.3 to 21.3) |
+| The Riverboat's | the Casino's | +1.8 (-8.6 to 12.2) |
+| The Penthouse's | the Riverboat's | -1.0 (-11.8 to 9.8) |
+| Monte Carlo's | the Penthouse's | -5.2 (-16.2 to 5.8) |
+| Vegas's | Monte Carlo's | +6.5 (-3.9 to 16.8) |
+| The Main Event's | Vegas's (24,000) | +2.0 (-3.6 to 7.6) |
+| The Main Event's | the Riverboat's (24,000) | +12.4 (6.5 to 18.4) |
+| The Main Event's | the Casino's | +12.7 (0.1 to 25.2) |
+| The Main Event's | the Garage's | +90.8 (72.1 to 109.5) |
+
+| One seat of | At the Garage | At the Casino | At the Main Event |
+|---|---:|---:|---:|
+| Proxy "beginner" | +16 | -42 | -89 |
+| Proxy "casual" | +39 | -23 | -60 |
+| Proxy "competent" | +47 | -23 | -53 |
+| Proxy "best" | +75 | -21 | -43 |
+
+(Each ±14 to ±20.)
+
+- **In order, where it can be told.** The scripted players finish in rating order at all
+  three tables, each rung from the Garage to the Casino beats the one below, and the Main
+  Event's regulars beat the Riverboat's and the Casino's tables.
+- **From the Riverboat up, adjacent rungs cannot be told apart on results** at this sample,
+  though their ratings run from about 1240 to 1900.
+- **The rating under-rates the tables' own AI against the proxies.** The "best" proxy rates
+  1370 to 1680 and loses 21 big blinds per 100 at the Casino, whose regulars rate 1040 to
+  1090; "competent" and "casual" lose as much. The Casino's bots are several hundred points
+  stronger than their rating says. The proxies play the AI with no switches and the tables
+  from the Pool Hall up play ranged reads, sure value bets and the story of the hand, most
+  of which the rating does not grade (bluffs and thin bets), or grades with a cruder read of
+  opponents than the bots have (calls and folds). So the grader is what needs to change
+  before the scale is redrawn.
+- A caveat on the comparison: this is deep cash with capped sims, and the ratings above come
+  from sit-and-gos with the shove chart in them.
 
 The proxies decide with the same equity estimate that grades them, so they agree with the
 grader more than a person would; real players will sit lower than their proxy. A sound human
-beginner will sit below the beginner proxy, roughly 600 to 900. The ladder's regulars do not
-rate in strict ladder order (their difficulty is partly aggression, which this does not
-grade), which is why the bands are not named after venues.
+beginner will sit below the beginner proxy, roughly 600 to 900. The ladder's regulars rate
+below what they win (above), because their difficulty is partly aggression, which this does
+not grade; that is why the bands are not named after venues.
 
 Earlier runs, for the record. 2026-11-04 (calls and folds only): "best" gave away 1.5% to
 1.6%. 2026-11-05 (first moves graded off the charts, 400 hands, the AI before ranged reads):
@@ -263,7 +318,7 @@ that slow, bounded and visible, not impossible.
 - **Rate**: one submission per 15 seconds, at most 900 decisions an hour.
 - **Max change**: once established, one submission moves the rating at most 60 points.
 - **Flag**: after 200 decisions, a record that rates 2600 or better (about 0.1% of the
-  stake, some 900 points past the best proxy measured) flags the row off the board until a
+  stake, some 700 points past the Main Event's regulars, the best play measured) flags the row off the board until a
   person clears it. Rejections are
   counted in `rating_state.rejected` for whoever reviews it.
 - Names and faces are cleaned (length, control characters, avatar shape).

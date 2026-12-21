@@ -188,6 +188,23 @@ export const OPENING = {
 } as const
 
 /**
+ * Opening by the chart (`AiExperiment.chartOpens`). First in from the four
+ * seats the opening chart covers, with `fromBb` big blinds or more behind,
+ * a seat opens exactly the hands the chart the guides teach opens there
+ * (`opensHand` in config/positions) and folds the rest. It is the chart the
+ * Pip Rating grades a first move against (`lib/rating/preflop`), so a seat
+ * that plays it gives nothing away there.
+ *
+ * How often a seat reaches for the chart rises with skill: never at
+ * `fromSkill` or below, always at a skill of 1. Otherwise it opens as it
+ * always has, by `OPENING` scaled down by its tightness.
+ */
+export const CHART_OPENS = {
+  fromBb: 25,
+  fromSkill: 0.7,
+} as const
+
+/**
  * Re-raises before the flop, under the `preflopRanges` experiment (see
  * `lib/poker/ai/preflopRanges.ts`). Every range is a share of all starting
  * hands; each raise level is a fraction of the one before it, the way a

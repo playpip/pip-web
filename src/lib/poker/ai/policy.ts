@@ -4,6 +4,7 @@
 // the action is. Pure and deterministic given an RNG.
 
 import {
+  CHART_OPENS,
   HABIT,
   LINE,
   SURE_VALUE,
@@ -14,6 +15,8 @@ import {
   PREFLOP_RAISE_THIN_STRENGTH,
   SEMI_BLUFF,
 } from '@/config/aiGates'
+import { holeKey } from '@/config/handNames'
+import { type SeatId, opensHand, seatById } from '@/config/positions'
 import type { Rng } from '../cards'
 import { legalActions, potSize, type Action, type HandState } from '../engine'
 import { estimateEquity } from '../equity'
@@ -21,7 +24,7 @@ import { holeStrength, preflopPercentile } from '../range'
 import { barrelledEveryStreet, checkRaised, lineOf, preflopAggressor, streetIsUnbet } from './line'
 import { credibility, foldiness, type TableMemory } from './memory'
 import { answerScale, levelShare, openShare, opponentShares, preflopRaises } from './preflopRanges'
-import { pushFoldAction } from './pushFold'
+import { firstInSpot, pushFoldAction } from './pushFold'
 import { opponentRanges, type RangeReads, shareBeaten } from './weightedRange'
 
 /**
@@ -134,7 +137,16 @@ export interface AiExperiment {
    * frequency whatever the hand. Draws nothing extra.
    */
   sureValue?: boolean
+  /**
+   * First in and deep, open by the chart the guides teach instead of by
+   * `OPENING` scaled down by tightness, more often the higher the skill
+   * (`CHART_OPENS` in config/aiGates). Hold'em only.
+   */
+  chartOpens?: boolean
 }
+
+/** The seats the opening chart covers, by players still to act behind. */
+const CHART_SEAT: Record<number, SeatId> = { 2: 'btn', 3: 'co', 4: 'mp', 5: 'utg' }
 
 /**
  * The parts of `AiExperiment.rangeTuning`. The first round of weighted ranges
@@ -704,6 +716,28 @@ export function decideAction(
   }
 
   // --- facing a bet ------------------------------------------------------
+  // Opening by the chart (`chartOpens`): where it has an answer and this seat
+  // reaches for it, the chart decides, ahead of the junk cutoff below, which
+  // mucks some of the suited hands the chart opens from the late seats.
+  const chartSpot =
+    profile.experiment?.chartOpens && skill > CHART_OPENS.fromSkill && legal.canRaise
+      ? firstInSpot(state, player.id)
+      : null
+  const chartSeat =
+    chartSpot && chartSpot.effectiveBb >= CHART_OPENS.fromBb ? CHART_SEAT[chartSpot.behind] : null
+  const chartHand = chartSeat ? holeKey(player.hole) : null
+  if (
+    chartSeat &&
+    chartHand &&
+    rng() < (skill - CHART_OPENS.fromSkill) / (1 - CHART_OPENS.fromSkill)
+  ) {
+    if (!opensHand(seatById(chartSeat), chartHand)) return { type: 'fold' }
+    return {
+      type: 'raise',
+      amount: sizedRaise(state, 0.7, legal.minRaiseTo, legal.maxRaiseTo, rng, sizing),
+    }
+  }
+
   // Muck preflop junk to any bet rather than peel with 2-3 — no price is good
   // enough for a hand a real player never entered the pot with.
   //

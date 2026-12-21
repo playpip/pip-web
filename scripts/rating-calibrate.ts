@@ -6,6 +6,7 @@
 //   pnpm rating-calibrate --venue vegas,ring-high --hero regulars
 //                                           # each table's own regulars, at their own table
 //   pnpm rating-calibrate --kinds           # and where each hero's loss comes from, by kind
+//   pnpm rating-calibrate --ai wpf5         # the tables play another AI version (ai/versions.ts)
 //
 // Seats a proxy hero at real venues against that venue's own AI, plays hands
 // back to back, prices every hero call and fold exactly as the game store does
@@ -36,6 +37,7 @@ import {
 } from '@/lib/poker/ai/memory'
 import { decideAction, type AiProfile } from '@/lib/poker/ai/policy'
 import { tableAi } from '@/lib/poker/ai/tableAi'
+import { versionProfile } from '@/lib/poker/ai/versions'
 import {
   type Action,
   applyAction,
@@ -59,11 +61,19 @@ const proxy =
   (state, rng) =>
     decideAction(state, profile, rng)
 
+const aiVersion = process.argv.includes('--ai')
+  ? process.argv[process.argv.indexOf('--ai') + 1]
+  : null
+
+/** What a table's players play: as the store seats them, or the version `--ai` names. */
+const seated = (venue: Venue): AiProfile =>
+  aiVersion ? versionProfile(aiVersion, venue.ai) : tableAi(venue.ai, venue)
+
 /** A table's own regular in the hero's chair: its AI as the store plays it, reads and all. */
 const regular =
   (venue: Venue): Hero =>
   (state, rng, memory) =>
-    decideAction(state, tableAi(venue.ai, venue), rng, memory)
+    decideAction(state, seated(venue), rng, memory)
 
 /** Pays whatever it is charged and never raises. */
 const station: Hero = (state) => {
@@ -178,7 +188,7 @@ function measure(venue: Venue, hero: Hero, hands: number, seed: number) {
     }))
     // A new table each time the hero sits down, as in the store.
     const memory = createTableMemory()
-    const villain = tableAi(venue.ai, venue)
+    const villain = seated(venue)
     let button = Math.floor(rng() * seats.length)
     for (let h = 0; h < 400 && dealt < hands; h++) {
       const live = seats.filter((s) => s.stack > 0)
