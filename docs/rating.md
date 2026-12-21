@@ -431,6 +431,17 @@ things to make people look at it and covet it. Like chess.com").
 - **Leaderboard**: "Your Pip Rating" card with your place, band, points to the next band and
   the ladder; "How it's graded" opens the rating sheet.
 
+- **A table's page** (`menu/TableScreen` → `Players`, 2026-12-21, Will: "it'll quantify what
+  to pick a bit better"): beside the difficulty word and dots, "Rated about 2,250", the
+  rating that table's regulars were measured at. The numbers are `lib/rating/tables.ts`:
+  each table's measured share of the stake given away
+  ([Where the numbers come from](#where-the-numbers-come-from)), read through the scale and
+  rounded to 50, so a change of scale moves them. Only the ladder and the Rail were
+  measured, so only they show a number; a side table, a challenge, the Daily, a built table
+  and any game but Hold'em show none. Re-measure and update the shares when a table's AI
+  changes. `tests/tableRatings.test.ts` holds every rung and Rail table to having one, and
+  to never rating below the table under it.
+
 - **Other people's ratings** (2026-12-06), under one rule everywhere: only a rating that is
   on the board (not hidden, not flagged), past provisional, and that its owner shows on their
   profile.

@@ -45,6 +45,8 @@ import {
 } from '@/config/venues'
 import { isChallengeTable } from '@/lib/challenge'
 import { dailyDateKey, ordinal } from '@/lib/daily'
+import { ratingEnabled } from '@/lib/rating/local'
+import { tableRating } from '@/lib/rating/tables'
 import { TASTE_COPY } from '@/lib/membership/taste'
 import { challengeOnOffer, refuseSitDown, type SitDownRefusal } from '@/lib/sitDown'
 import { sound } from '@/lib/sound'
@@ -254,12 +256,17 @@ function Fact({ label, value, wide }: { label: string; value: React.ReactNode; w
   )
 }
 
-/** The five-dot difficulty read, beside its word. */
+/**
+ * The five-dot difficulty read, beside its word, and the Pip Rating the
+ * table's regulars play at where it has been measured (lib/rating/tables):
+ * a number to pick a table by, next to your own (Will, 2026-12-21).
+ */
 function Players({ from, to }: { from: Venue; to?: Venue }) {
   const easiest = difficulty(from)
   const hardest = difficulty(to ?? from)
+  const rated = ratingEnabled() && !to ? tableRating(from) : null
   return (
-    <span className="flex items-center gap-2">
+    <span className="flex flex-wrap items-center gap-x-2">
       {easiest.label === hardest.label ? easiest.label : `${easiest.label} to ${hardest.label}`}
       <span className="flex gap-1">
         {[1, 2, 3, 4, 5].map((i) => (
@@ -276,6 +283,11 @@ function Players({ from, to }: { from: Venue; to?: Venue }) {
           />
         ))}
       </span>
+      {rated !== null && (
+        <span className="text-xs font-normal text-muted-foreground">
+          Rated about {rated.toLocaleString('en-GB')}
+        </span>
+      )}
     </span>
   )
 }

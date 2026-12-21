@@ -175,6 +175,9 @@ venue as a freezeout and reads EV off `prize`, and a cash table has no eliminati
 says so (technology#81). Until a cash measurement exists, no row above should be given a verb
 about the player.
 
+**Each ladder and Rail table's page shows what its regulars rate** on the Pip Rating
+("Rated about 1,750"), from `lib/rating/tables.ts`; see [rating.md](./rating.md).
+
 **Difficulty is the stake.** There's no difficulty toggle: the AI sharpens as the stakes
 rise (`skill` 0.24 → 0.89), and rooms unlock by affordability (`roll >= buyIn`), so a player
 of any level self-sorts into an honest game just by picking a stake they can afford. Every
