@@ -136,9 +136,12 @@ that.
 **What is equipped is what renders, and nothing asks about a membership at the
 felt.** `Table.tsx` looks a card back up and draws it; `AppBoot` hands the sound
 pack to the engine. The gate is on the picker, where a locked thing cannot be
-chosen. The cost is that somebody whose membership has lapsed keeps the look
-they chose until they change it — which is the same trade the card back has
-always made, and better than reaching into a live session to take a colour away.
+chosen. **A lapse takes the included items off once, when the membership answer
+comes back** (`takeOffIncluded`, called from `AppBoot` after `checked`), never in
+the middle of a hand: the Pip flair shows at other players' tables and on a
+public profile, and would otherwise say "member" for good. Anything bought with
+chips stays on, and a taster on loan stays on until its loan ends
+(`tests/includedItems.test.ts`).
 
 **The denominator rule (ruled by Will, 2026-08-14, `technology#52`).** Member
 cosmetics count in their own collection and **never in the main shelf's

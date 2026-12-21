@@ -29,7 +29,8 @@ import { type QuickBests, type QuickRounds, recordBest, spendFreeRound } from '@
 import { deepRead } from '@/lib/deepCoach'
 import { claimable, rewardFor, yourTable, type Reward, type RewardRecord } from '@/lib/dailyReward'
 import { recordChipmas, withChipmas, type ChipmasRecord } from '@/lib/chipmas'
-import { endedLoans, lend, type Loans } from '@/lib/loans'
+import { endedLoans, lend, onLoan, type Loans } from '@/lib/loans'
+import { INCLUDED_ITEM_IDS } from '@/config/shop'
 import { DEFAULT_PLAYER_NAME } from '@/lib/newPlayer'
 import {
   emptyRating,
@@ -380,6 +381,11 @@ export interface ProfileState {
    * by now (bought it, or the membership includes it).
    */
   endLoans: (today: string, keeps: (id: string) => boolean) => void
+  /**
+   * Take off what the membership includes, for a player who is not a member.
+   * A taster on loan today stays on until its loan ends.
+   */
+  takeOffIncluded: (today: string) => void
   setDealerButton: (id: string) => void
   setSoundPack: (id: string) => void
   /** Sitting down at today's Daily — marks it played immediately. */
@@ -440,6 +446,25 @@ export interface ProfileState {
 
 /** The dealer button everybody starts with — free, and the one already on the table. */
 const DEFAULT_DEALER_BUTTON = DEALER_BUTTONS[0].id
+
+type Worn = Pick<
+  ProfileState,
+  'avatarRing' | 'flair' | 'tableFinish' | 'cardBack' | 'deckFace' | 'dealerButton' | 'soundPack'
+>
+
+/** Every worn thing `gone` says must come off, put back to the plain one. */
+export function plainWhere(s: Worn, gone: (id: string) => boolean): Partial<Worn> {
+  const off = (id: string | null) => id !== null && gone(id)
+  return {
+    ...(off(s.avatarRing) ? { avatarRing: null } : {}),
+    ...(off(s.flair) ? { flair: null } : {}),
+    ...(off(s.tableFinish) ? { tableFinish: null } : {}),
+    ...(off(s.cardBack) ? { cardBack: DEFAULT_CARD_BACK.id } : {}),
+    ...(off(s.deckFace) ? { deckFace: 'classic' } : {}),
+    ...(off(s.dealerButton) ? { dealerButton: DEFAULT_DEALER_BUTTON } : {}),
+    ...(off(s.soundPack) ? { soundPack: DEFAULT_SOUND_PACK.id } : {}),
+  }
+}
 
 export const PERSIST_VERSION = 37
 const PERSIST_KEY = 'pip.profile'
@@ -630,17 +655,19 @@ export const useProfile = create<ProfileState>()(
             Object.entries(s.loans ?? {}).filter(([id]) => !ended.includes(id)),
           )
           // Whatever of theirs is still on comes off, back to the plain one.
-          const gone = (id: string | null) => id !== null && ended.includes(id) && !keeps(id)
           return {
             loans,
-            ...(gone(s.avatarRing) ? { avatarRing: null } : {}),
-            ...(gone(s.flair) ? { flair: null } : {}),
-            ...(gone(s.tableFinish) ? { tableFinish: null } : {}),
-            ...(gone(s.cardBack) ? { cardBack: DEFAULT_CARD_BACK.id } : {}),
-            ...(gone(s.deckFace) ? { deckFace: 'classic' } : {}),
-            ...(gone(s.dealerButton) ? { dealerButton: DEFAULT_DEALER_BUTTON } : {}),
-            ...(gone(s.soundPack) ? { soundPack: DEFAULT_SOUND_PACK.id } : {}),
+            ...plainWhere(s, (id) => ended.includes(id) && !keeps(id)),
           }
+        }),
+      takeOffIncluded: (today) =>
+        set((s) => {
+          const off = plainWhere(
+            s,
+            (id) =>
+              INCLUDED_ITEM_IDS.has(id) && !s.owned.includes(id) && !onLoan(s.loans, id, today),
+          )
+          return Object.keys(off).length === 0 ? s : off
         }),
       setDealerButton: (id) => set({ dealerButton: id }),
       // The pack is applied to the engine by whoever sets it (the Style picker)
