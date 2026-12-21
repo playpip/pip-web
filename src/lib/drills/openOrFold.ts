@@ -21,8 +21,7 @@ import { type DrillChoice, type Generated, accept, reject } from './types'
 // commit, because there is only one list.
 //
 // **That chart is a taught beginner's chart, not solver output**, and the
-// guides say so in their own words. The pack is honest about the same thing in
-// its small print: it grades against the chart the guides teach. What it
+// guides say so in their own words. The pack grades against the chart the guides teach. What it
 // guarantees is that it agrees with them, not that it is the last word on
 // preflop poker.
 //

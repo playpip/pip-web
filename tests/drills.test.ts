@@ -242,7 +242,6 @@ test('every registered kind is complete and generates', (t) => {
     t.is(drillKind(kind.id), kind)
     t.regex(kind.id, /^[a-z0-9-]+$/)
     t.true(kind.title.length > 0 && kind.blurb.length > 0 && kind.question.length > 0)
-    t.true(kind.gradedBy.length > 0)
     t.is(nextDrill(kind.id, 1).kind, kind.id)
   }
 })

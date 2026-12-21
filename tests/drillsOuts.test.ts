@@ -337,7 +337,7 @@ test('which hand wins is still free, and unmetered', (t) => {
 test('every registered kind says which side of the line it is on', (t) => {
   for (const kind of DRILL_KINDS) {
     t.true(kind.title.length > 0 && kind.blurb.length > 0, `${kind.id}: unlabelled`)
-    t.true(kind.question.length > 0 && kind.gradedBy.length > 0, `${kind.id}: unexplained`)
+    t.true(kind.question.length > 0, `${kind.id}: unexplained`)
     // A kind is free or it is the membership's and there is no third thing.
     t.true(
       kind.membersOnly === true || kind.membersOnly === undefined,
@@ -351,7 +351,7 @@ test('every registered kind says which side of the line it is on', (t) => {
 // copy on the kind is generated from nothing, so this reads it directly.
 test('nothing about the paid kind is metered', (t) => {
   const kind = drillKind(KIND)
-  for (const line of [kind.title, kind.blurb, kind.question, kind.gradedBy]) {
+  for (const line of [kind.title, kind.blurb, kind.question]) {
     t.notRegex(
       line,
       /\b(streak|daily|today|trial|free spots?|remaining|left today|limit|locked|upgrade now)\b/i,

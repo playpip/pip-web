@@ -308,10 +308,6 @@ function Spot({
           </div>
         )}
       </ActionBar>
-
-      {allowed && !grade && (
-        <p className="px-4 pb-2 text-center text-2xs text-muted-foreground/70">{kind.gradedBy}</p>
-      )}
     </>
   )
 }

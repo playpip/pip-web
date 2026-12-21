@@ -335,11 +335,6 @@ function Spot({
           </div>
         )}
       </ActionBar>
-
-      {/* The small print gives its line to the verdict once there is one. */}
-      {allowed && !grade && (
-        <p className="px-4 pb-2 text-center text-2xs text-muted-foreground/70">{kind.gradedBy}</p>
-      )}
     </>
   )
 }

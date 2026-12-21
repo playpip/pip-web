@@ -64,14 +64,9 @@ export const PLAY_IT_OUT_KIND: DrillKindId = 'pot-odds'
  */
 export const PLAY_IT_OUT_RECORD = 'pot-odds:play-it-out'
 
-/** What the switch calls it, and what the small print says settles it. */
+/** What the switch calls it. */
 export const PLAY_IT_OUT_MODE = {
   label: 'Play it out',
-  gradedBy:
-    `Settled by running the hand out ${ITERATIONS.toLocaleString('en-GB')} times against the ` +
-    'hands they keep betting, so every number here says "about". This mode keeps its own ' +
-    'rating: same question, but the hand you are up against is a range rather than two cards ' +
-    'you can see.',
 }
 
 /** The board a finished hand shows. Backs stand in for the cards still to come. */
@@ -340,10 +335,6 @@ function Hand({
           </div>
         )}
       </ActionBar>
-
-      <p className="px-4 pb-2 text-center text-2xs text-muted-foreground/70">
-        {PLAY_IT_OUT_MODE.gradedBy}
-      </p>
     </MotionConfig>
   )
 }

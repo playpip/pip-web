@@ -200,8 +200,7 @@ export function DrillRunner({ kind }: { kind: DrillKind }) {
  * on this app has to pass.
  *
  * The two modes keep separate records, so the number in the bar changes with
- * the segment. That is deliberate and it is explained in the small print at the
- * foot of the screen (see PLAY_IT_OUT_RECORD).
+ * the segment. That is deliberate (see PLAY_IT_OUT_RECORD).
  */
 function ModeSwitch({
   kind,
@@ -542,16 +541,6 @@ function Run({
           <p className="py-4 text-center text-sm text-muted-foreground">Tap a hand to answer.</p>
         )}
       </ActionBar>
-
-      {/* What settles the answer, at the foot where small print belongs. The
-          reassurance that used to follow it — the rating being yours, nothing
-          expiring, no limit on how many you play — is gone: the room's subtitle
-          says it once on the way in, and a screen that repeats it under every
-          spot is protesting. Nothing here counts anything, which is the version
-          of that promise worth keeping. */}
-      {allowed && (
-        <p className="px-4 pb-2 text-center text-2xs text-muted-foreground/70">{kind.gradedBy}</p>
-      )}
     </>
   )
 }

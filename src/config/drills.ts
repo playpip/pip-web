@@ -39,8 +39,6 @@ export interface DrillKind extends MembersOnly {
   blurb: string
   /** The question itself, asked once per spot above the board. */
   question: string
-  /** What settles the answer, said once in small print under the drill. */
-  gradedBy: string
   /**
    * How many community cards this kind's spots deal.
    *
@@ -77,7 +75,6 @@ export const DRILL_KINDS: DrillKind[] = [
     title: 'What have you got?',
     blurb: 'Your two cards, a finished board. Name the hand you are holding.',
     question: 'What have you got?',
-    gradedBy: 'Settled by the same code that reads a hand at showdown.',
     boardCards: 5,
   },
   {
@@ -85,8 +82,6 @@ export const DRILL_KINDS: DrillKind[] = [
     title: 'Which five play?',
     blurb: 'Seven cards are yours to use and only five of them count. Tap the five.',
     question: 'Tap the five cards that play.',
-    gradedBy:
-      'Settled by ranking all twenty-one ways to take five from seven, so any set that ties the best hand is right.',
     boardCards: 5,
     membersOnly: true,
   },
@@ -109,8 +104,6 @@ export const DRILL_KINDS: DrillKind[] = [
     title: 'Open or fold',
     blurb: 'It folds round to you. Your seat, your two cards, a hundred big blinds: raise or fold?',
     question: 'It folds to you. Raise or fold?',
-    gradedBy:
-      'Settled by the starting-hand chart the free guides teach, seat by seat, so the answer here is the answer there.',
     boardCards: 0,
     membersOnly: true,
   },
@@ -119,7 +112,6 @@ export const DRILL_KINDS: DrillKind[] = [
     title: 'Which hand wins?',
     blurb: 'Two hands, a finished board, one question. Harder spots are worth more.',
     question: 'Which hand takes it?',
-    gradedBy: 'Settled by the same code that settles a showdown at the table, card by card.',
     boardCards: 5,
   },
   {
@@ -127,8 +119,6 @@ export const DRILL_KINDS: DrillKind[] = [
     title: 'Count your outs',
     blurb: 'Both hands face up on the turn, one card to come. How many of them win it for you?',
     question: 'How many cards left win it for you?',
-    gradedBy:
-      'Settled by dealing all 44 cards you cannot see, one at a time, and reading the showdown.',
     boardCards: 4,
     membersOnly: true,
   },
@@ -138,8 +128,6 @@ export const DRILL_KINDS: DrillKind[] = [
     blurb:
       'They have bet the turn. Both hands are face up, one card is to come: is the price right?',
     question: 'Call or fold?',
-    gradedBy:
-      'Settled by dealing all 44 cards you cannot see and holding what gets there against what the pot is charging.',
     boardCards: 4,
     membersOnly: true,
   },
@@ -148,8 +136,6 @@ export const DRILL_KINDS: DrillKind[] = [
     title: 'Who gets there?',
     blurb: 'Two hands face up on the flop, two cards still to come. Which one wins it more often?',
     question: 'Which hand is the favourite?',
-    gradedBy:
-      'Settled by dealing every pair of cards that could still come, all 990 of them, and reading each showdown.',
     boardCards: 3,
     membersOnly: true,
   },
@@ -169,8 +155,6 @@ export const DRILL_KINDS: DrillKind[] = [
     title: 'Shove or fold',
     blurb: 'A tournament, a short stack, and it folds to you. All in, or let it go?',
     question: 'It folds to you. All in or fold?',
-    gradedBy:
-      'Settled by what the shove wins: the blinds when everybody folds, against your share when somebody calls, with the Nash calling ranges for your seat and stack.',
     boardCards: 0,
     membersOnly: true,
   },
@@ -189,8 +173,6 @@ export const DRILL_KINDS: DrillKind[] = [
     blurb:
       'It is checked to you on the river. Work out what calls, and bet if you beat most of it.',
     question: 'It is checked to you. Bet or check?',
-    gradedBy:
-      'Settled by counting every hand that calls this size against yours, and only asked when the answer is the same however wide they call.',
     boardCards: 5,
     membersOnly: true,
   },
@@ -213,8 +195,6 @@ export const DRILL_KINDS: DrillKind[] = [
     title: 'Calling the river',
     blurb: 'They have bet the river. Work out what bets like this, weigh the price, call or fold.',
     question: 'They have bet the river. Call or fold?',
-    gradedBy:
-      'Settled by counting every hand that bets like this against yours, and only asked when the answer is the same however often they bluff.',
     boardCards: 5,
     membersOnly: true,
   },
