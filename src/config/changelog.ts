@@ -24,6 +24,25 @@ export interface ChangelogWeek {
 /** Newest first, the order the page renders. */
 export const CHANGELOG: ChangelogWeek[] = [
   {
+    week: '2026-12-14',
+    from: '1.69.12',
+    to: '1.75.0',
+    title: 'Chip-mas, a bottom bar on phones, and Five-Card Draw for everyone',
+    items: [
+      'The 12 Days of Chip-mas, 25 December to 5 January: the daily chips pay extra, and three of the rewards are kept for good. None of them are for sale.',
+      'Five-Card Draw is free at every stake, with a new 200-chip room so a new player can sit down, and a page of its own.',
+      'On a phone, a bar along the bottom: Play, Drills, Learn, Stats and More. Home has a Play button under your number, and your face in the top bar opens your profile.',
+      'The Ladder, Cash and Side tables share one Tables screen, with a tab each.',
+      'The end of a run has one button for what comes next, one row for looking back, and a way home.',
+      'The session review opens on a summary of the session, with the hands worth opening first. It keeps more of the Hold’em tables the rating prices, and standing up from one offers it as a card.',
+      'Members get a card on Home with their report and last session, and the welcome after joining lists where to start.',
+      'A new account gets one email saying it is ready, and nothing more unless asked. Home asks once whether you want the streak reminder and the Monday summary, and either answer puts it away.',
+      '“Play a hand now” on the no-sign-up page sits you at a table in one tap. The hand rankings guide answers which hand beats which, and the odds calculator can set one hand against another.',
+      'Fixed: a hand sent twice counts once on the Pip Rating, and a member keeps a taster’s item when the taster ends. Pearl’s counter is a full page on a phone.',
+      'The team can hide an account that breaks the rules: it plays on as “Player”, off the leaderboard and out of search. /privacy says so.',
+    ],
+  },
+  {
     week: '2026-12-07',
     from: '1.67.2',
     to: '1.69.9',
