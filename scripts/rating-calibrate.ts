@@ -33,7 +33,7 @@
 
 import { blindsAt } from '@/config/blinds'
 import { RING_TABLES, VENUES, type Venue } from '@/config/venues'
-import { heroDecision, scoreDecisions } from '@/lib/coach'
+import { scoreDecisions } from '@/lib/coach'
 import {
   createTableMemory,
   observeAction,
@@ -45,28 +45,16 @@ import { opponentRanges } from '@/lib/poker/ai/weightedRange'
 import { estimateEquity } from '@/lib/poker/equity'
 import { tableAi } from '@/lib/poker/ai/tableAi'
 import { versionProfile } from '@/lib/poker/ai/versions'
-import {
-  type Action,
-  applyAction,
-  isHandComplete,
-  legalActions,
-  startHand,
-} from '@/lib/poker/engine'
+import { applyAction, isHandComplete, legalActions, startHand } from '@/lib/poker/engine'
 import { mulberry32, type Rng } from '@/lib/poker/cards'
 import type { HandState } from '@/lib/poker/engine'
 import { gradeDecision, isGraded } from '@/lib/review/grade'
 import { applyDecision, emptyCore, ratingFromLoss, rawRatingOf } from '@/lib/rating'
 import { ratedDecisionsOf } from '@/lib/rating/hand'
 import type { HandEvent, HandRecord } from '@/store/game'
+import { handEvent, type Hero, SCRIPTED_HEROES } from './heroes'
 
 const HERO_ID = 'hero'
-
-type Hero = (state: HandState, rng: Rng, memory: TableMemory) => Action
-
-const proxy =
-  (profile: AiProfile): Hero =>
-  (state, rng) =>
-    decideAction(state, profile, rng)
 
 const aiVersion = process.argv.includes('--ai')
   ? process.argv[process.argv.indexOf('--ai') + 1]
@@ -82,43 +70,7 @@ const regular =
   (state, rng, memory) =>
     decideAction(state, seated(venue), rng, memory)
 
-/** Pays whatever it is charged and never raises. */
-const station: Hero = (state) => {
-  const legal = legalActions(state)
-  if (!legal) return { type: 'fold' }
-  return legal.canCheck ? { type: 'check' } : { type: 'call' }
-}
-
-/** Folds whenever it is charged anything. */
-const folder: Hero = (state) => {
-  const legal = legalActions(state)
-  return legal?.canCheck ? { type: 'check' } : { type: 'fold' }
-}
-
-/** Calls or folds on a coin flip. */
-const coin: Hero = (state, rng) => {
-  const legal = legalActions(state)
-  if (!legal) return { type: 'fold' }
-  if (legal.canCheck) return { type: 'check' }
-  return rng() < 0.5 ? { type: 'call' } : { type: 'fold' }
-}
-
-// The proxy players `sim.ts` and `coach-sim.ts` calibrate against.
-const HEROES: Record<string, Hero> = {
-  'calls everything': station,
-  'folds to any bet': folder,
-  'coin flip': coin,
-  beginner: proxy({ tightness: 0.2, aggression: 0.3, bluff: 0.04, iterations: 200, skill: 0.5 }),
-  casual: proxy({ tightness: 0.3, aggression: 0.4, bluff: 0.06, iterations: 300, skill: 0.7 }),
-  competent: proxy({
-    tightness: 0.35,
-    aggression: 0.5,
-    bluff: 0.08,
-    iterations: 400,
-    skill: 0.85,
-  }),
-  best: proxy({ tightness: 0.4, aggression: 0.55, bluff: 0.1, iterations: 600, skill: 1 }),
-}
+const HEROES: Record<string, Hero> = { ...SCRIPTED_HEROES }
 
 const rangedRead = process.argv.includes('--read')
   ? process.argv[process.argv.indexOf('--read') + 1] === 'ranged'
@@ -203,20 +155,7 @@ function playHand(
       )
         ranged.set(events.length, rangedEquity(prev, memory, readRng))
       observeAction(memory, prev, action)
-      events.push({
-        kind: 'action',
-        playerId: actor.id,
-        playerName: actor.name,
-        type: action.type,
-        amount:
-          action.type === 'call'
-            ? legal?.callAmount
-            : action.type === 'bet' || action.type === 'raise'
-              ? action.amount
-              : undefined,
-        decision:
-          actor.id === HERO_ID ? heroDecision(prev, HERO_ID, legal?.callAmount ?? 0) : undefined,
-      })
+      events.push(handEvent(prev, action, HERO_ID))
     }
     state = applyAction(prev, action)
   }
