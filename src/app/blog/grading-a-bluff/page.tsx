@@ -38,6 +38,17 @@ export default function GradingABluffPost() {
       subtitle={formatPostDate(post.date)}
       back={{ href: '/blog', label: 'All posts' }}
     >
+      <Correction date="22 December 2026">
+        <p>
+          The review no longer grades moves this way. Since 21 December your own moves, and since 22
+          December everybody’s, are graded on what the player could see when they acted, not with
+          every card face up. A bluff that works is now Standard, with “No clear best move”, because
+          its worth is how often the other player folds. The cards still turn face up, and when they
+          disagree with a grade the review says so in a sentence. The four grades below were what it
+          gave when this went up.
+        </p>
+      </Correction>
+
       <Correction date="7 December 2026">
         <p>
           Since 7 December the Pip Rating grades one bet after the flop: when it is checked to you
