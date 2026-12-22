@@ -636,7 +636,9 @@ function EndCard({
       exit={{ opacity: 0 }}
       className="absolute inset-0 z-40 overflow-y-auto bg-black/85 backdrop-blur-sm"
     >
-      <div className="flex min-h-full flex-col items-center justify-center gap-6 px-6 py-10 text-center">
+      {/* The overlay covers the felt's own safe-area padding, so it pads itself
+          clear of the notch and the home bar. */}
+      <div className="flex min-h-full flex-col items-center justify-center gap-6 px-6 pt-[calc(env(safe-area-inset-top)+2.5rem)] pb-[calc(env(safe-area-inset-bottom)+2.5rem)] text-center">
         <motion.div
           initial={{ scale: 0.85, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}

@@ -893,7 +893,9 @@ function EndOverlay({
       {/* Centred while it fits, scrollable when it doesn't. The recap card put
           real content in here, and a centred box with no way to scroll runs
           off the top *and* the bottom at 200% text (docs/design.md). */}
-      <div className="flex min-h-full flex-col items-center justify-center px-6 py-10">
+      {/* The overlay covers the felt's own safe-area padding, so it pads itself
+          clear of the notch and the home bar. */}
+      <div className="flex min-h-full flex-col items-center justify-center px-6 pt-[calc(env(safe-area-inset-top)+2.5rem)] pb-[calc(env(safe-area-inset-bottom)+2.5rem)]">
         <motion.div
           initial={{ scale: 0.92, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
