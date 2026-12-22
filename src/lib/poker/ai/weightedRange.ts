@@ -95,10 +95,24 @@ export interface RangeReads {
    * `decideAction` also plays the call as a call of a shove (see there).
    */
   shoveReads?: boolean
+  /**
+   * Read a river bet from somebody not known to bet a lot against a far lower
+   * floor (`RIVER_FLOOR`). The floor is small for one holding and not for a
+   * thousand: after a line of bets most of the 1,326 sit on it, and together
+   * they were a pile of junk the reader thought it beat. Measured 2026-12-22
+   * over 30,000 hands at The Main Event, a hand read as beating a river bet 45% of
+   * the time beat it 23%, and the calls made on that lost.
+   *
+   * It fades out as a player's seen aggression goes from typical to twice
+   * that, so a player who keeps betting is still looked up.
+   */
+  riverReads?: boolean
 }
 
 /** `FLOOR` under `RangeReads.wideReads`. */
 export const TUNED_FLOOR = 0.03
+/** The floor under `RangeReads.riverReads`, for a player who bets no more than most. */
+const RIVER_FLOOR = 0.003
 /** How far above typical a postflop aggression read may go, first round and tuned. */
 const AGGRESSION_CAP = 2.5
 const TUNED_AGGRESSION_CAP = 5
@@ -550,6 +564,15 @@ export function opponentRanges(
     const weights = new Float64Array(COMBOS)
     for (let c = 0; c < COMBOS; c++) weights[c] = dead[COMBO_A[c]] || dead[COMBO_B[c]] ? 0 : 1
     const t = tendencies(memory, opp.id, skill, tuning)
+    const betRiver =
+      tuning.riverReads &&
+      reads.some(
+        ({ record }) =>
+          record.playerId === opp.id && record.street === 'river' && isAggressive(record),
+      )
+    // 1 for somebody who bets as often as most or less, 0 from twice as often.
+    const believed = betRiver ? clamp(2 - t.aggression, 0, 1) : 0
+    const least = floor * (RIVER_FLOOR / floor) ** believed
     const reRaise = percentileReRaises
       ? (level: number) => reRaiseShare(level, open, memory, opp.id)
       : undefined
@@ -584,7 +607,7 @@ export function opponentRanges(
           for (let c = 0; c < COMBOS; c++) if (weights[c] > 0) weights[c] *= like(e[c]) ** flatten
         }
       }
-      floorWeights(weights, floor)
+      floorWeights(weights, least)
     }
     return weights
   })

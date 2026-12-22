@@ -143,6 +143,12 @@ export interface AiExperiment {
    * (`CHART_OPENS` in config/aiGates). Hold'em only.
    */
   chartOpens?: boolean
+  /**
+   * Believe a river bet more (`RangeReads.riverReads`). Its own switch and not
+   * part of `rangeTuning: true`, which older versions play. Needs
+   * `rangeTuning`.
+   */
+  riverReads?: boolean
 }
 
 /** The seats the opening chart covers, by players still to act behind. */
@@ -174,7 +180,7 @@ export interface RangeTuning extends RangeReads {
   riverBluffs?: boolean
 }
 
-const ALL_TUNING: Required<RangeTuning> = {
+const ALL_TUNING: RangeTuning = {
   wideReads: true,
   flattenManiacs: true,
   shoveReads: true,
@@ -186,7 +192,8 @@ const ALL_TUNING: Required<RangeTuning> = {
 function rangeTuningOf(experiment: AiExperiment | undefined, state: HandState): RangeTuning {
   const tuning = experiment?.rangeTuning
   if (!tuning || !experiment?.weightedRanges || state.variant !== 'holdem') return {}
-  return tuning === true ? ALL_TUNING : tuning
+  const parts = tuning === true ? ALL_TUNING : tuning
+  return experiment.riverReads ? { ...parts, riverReads: true } : parts
 }
 
 const clamp = (n: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, n))

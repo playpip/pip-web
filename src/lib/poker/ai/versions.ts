@@ -67,6 +67,10 @@ export const AI_VERSIONS: Record<string, AiVersion> = {
       'wpf4, opening by the chart first in and deep, more often the higher the skill: what the ranged tables play',
     experiment: RANGED_AI,
   },
+  wpf6: {
+    about: 'wpf5, believing a river bet from anybody not known to bet a lot',
+    experiment: { ...RANGED_AI, riverReads: true },
+  },
   open8: {
     about: 'fast, with first-in opening shares for seven and eight behind',
     experiment: { fastShowdown: true, openingByBehind: OPENING_EIGHT_HANDED },
