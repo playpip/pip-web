@@ -96,15 +96,20 @@ export interface RangeReads {
    */
   shoveReads?: boolean
   /**
-   * Read a river bet from somebody not known to bet a lot against a far lower
-   * floor (`RIVER_FLOOR`). The floor is small for one holding and not for a
-   * thousand: after a line of bets most of the 1,326 sit on it, and together
-   * they were a pile of junk the reader thought it beat. Measured 2026-12-22
-   * over 30,000 hands at The Main Event, a hand read as beating a river bet 45% of
-   * the time beat it 23%, and the calls made on that lost.
+   * Read a river bet, from somebody not known to bet a lot, against a far lower
+   * floor (`RIVER_FLOOR`) and with more bluffs in it (`RIVER_BLUFFS`).
+   *
+   * The floor is small for one holding and not for a thousand: after a line of
+   * bets most of the 1,326 sit on it, and together they were a pile of junk the
+   * reader thought it beat. Measured 2026-12-22 over 30,000 hands at The Main
+   * Event, a hand read as beating a river bet 45% of the time beat it 23%.
+   *
+   * The lower floor alone won the most against the tables' own AI and folded
+   * so often that a pot-sized river bluff earned 9 big blinds, up from 3. The
+   * bluffs put the calls back, with the hands that beat a bluff best.
    *
    * It fades out as a player's seen aggression goes from typical to twice
-   * that, so a player who keeps betting is still looked up.
+   * that, so a player who keeps betting is read as before.
    */
   riverReads?: boolean
 }
@@ -113,6 +118,8 @@ export interface RangeReads {
 export const TUNED_FLOOR = 0.03
 /** The floor under `RangeReads.riverReads`, for a player who bets no more than most. */
 const RIVER_FLOOR = 0.003
+/** How many times likelier than usual the same read takes a river bet to be a bluff. */
+const RIVER_BLUFFS = 3
 /** How far above typical a postflop aggression read may go, first round and tuned. */
 const AGGRESSION_CAP = 2.5
 const TUNED_AGGRESSION_CAP = 5
@@ -485,7 +492,12 @@ function preflopLikelihood(
 const nutsAt = (t: Tendencies) => clamp(0.94 - 0.05 * (t.aggression - 1), 0.85, 0.98)
 
 /** After the flop: a likelihood per holding from its effective strength `e`. */
-function postflopLikelihood(read: Read, t: Tendencies, river: boolean): (e: number) => number {
+function postflopLikelihood(
+  read: Read,
+  t: Tendencies,
+  river: boolean,
+  riverBluffs = 1,
+): (e: number) => number {
   const w = POSTFLOP_WIDTH
   const type = read.record.type
   const ratio = read.chips / Math.max(read.potBefore, 1)
@@ -498,7 +510,10 @@ function postflopLikelihood(read: Read, t: Tendencies, river: boolean): (e: numb
     // Big bets are polarised: what is not value is air, not a middling hand.
     const polar = Math.max(clamp((ratio - 0.5) / 0.5, 0, 1) * (river ? 1 : 0.5), facing ? 0.6 : 0)
     const bluffs = clamp(
-      (read.cbet ? 0.3 : facing ? 0.05 : 0.12) * t.aggression * (1 + 0.5 * polar),
+      (read.cbet ? 0.3 : facing ? 0.05 : 0.12) *
+        t.aggression *
+        (1 + 0.5 * polar) *
+        (river && !facing ? riverBluffs : 1),
       0.02,
       0.7,
     )
@@ -573,6 +588,7 @@ export function opponentRanges(
     // 1 for somebody who bets as often as most or less, 0 from twice as often.
     const believed = betRiver ? clamp(2 - t.aggression, 0, 1) : 0
     const least = floor * (RIVER_FLOOR / floor) ** believed
+    const riverBluffs = 1 + (RIVER_BLUFFS - 1) * believed
     const reRaise = percentileReRaises
       ? (level: number) => reRaiseShare(level, open, memory, opp.id)
       : undefined
@@ -598,7 +614,7 @@ export function opponentRanges(
           for (let c = 0; c < COMBOS; c++) if (weights[c] > 0) weights[c] *= like(pct[c]) ** flatten
         }
       } else if (BOARD_STREETS.includes(street) && state.community.length >= 3) {
-        const like = postflopLikelihood(read, t, street === 'river')
+        const like = postflopLikelihood(read, t, street === 'river', riverBluffs)
         const e = strengthOn(street)
         const flatten = isAggressive(read.record) ? t.betFlatten : 1
         if (flatten === 1) {

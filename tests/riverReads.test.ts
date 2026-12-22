@@ -1,4 +1,4 @@
-// Believing a river bet (`RangeReads.riverReads`, the version `wpf6`): where it
+// Reading a river bet more sharply (`RangeReads.riverReads`, the version `wpf6`): where it
 // acts, and the three places it must not. What it is worth is measured with
 // `pnpm bot-duel` and `pnpm exploit-sim`, not asserted here.
 
@@ -71,12 +71,12 @@ function wins(s: HandState, weights: Float64Array): number {
 
 const BARRELS = [80, 180, 400]
 
-test('a middling hand facing a third barrel is believed beaten far more often', (t) => {
+test('a middling hand facing a third barrel is given less of a chance than before', (t) => {
   const s = spot(BARRELS)
   t.is(s.street, 'river')
   const before = wins(s, range(s, false))
   const after = wins(s, range(s, true))
-  t.true(after < before * 0.75, `${before.toFixed(3)} to ${after.toFixed(3)}`)
+  t.true(after < before, `${before.toFixed(3)} to ${after.toFixed(3)}`)
 })
 
 test('a player seen betting twice as often as most is read exactly as before', (t) => {

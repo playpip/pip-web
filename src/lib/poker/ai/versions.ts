@@ -68,7 +68,7 @@ export const AI_VERSIONS: Record<string, AiVersion> = {
     experiment: RANGED_AI,
   },
   wpf6: {
-    about: 'wpf5, believing a river bet from anybody not known to bet a lot',
+    about: 'wpf5, reading a river bet without the junk its floor kept, and with more bluffs',
     experiment: { ...RANGED_AI, riverReads: true },
   },
   open8: {

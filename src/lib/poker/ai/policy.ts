@@ -144,7 +144,7 @@ export interface AiExperiment {
    */
   chartOpens?: boolean
   /**
-   * Believe a river bet more (`RangeReads.riverReads`). Its own switch and not
+   * Read a river bet more sharply (`RangeReads.riverReads`). Its own switch and not
    * part of `rangeTuning: true`, which older versions play. Needs
    * `rangeTuning`.
    */
