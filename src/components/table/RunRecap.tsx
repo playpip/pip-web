@@ -29,13 +29,14 @@
  *   (`tests/membershipSurfaces.test.ts`).
  */
 
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { ChevronRight } from 'lucide-react'
 import type { Recap } from '@/lib/recap'
 import { deepRead } from '@/lib/deepCoach'
 import { countMoves } from '@/lib/review/heroMove'
 import { gradedMoves, MoveTiles } from '@/components/review/GradeChip'
+import { Pop, TallyCount, useEntrance } from '@/components/review/Tally'
 import { loadReview } from '@/lib/review/session'
 import { heldBack, reportTeaser } from '@/lib/review/teaser'
 import { FREE_REPORT_COPY, freeReportState } from '@/lib/membership/freeReport'
@@ -125,9 +126,14 @@ function GameReview({ onReview }: { onReview: () => void }) {
 /** What the run did to your Pip Rating: the number now, and the move. */
 function RatingLine({ from, to }: { from: number; to: number }) {
   const move = to - from
+  const box = useRef<HTMLDivElement>(null)
+  const entrance = useEntrance(box)
   const provisional = useProfile((s) => isProvisional(s.rating.core.decisions))
   return (
-    <div className="mt-4 flex items-center justify-between gap-3 border-t border-white/10 pt-4">
+    <div
+      ref={box}
+      className="mt-4 flex items-center justify-between gap-3 border-t border-white/10 pt-4"
+    >
       <div className="text-left">
         <div className="text-2xs uppercase tracking-wider text-white/40">Pip Rating</div>
         <div className="mt-0.5 text-xs text-white/60">
@@ -135,14 +141,22 @@ function RatingLine({ from, to }: { from: number; to: number }) {
         </div>
       </div>
       <div className="flex items-baseline gap-2 tabular-nums">
-        <span className="text-xl font-semibold text-white">{to.toLocaleString('en-GB')}</span>
+        <TallyCount
+          value={to}
+          from={from}
+          entrance={entrance}
+          delay={0.3}
+          className="text-xl font-semibold text-white"
+        />
         {move !== 0 && (
-          <span
+          <Pop
+            entrance={entrance}
+            delay={0.9}
             className={cn('text-sm font-semibold', move > 0 ? 'text-emerald-400' : 'text-suit-red')}
           >
             {move > 0 ? '▲' : '▼'}
             {Math.abs(move)}
-          </span>
+          </Pop>
         )}
       </div>
     </div>

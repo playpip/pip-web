@@ -9,9 +9,11 @@
 // carries its words, because "the red one" is not a thing a colour-blind player
 // can see and because a review that needs a legend has failed to say anything.
 
+import { useRef } from 'react'
 import type { Grade } from '@/lib/review/grade'
 import { MOVE_LABELS, type MoveVerdict } from '@/lib/review/moveGrade'
 import { cn } from '@/lib/utils'
+import { Pop, popDelay, TallyCount, useEntrance } from './Tally'
 
 /** The dot on a hand in the list, where there is no room for the words. */
 export const GRADE_DOTS: Record<Grade, string> = {
@@ -77,7 +79,8 @@ export function MoveBadge({ verdict, className }: { verdict: MoveVerdict; classN
  * The count of each rating as a row of tiles: badge, number, word. One
  * component for the end-of-run card, the stand-up dialog and anywhere else a
  * session is summed up, so they cannot drift apart. Brilliant only shows when
- * there was one.
+ * there was one. The badges pop in left to right and each number counts up
+ * (`Tally`).
  */
 export function MoveTiles({
   counts,
@@ -86,6 +89,8 @@ export function MoveTiles({
   counts: Record<MoveVerdict, number>
   className?: string
 }) {
+  const box = useRef<HTMLDivElement>(null)
+  const entrance = useEntrance(box)
   const tiles: { verdict: MoveVerdict; label: string; value: number }[] = [
     ...(counts.brilliant > 0
       ? [{ verdict: 'brilliant' as const, label: 'Brilliant', value: counts.brilliant }]
@@ -104,9 +109,10 @@ export function MoveTiles({
   ]
   return (
     <div
+      ref={box}
       className={cn('grid gap-2', tiles.length === 4 ? 'grid-cols-4' : 'grid-cols-3', className)}
     >
-      {tiles.map((t) => (
+      {tiles.map((t, i) => (
         <div
           key={t.verdict}
           className="flex flex-col items-center rounded-xl bg-foreground/[0.06] px-1.5 py-3"
@@ -117,8 +123,12 @@ export function MoveTiles({
               MOVE_INKS[t.verdict],
             )}
           >
-            <MoveBadge verdict={t.verdict} />
-            {t.value}
+            <Pop entrance={entrance} delay={popDelay(i)}>
+              <MoveBadge verdict={t.verdict} />
+            </Pop>
+            <Pop entrance={entrance} delay={popDelay(i)}>
+              <TallyCount value={t.value} entrance={entrance} delay={popDelay(i)} />
+            </Pop>
           </div>
           <div className={cn('mt-1.5 text-xs font-semibold', MOVE_INKS[t.verdict])}>{t.label}</div>
         </div>

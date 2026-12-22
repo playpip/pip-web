@@ -232,6 +232,8 @@ function Review({
 }) {
   // Null: on the summary. A number: on the table, opened at that hand.
   const [hand, setHand] = useState<number | null>(null)
+  // Back from the felt the summary is drawn finished: it plays in once.
+  const [seen, setSeen] = useState(false)
   const record = useProfile((s) => s.freeReview)
   const spend = useProfile((s) => s.spendFreeReview)
   const today = dailyDateKey()
@@ -243,11 +245,13 @@ function Review({
         session={session}
         onBack={onBack}
         allowance={allowance}
+        seen={seen}
         onStart={(index) => {
           // Spent here, by the tap, never by opening the page.
           if (free && !spend(today, session.startedAt)) return
           trackOnce('review-started')
           if (allowance === 'ready') trackOnce('free-review-started')
+          setSeen(true)
           setHand(index)
         }}
       />

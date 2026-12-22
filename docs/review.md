@@ -206,6 +206,12 @@ up), a count of the calls and folds on each of the five grades, and the hands wo
 first (`highlightsOf`). *Start review* goes to the felt at hand 1; a picked hand opens the felt
 on that hand. Back from the felt returns to the summary.
 
+**The numbers arrive** (Will, 2026-12-22: "it's supposed to be fun"). The badges pop in one after
+another with their counts running up, and the chip line draws itself, each picked hand's dot
+landing as the line passes it. The end-of-run card and the stand-up dialog share it
+(`components/review/Tally.tsx`). It plays once, never on the way back from the felt, holds up no
+button, and is off under reduced motion.
+
 Nothing in it is new arithmetic: the chips are `tallySession`'s and the count is of the grades
 stored with each hand (`heroMovesOf`), so it cannot disagree with the chips on the felt. Since
 2026-12-21 it counts every move of yours that can be graded on what you could see, under the

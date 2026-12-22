@@ -11,12 +11,13 @@
  * A page, not the felt: the felt is one hand, and this is the session.
  */
 
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
 import { ChevronRight } from 'lucide-react'
 import { PageShell } from '@/components/PageShell'
 import { MOVE_INKS, MoveBadge } from './GradeChip'
+import { type Entrance, Pop, popDelay, TallyCount, useEntrance } from './Tally'
 import type { Highlight } from '@/lib/review/highlights'
 import type { ReviewSession } from '@/lib/review/session'
 import { outcomeLine, summariseSession } from '@/lib/review/summary'
@@ -33,6 +34,7 @@ export function ReviewSummary({
   onStart,
   onBack,
   allowance = null,
+  seen = false,
 }: {
   session: ReviewSession
   /**
@@ -40,6 +42,8 @@ export function ReviewSummary({
    * (`lib/membership/freeReview`). Null for a member.
    */
   allowance?: FreeReviewState | null
+  /** Been to the felt and back: no entrance the second time. */
+  seen?: boolean
   /** Go to the felt, opened on this hand. */
   onStart: (hand: number) => void
   onBack?: () => void
@@ -49,6 +53,11 @@ export function ReviewSummary({
   const summary = useMemo(() => summariseSession(session), [session])
   const { tally, moves, counts, highlights } = summary
   const hands = session.hands.length
+
+  const stackBox = useRef<HTMLElement>(null)
+  const movesBox = useRef<HTMLElement>(null)
+  const stackIn = useEntrance(stackBox, seen)
+  const movesIn = useEntrance(movesBox, seen)
 
   const locked = allowance === 'used'
   useEffect(() => {
@@ -64,7 +73,7 @@ export function ReviewSummary({
   return (
     <PageShell tabs={false} leading="back" onBack={onBack} backLabel={onBack ? 'Back' : undefined}>
       <motion.div
-        initial={{ opacity: 0, y: 12 }}
+        initial={seen ? false : { opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35, ease: 'easeOut' }}
         className="flex w-full flex-1 flex-col gap-4"
@@ -90,30 +99,44 @@ export function ReviewSummary({
         </header>
 
         <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-          <section className="flex flex-col rounded-2xl border border-foreground/10 bg-foreground/[0.03] p-4 md:p-5">
+          <section
+            ref={stackBox}
+            className="flex flex-col rounded-2xl border border-foreground/10 bg-foreground/[0.03] p-4 md:p-5"
+          >
             <p className="text-base font-medium leading-snug md:text-lg">{summary.headline}</p>
-            <StackChart stack={summary.stack} highlights={highlights} />
+            <StackChart stack={summary.stack} highlights={highlights} entrance={stackIn} />
             <div className="mt-auto grid grid-cols-3 gap-2 pt-3">
-              <Tile label="Chips" value={`${tally.chips > 0 ? '+' : ''}${money(tally.chips)}`} />
-              <Tile label="Good moves" value={String(counts.brilliant + counts.good)} />
-              <Tile label="Mistakes" value={String(counts.mistake + counts.blunder)} />
+              {/* The chips run with the line above them and land when it does. */}
+              <Tile
+                label="Chips"
+                value={tally.chips}
+                format={(n) => `${n > 0 ? '+' : ''}${money(Math.round(n))}`}
+                entrance={stackIn}
+              />
+              <Tile label="Good moves" value={counts.brilliant + counts.good} entrance={stackIn} />
+              <Tile label="Mistakes" value={counts.mistake + counts.blunder} entrance={stackIn} />
             </div>
           </section>
 
-          <section className="rounded-2xl border border-foreground/10 bg-foreground/[0.03] p-4 md:p-5">
+          <section
+            ref={movesBox}
+            className="rounded-2xl border border-foreground/10 bg-foreground/[0.03] p-4 md:p-5"
+          >
             <h2 className="text-2xs font-medium uppercase tracking-wider text-muted-foreground">
               Your moves
             </h2>
             <ul className="mt-2 flex flex-col">
-              {moves.map((row) => (
+              {moves.map((row, i) => (
                 <li
                   key={row.verdict}
                   className="flex items-center gap-3 border-t border-foreground/5 py-2.5 first:border-t-0"
                 >
-                  <MoveBadge
-                    verdict={row.verdict}
-                    className={cn(row.count === 0 && 'opacity-40')}
-                  />
+                  <Pop entrance={movesIn} delay={popDelay(i)}>
+                    <MoveBadge
+                      verdict={row.verdict}
+                      className={cn(row.count === 0 && 'opacity-40')}
+                    />
+                  </Pop>
                   <span
                     className={cn(
                       'flex-1 text-sm font-semibold',
@@ -122,14 +145,21 @@ export function ReviewSummary({
                   >
                     {row.label}
                   </span>
-                  <span
+                  <Pop
+                    entrance={movesIn}
+                    delay={popDelay(i)}
                     className={cn(
-                      'text-lg font-semibold tabular-nums',
+                      'text-lg font-semibold',
                       row.count === 0 ? 'text-muted-foreground/60' : MOVE_INKS[row.verdict],
                     )}
                   >
-                    {row.count}
-                  </span>
+                    <TallyCount
+                      value={row.count}
+                      align="right"
+                      entrance={movesIn}
+                      delay={popDelay(i)}
+                    />
+                  </Pop>
                 </li>
               ))}
             </ul>
@@ -231,12 +261,31 @@ const HIGHLIGHT_DOTS: Record<Highlight['kind'], string> = {
   made: 'bg-pip',
 }
 
+/** The line sets off once the page has risen into place, and takes this long. */
+const DRAW_DELAY_S = 0.25
+const DRAW_S = 1.2
+/** Fast away and easing home. */
+const drawEase = (t: number) => 1 - (1 - t) ** 2
+/** When the line reaches a point this far across: `drawEase` backwards. */
+const drawnAt = (across: number) => DRAW_DELAY_S + DRAW_S * (1 - Math.sqrt(1 - across))
+
 /**
  * The hero's chips against where they sat down, hand by hand, with a dot on
  * each picked hand. A soft line, a baseline and nothing else: the numbers are in
  * the tiles under it.
+ *
+ * The line draws itself left to right and each dot lands as it passes. A clip
+ * on the wrapper, not Framer's `pathLength`: see `RollGraph` for why.
  */
-function StackChart({ stack, highlights }: { stack: number[]; highlights: Highlight[] }) {
+function StackChart({
+  stack,
+  highlights,
+  entrance,
+}: {
+  stack: number[]
+  highlights: Highlight[]
+  entrance: Entrance
+}) {
   if (stack.length < 3) return null
   const W = 320
   const H = 96
@@ -258,9 +307,8 @@ function StackChart({ stack, highlights }: { stack: number[]; highlights: Highli
       <svg
         viewBox={`0 0 ${W} ${H}`}
         preserveAspectRatio="none"
-        className="size-full overflow-visible"
-        role="img"
-        aria-label={`Chips across the session, hand by hand. ${up ? 'Up' : 'Down'} at the end.`}
+        className="absolute inset-0 size-full overflow-visible"
+        aria-hidden
       >
         <line
           x1="0"
@@ -271,46 +319,90 @@ function StackChart({ stack, highlights }: { stack: number[]; highlights: Highli
           strokeDasharray="3 4"
           vectorEffect="non-scaling-stroke"
         />
-        <path
-          d={`${line} L${W},${zero} L0,${zero} Z`}
-          className={up ? 'fill-emerald-500/10' : 'fill-suit-red/10'}
-        />
-        <path
-          d={line}
-          fill="none"
-          strokeWidth="2"
-          strokeLinejoin="round"
-          strokeLinecap="round"
-          vectorEffect="non-scaling-stroke"
-          className={up ? 'stroke-emerald-500' : 'stroke-suit-red'}
-        />
       </svg>
+      <motion.div
+        className="absolute inset-0"
+        // Open a little past the box, so the ends of the line are not shaved.
+        initial={entrance.still ? false : { clipPath: 'inset(-10% 102% -10% -2%)' }}
+        animate={
+          entrance.still || entrance.play ? { clipPath: 'inset(-10% -2% -10% -2%)' } : undefined
+        }
+        transition={{ delay: DRAW_DELAY_S, duration: DRAW_S, ease: drawEase }}
+      >
+        <svg
+          viewBox={`0 0 ${W} ${H}`}
+          preserveAspectRatio="none"
+          className="size-full overflow-visible"
+          role="img"
+          aria-label={`Chips across the session, hand by hand. ${up ? 'Up' : 'Down'} at the end.`}
+        >
+          <path
+            d={`${line} L${W},${zero} L0,${zero} Z`}
+            className={up ? 'fill-emerald-500/10' : 'fill-suit-red/10'}
+          />
+          <path
+            d={line}
+            fill="none"
+            strokeWidth="2"
+            strokeLinejoin="round"
+            strokeLinecap="round"
+            vectorEffect="non-scaling-stroke"
+            className={up ? 'stroke-emerald-500' : 'stroke-suit-red'}
+          />
+        </svg>
+      </motion.div>
       {/* Dots over the drawing rather than in it: the drawing stretches to
           the card's width, and a circle inside it would stretch too. */}
       {highlights.map((h) => (
         <span
           key={`${h.index}-${h.kind}`}
           aria-hidden
-          className={cn(
-            'absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-background',
-            HIGHLIGHT_DOTS[h.kind],
-          )}
+          className="absolute flex -translate-x-1/2 -translate-y-1/2"
           style={{
             left: `${(x(h.index + 1) / W) * 100}%`,
             top: `${(y(stack[h.index + 1]) / H) * 100}%`,
           }}
-        />
+        >
+          <Pop
+            entrance={entrance}
+            delay={drawnAt(x(h.index + 1) / W)}
+            className={cn('size-2.5 rounded-full ring-2 ring-background', HIGHLIGHT_DOTS[h.kind])}
+          >
+            {null}
+          </Pop>
+        </span>
       ))}
     </div>
   )
 }
 
-function Tile({ label, value, sub }: { label: string; value: string; sub?: string }) {
+function Tile({
+  label,
+  value,
+  entrance,
+  format,
+}: {
+  label: string
+  value: number
+  entrance: Entrance
+  format?: (n: number) => string
+}) {
   return (
-    <div className="rounded-xl bg-foreground/[0.04] px-3 py-2">
-      <p className="text-3xs uppercase tracking-[0.12em] text-muted-foreground">{label}</p>
-      <p className="mt-0.5 text-sm font-semibold tabular-nums">{value}</p>
-      {sub && <p className="text-3xs text-muted-foreground/70">{sub}</p>}
+    // Tight enough that "Good moves" is one line on a phone. Where it still
+    // wraps (large text), the numbers stay level along the bottom.
+    <div className="flex flex-col justify-between rounded-xl bg-foreground/[0.04] px-2 py-2 sm:px-3">
+      <p className="text-3xs uppercase tracking-normal text-muted-foreground sm:tracking-[0.12em]">
+        {label}
+      </p>
+      <p className="mt-0.5 text-sm font-semibold">
+        <TallyCount
+          value={value}
+          entrance={entrance}
+          delay={DRAW_DELAY_S}
+          duration={DRAW_S}
+          format={format}
+        />
+      </p>
     </div>
   )
 }

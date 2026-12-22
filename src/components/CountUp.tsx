@@ -9,11 +9,14 @@ export function CountUp({
   className,
   format = (n) => Math.round(n).toLocaleString(),
   duration = 0.6,
+  delay = 0,
 }: {
   value: number
   className?: string
   format?: (n: number) => string
   duration?: number
+  /** Seconds to hold the old value before moving. */
+  delay?: number
 }) {
   const [display, setDisplay] = useState(value)
   const prev = useRef(value)
@@ -21,12 +24,13 @@ export function CountUp({
   useEffect(() => {
     const controls = animate(prev.current, value, {
       duration,
+      delay,
       ease: 'easeOut',
       onUpdate: (v) => setDisplay(v),
     })
     prev.current = value
     return () => controls.stop()
-  }, [value, duration])
+  }, [value, duration, delay])
 
   return <span className={className}>{format(display)}</span>
 }
