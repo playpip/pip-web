@@ -270,6 +270,12 @@ equity + pot odds + a personality.
   included. It found the river leak above. Over 2,250 hands its advice won what
   it said it would on the opponents' real cards (92 against 96 bb/100), but at
   450 hands a player it cannot rank players, so it is not a rating.
+- **`replay-grade` finds leaks; it can't rank strong players** (2026-12-22). At the
+  Casino a Main Event bot in one seat beats a Casino bot in the same seat by 18.0
+  bb/100 (95% 9.8 to 26.2, 12,000 deals, `bot-duel --layout solo`). Over 5,000
+  hands each on the same deals the replays had it 10.5 worse (26.2 worse to 5.2
+  better). Over 1,000 hands each they did put the scripted `beginner` and the
+  Garage's bot well behind the Casino's. So don't build the top rating bands on it.
 - Difficulty scales per venue via the profile (see `config/venues.ts`).
 
 ## Variants
