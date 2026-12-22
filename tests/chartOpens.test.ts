@@ -5,7 +5,7 @@ import { mulberry32 } from '@/lib/poker/cards'
 import { applyAction, isHandComplete, startHand } from '@/lib/poker/engine'
 import { firstInSpot } from '@/lib/poker/ai/pushFold'
 import { decideAction, type AiProfile } from '@/lib/poker/ai/policy'
-import { RANGED_AI, WPF4 } from '@/lib/poker/ai/tableAi'
+import { WPF4, WPF5 } from '@/lib/poker/ai/tableAi'
 import { gradeFirstIn } from '@/lib/rating/preflop'
 
 // `chartOpens` (CHART_OPENS in config/aiGates): first in and deep, a seat opens
@@ -13,7 +13,7 @@ import { gradeFirstIn } from '@/lib/rating/preflop'
 // always does, so every first move the chart answers costs nothing; at or
 // below `fromSkill` the switch changes no decision at all.
 
-const CHART = RANGED_AI
+const CHART = WPF5
 
 /** Play hands with `profile` in every chair, and hand each first-in decision to `seen`. */
 function firstMoves(

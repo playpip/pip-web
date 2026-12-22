@@ -3,9 +3,12 @@
 // `pnpm bot-duel` and `pnpm exploit-sim`, not asserted here.
 
 import test from 'ava'
+import { venueById } from '@/config/venues'
 import { createTableMemory, type TableMemory } from '@/lib/poker/ai/memory'
+import { type AiExperiment, type AiProfile, decideAction } from '@/lib/poker/ai/policy'
+import { RANGED_AI, WPF5 } from '@/lib/poker/ai/tableAi'
 import { boardStrengths, opponentRanges, shareBeaten } from '@/lib/poker/ai/weightedRange'
-import { type Card, cardFromString } from '@/lib/poker/cards'
+import { type Card, cardFromString, mulberry32 } from '@/lib/poker/cards'
 import { type Action, applyAction, type HandState, startHand } from '@/lib/poker/engine'
 
 const cards = (s: string) => s.split(' ').map(cardFromString)
@@ -91,4 +94,18 @@ test('it changes nothing before the river, or on a river nobody has bet', (t) =>
   const called = applyAction(spot([80, 180]), call)
   t.is(called.street, 'river')
   t.deepEqual(range(called, true), range(called, false))
+})
+
+test('the tables fold queens under a king to a third barrel more often than they did', (t) => {
+  // The fingerprint in tests/tableAi.test.ts has no river call this changes, so
+  // this is what shows the switch reaches the decision.
+  const s = spot(BARRELS, 'Qc Qd')
+  const ai = venueById('mainevent')?.ai as AiProfile
+  const folds = (experiment: AiExperiment) =>
+    Array.from({ length: 60 }, (_, seed) =>
+      decideAction(s, { ...ai, iterations: 200, experiment }, mulberry32(seed + 1)),
+    ).filter((a) => a.type === 'fold').length
+  const before = folds(WPF5)
+  const after = folds(RANGED_AI)
+  t.true(after > before, `${before} to ${after} of 60`)
 })

@@ -34,8 +34,7 @@ export const WPF3: AiExperiment = {
 export const WPF4: AiExperiment = { ...WPF3, sureValue: true }
 
 /**
- * The switches ranged tables play with, the version `pnpm bot-duel` calls
- * `wpf5`: `wpf4`, and first in and deep a seat opens by the chart the guides
+ * `wpf5`, what the ranged tables played from 2026-12-21 to 2026-12-22: `wpf4`, and first in and deep a seat opens by the chart the guides
  * teach, more often the higher its skill (`CHART_OPENS` in config/aiGates):
  * never at 0.7 or below, always at The Main Event. It changes nothing below
  * The Riverboat.
@@ -47,7 +46,20 @@ export const WPF4: AiExperiment = { ...WPF3, sureValue: true }
  * Rating it moves The Main Event's regulars from 1530-1670 to 1870-1930 and
  * Vegas's from 1380-1510 to about 1710 (docs/rating.md).
  */
-export const RANGED_AI: AiExperiment = { ...WPF4, chartOpens: true }
+export const WPF5: AiExperiment = { ...WPF4, chartOpens: true }
+
+/**
+ * The switches ranged tables play with, the version `pnpm bot-duel` calls
+ * `wpf6`: `wpf5`, and a river bet is read without the junk holdings the range's
+ * floor kept, and with more bluffs in it (`RangeReads.riverReads`).
+ *
+ * Measured 2026-12-22. Against `wpf5` on the same cards (10,000 cash deals, the
+ * seed not used to choose it) it wins 2.3 big blinds per 100 hands a chair at
+ * The Main Event (95% 0.8 to 3.7) and 1.6 at Downtown Casino (0.5 to 2.7). A
+ * pot-sized river bluff earns no more against it than before, and it folds to
+ * one 59% of the time, not 67%.
+ */
+export const RANGED_AI: AiExperiment = { ...WPF5, riverReads: true }
 
 /**
  * The profile a seat plays at this table: its own, with `RANGED_AI` on when the

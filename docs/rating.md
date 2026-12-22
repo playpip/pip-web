@@ -97,6 +97,12 @@ tables began opening by the chart the same day (`chartOpens`, docs/poker-engine.
 | Big Ring | 0.82 | 1.2% to 1.5% | 1470 to 1620 | 1120 to 1300 |
 | High Ring | 0.89 | 1.0% to 1.1% | 1690 to 1780 | 1210 to 1430 |
 
+On 2026-12-22 the ranged tables began reading a river bet more sharply (`riverReads`,
+docs/poker-engine.md). Re-run the same way, the Main Event's regulars give away 0.47% to 0.51%
+and rate 2370 to 2450, and Vegas's 0.46% to 0.65% and 2160 to 2470: about 100 lower at the Main
+Event, inside a run's noise, though the new AI beats the old one on the same cards. The other
+rows were not run again and are the AI before it.
+
 **Scripted players, at the Garage, the Pub and the Micro Ring**
 (`--hands 1500 --seed 1 --venue garage,pub,ring-micro --hero <name>`):
 
