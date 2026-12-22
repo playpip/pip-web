@@ -299,8 +299,8 @@ Three families of decision (Will, 2026-11-05: "measure more factors too, like ra
    "competent" by about 100, "casual" by about 70. The scale was not redrawn.
 4. **Bluffs, and any bet with a hand that is not well ahead, are not rated.** Their value
    depends on how often opponents fold. Pip could measure that against its own bots, but then
-   the rating would reward beating Pip's bots rather than good poker. The hand review grades
-   them with every card face up (`lib/review/moveGrade.ts`), which is where they belong for now.
+   the rating would reward beating Pip's bots rather than good poker. The hand review shows
+   them as Standard with "No clear best move" (docs/review.md).
 
 **Only what the player could see.** The cost comes from the `HeroDecision` snapshot, taken
 when the player acted, and the hero's own hole cards. A format that hides a card from the

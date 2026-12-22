@@ -10,16 +10,21 @@
  * named** (Will, 2026-12-21; lib/review/heroMove). The chip used to be
  * hindsight, so a call that was right on the odds and lost wore "Mistake".
  * Hindsight is now one short aside, and only where it disagrees with the
- * decision: "It lost this time." Other players' moves are still rated with
- * the cards face up, because nobody recorded what they could see.
+ * decision: "It lost this time."
+ *
+ * **Everybody else's moves too** (Will, 2026-12-22; lib/review/seenMove). They
+ * were rated with every card face up, so the same word meant two things. A
+ * move that cannot be graded from its own seat gets no chip: it never falls
+ * back to hindsight.
  *
  * A best move is only named where the arithmetic or a chart has one. A bet
  * that needed folds says so and names nothing.
  */
 
 import { HERO_ID, type ReplayStep } from './handState'
-import { betterLabel, type HeroMove, heroMoveAt, heroMoveLine } from './heroMove'
+import { betterLabel, type HeroMove, heroMoveAt, moveLine } from './heroMove'
 import { gradeMove, gradeable, type MoveGrade, type MoveVerdict } from './moveGrade'
+import { seenMoveAt } from './seenMove'
 import type { ReviewHand } from './session'
 
 export interface Commentary {
@@ -54,8 +59,8 @@ export function commentaryAt(
   /** Memoised equity, shared with the seat badges. See `gradeMove`. */
   solve?: Parameters<typeof gradeMove>[2],
   /**
-   * Somebody else's game (docs/games.md): the hero is called by their name,
-   * and the grade on what they could see, which talks to "you", is left out.
+   * Somebody else's game (docs/games.md): the hero is called by their name
+   * instead of "you".
    */
   watching = false,
 ): Commentary {
@@ -93,24 +98,16 @@ export function commentaryAt(
   const said = mine ? `You ${verb[1]}.` : `${event.playerName} ${verb[0]}.`
   const tail = frame.done && record.summary ? record.summary : null
 
-  // With every card face up (lib/review/moveGrade): the rating on everybody
-  // else's moves, and the aside on yours.
+  // With every card face up (lib/review/moveGrade): only for the aside.
   const move = gradeMove(record, frame.lastIndex, solve, money, watching)
 
-  // **Your own move, on what you could see.** This is the chip.
-  const own = mine ? heroMoveAt(hand, frame.lastIndex) : null
-  if (own) {
-    return {
-      said,
-      verdict: `${heroMoveLine(own)}${asideFor(own, move)}`,
-      tone: toneOf(own.verdict),
-      chip: own.verdict,
-      better: own.better ? betterLabel(own.better) : null,
-      move,
-    }
-  }
+  // **The move, on what its player could see.** This is the chip. The grades
+  // kept with the hand come first, so the chip agrees with the summary's count.
+  const seen =
+    (event.playerId === HERO_ID ? heroMoveAt(hand, frame.lastIndex) : null) ??
+    seenMoveAt(record, frame.lastIndex)
 
-  if (!move) {
+  if (seen === null) {
     // A hand from before the review kept what a rating needs shows nothing at
     // all otherwise, which reads as the feature being broken rather than as the
     // hand being old.
@@ -118,12 +115,20 @@ export function commentaryAt(
     return { said, verdict: why, tone: 'flat', ...none }
   }
 
+  if (seen === 'open') {
+    const line =
+      event.type === 'check'
+        ? 'No chips put in, and nothing wrong with that.'
+        : 'No clear best move.'
+    return { said, verdict: line, tone: 'flat', chip: 'standard', better: null, move }
+  }
+
   return {
     said,
-    verdict: move.line,
-    tone: toneOf(move.verdict),
-    chip: move.verdict,
-    better: null,
+    verdict: `${moveLine(seen, mine ? null : event.playerName)}${asideFor(seen, move)}`,
+    tone: toneOf(seen.verdict),
+    chip: seen.verdict,
+    better: seen.better ? betterLabel(seen.better) : null,
     move,
   }
 }

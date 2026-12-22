@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { LegalPage, Section, Src } from '@/components/marketing/LegalPage'
+import { Correction, LegalPage, Section, Src } from '@/components/marketing/LegalPage'
 import { BLOG_POSTS, formatPostDate, postMetadata } from '@/config/blog'
 
 const post = BLOG_POSTS.find((p) => p.slug === 'short-stack-pot-odds')!
@@ -13,6 +13,14 @@ export default function ShortStackPotOddsPost() {
       subtitle={formatPostDate(post.date)}
       back={{ href: '/blog', label: 'All posts' }}
     >
+      <Correction date="22 December 2026">
+        <p>
+          The review now grades every move, yours and the regulars’, on what that player could see
+          when they acted. This post says it grades them against the cards everyone actually held,
+          which was true when it went up. The sum for a short stack is the same.
+        </p>
+      </Correction>
+
       <Section title="The short version">
         <p>
           There are 500 chips in the middle. Someone bets 1000. You have 300 left. The usual pot

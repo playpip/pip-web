@@ -24,8 +24,8 @@
  * A check with nothing to say about it is not listed; the review shows it as
  * Standard, as before.
  *
- * Other players' moves are still rated with the cards face up (`moveGrade`):
- * nobody recorded what they could see.
+ * Other players' moves are graded the same way, from their own seat
+ * (`./seenMove`, 2026-12-22), and `moveLine` words both.
  *
  * Pure. Built once when the hand finishes (`appendReviewHand`) and stored on
  * the hand, so the summary's count and the chip on each step are the same
@@ -133,6 +133,7 @@ export function buildHeroMoves(
   record: HandRecord,
   scored: readonly Scored[],
   graded: readonly GradedDecision[],
+  fastShowdown = false,
 ): HeroMove[] {
   const byEvent = new Map<number, HeroMove>()
   const add = (move: HeroMove) => {
@@ -140,7 +141,7 @@ export function buildHeroMoves(
   }
   for (const move of firstInMoves(record)) add(move)
   for (const d of graded) add(priceMove(d))
-  for (const v of gradeValueSpots(record)) {
+  for (const v of gradeValueSpots(record, undefined, fastShowdown)) {
     const event = record.events[v.eventIndex]
     const action = event?.kind === 'action' ? event.type : 'check'
     add({
@@ -217,31 +218,46 @@ export function betterLabel(move: BetterMove): string {
 
 const pct = (n: number) => `${Math.round(n * 100)}%`
 
+/** Your own move, explained. */
+export const heroMoveLine = (move: HeroMove): string => moveLine(move, null)
+
 /**
  * Why, in words a player in their first week can read: no "equity", no
  * "range", no "priced". One or two short sentences, the last of which says
  * what was better when something was.
+ *
+ * `who` is the name of whoever made the move, or null when it was the player.
+ * Another player's chance is always one they "could see", because their seat
+ * is showing a different number: the one with every card face up. Those lines
+ * are kept short, so the aside after them fits a phone's two lines.
  */
-export function heroMoveLine(move: HeroMove): string {
+export function moveLine(move: HeroMove, who: string | null): string {
   const chance = move.equity !== undefined ? `about ${pct(move.equity)}` : null
+  const seat = who ? 'that seat' : 'your seat'
   switch (move.kind) {
     case 'price': {
-      const need = `Calling needed a ${pct(move.required ?? 0)} chance to win. You had ${chance}.`
+      const required = pct(move.required ?? 0)
+      const need = who
+        ? `${who} could see ${chance} to win and needed ${required}.`
+        : `Calling needed a ${required} chance to win. You had ${chance}.`
       if (move.verdict === 'standard') return `${need} Too close to say, so either was fine.`
       if (move.better === 'fold') return `${need} Folding was better.`
       if (move.better === 'call') return `${need} Calling was better.`
+      if (who) return need
       return `${need} ${move.action === 'fold' ? 'Good fold.' : 'Good call.'}`
     }
     case 'open':
       if (move.better === 'raise') {
         return move.action === 'fold'
-          ? 'This hand is strong enough to raise from your seat. Raising was better than folding.'
-          : 'This hand is strong enough to raise from your seat. Raising was better than just calling.'
+          ? `This hand is strong enough to raise from ${seat}. Raising was better than folding.`
+          : `This hand is strong enough to raise from ${seat}. Raising was better than just calling.`
       }
       if (move.better === 'fold') {
-        return 'This hand is too weak to play from this seat. Folding was better.'
+        return `This hand is too weak to play from ${who ? 'that' : 'this'} seat. Folding was better.`
       }
-      return 'A good hand to raise with from your seat.'
+      return move.action === 'fold'
+        ? `This hand is too weak to play from ${seat}. Good fold.`
+        : `A good hand to raise with from ${seat}.`
     case 'shove':
       if (move.better === 'allin') {
         return 'With a stack this short, this hand is strong enough to go all in. That was better than folding.'
@@ -252,16 +268,26 @@ export function heroMoveLine(move: HeroMove): string {
       return move.action === 'fold'
         ? 'Too weak to go all in with, even on a short stack. Good fold.'
         : 'With a stack this short, going all in with this hand is right.'
-    case 'value':
+    case 'value': {
+      const ahead = who
+        ? `${who} could see ${chance} to win.`
+        : `You were a big favourite here, ${chance} to win.`
       return move.better === 'bet'
-        ? `You were a big favourite here, ${chance} to win. Betting was better: weaker hands would have paid you.`
-        : `You were a big favourite here, ${chance} to win. Betting was right.`
-    case 'bet':
-      if (move.verdict === 'good') {
-        return `Even if they called, your chance to win (${chance}) was better than an even share of the pot. Good ${move.action}.`
+        ? `${ahead} Betting was better: weaker hands would have paid${who ? '' : ' you'}.`
+        : `${ahead} Betting was right.`
+    }
+    case 'bet': {
+      const good = move.verdict === 'good'
+      const folds = move.needsFold !== undefined ? ` about ${pct(move.needsFold)} of the time` : ''
+      if (who) {
+        const saw = `${who} could see ${chance} to win if called.`
+        return good
+          ? `${saw} Good ${move.action}.`
+          : `${saw} It needed folds${folds}. No clear best move.`
       }
-      return move.needsFold !== undefined
-        ? `If they called you were behind, ${chance} to win. This ${move.action} needed them to fold about ${pct(move.needsFold)} of the time. No clear best move.`
-        : `If they called you were behind, ${chance} to win. This ${move.action} needed them to fold. No clear best move.`
+      return good
+        ? `Even if they called, your chance to win (${chance}) was better than an even share of the pot. Good ${move.action}.`
+        : `If they called you were behind, ${chance} to win. This ${move.action} needed them to fold${folds}. No clear best move.`
+    }
   }
 }

@@ -71,7 +71,7 @@ function seedOf(record: HandRecord): number {
  * Every spot in the hand where it was checked to the hero with a hand well
  * ahead: a bet (no cost) or a check (the bet it gave up).
  */
-export function gradeValueSpots(record: HandRecord, rng?: Rng): ValueGrade[] {
+export function gradeValueSpots(record: HandRecord, rng?: Rng, fastShowdown = false): ValueGrade[] {
   const bigBlind = record.bigBlind
   if (bigBlind <= 0) return []
   const random = rng ?? mulberry32(seedOf(record))
@@ -91,6 +91,7 @@ export function gradeValueSpots(record: HandRecord, rng?: Rng): ValueGrade[] {
       opponents: d.opponents,
       opponentSelectivity: d.selectivity,
       iterations: ITERATIONS,
+      fastShowdown,
       rng: random,
     })
     if (equity < VALUE.ahead) return

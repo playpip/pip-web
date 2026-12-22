@@ -24,6 +24,12 @@ lives below:
    improving** (`lib/deepCoach`, `lib/report/focus`). The report's rule that it "never tells
    you to play more" was relaxed for the progress line.
 
+## What changed on 2026-12-22
+
+**Everybody's moves are graded on what they could see** (Will). Other players' moves had
+stayed on hindsight, so "Mistake" meant two different things on one screen, and a sensible call
+was marked down because you held better. See "Other players' moves, from their own seat".
+
 ## The coaching line, in one table
 
 | | Reads | Who gets it | Where |
@@ -74,13 +80,30 @@ felt used the five above. A call or fold's stored grade maps across (`sharp` is 
 under half a big blind is Standard with the better move still named.
 
 **Hindsight is an aside, and only where it disagrees.** "It lost this time, and it was still
-right." "It worked out this time." A fold has its own two. Other players' moves are still rated
-with every card face up (`moveGrade`), because nobody recorded what they could see.
+right." "It worked out this time." A fold has its own two.
 
 **There is no solver.** Bet sizes and bluffs get no best move. That is said on the screen.
 
 A hand kept before 2026-12-21 has no `moves`; `heroMovesOf` gives it the calls, folds and first
 moves, which need no simulation.
+
+## Other players' moves, from their own seat
+
+`lib/review/seenMove.ts` (`tests/seenMove.test.ts`). The same graders, the same five words and
+the same best move, for whoever acted.
+
+- **The record keeps only your snapshot, so theirs is rebuilt.** `stateBefore` deals the hand
+  again through the engine from the recorded stacks, cards and moves, and `heroDecision` takes
+  the snapshot from their seat. It checks the chips after every move against the record; a hand
+  that does not match is not graded. Nothing extra is stored, and hands kept since 2026-09-21
+  work too.
+- **Never hindsight as a fallback.** A move that cannot be graded this way gets no chip. That
+  goes for your own as well: one with no stored grade used to fall back to `moveGrade`.
+- **The line says "Doris could see about 78% to win"**, because the seat beside it shows a different
+  number: the chance with every card face up.
+- A bluff that worked is no longer Brilliant. It needed folds, so it is Standard, as yours is.
+- Worked out for the step on screen, with `fastShowdown`, and cached per hand.
+- In a multiplayer game, only a player whose cards were turned over has a view to grade.
 
 ## One free review a day
 
@@ -153,7 +176,7 @@ the figure wears `≈`.
 
 **Every step is rated, in one place.** The line by the board leads with the
 chip — *Brilliant · Good · Standard · Mistake · Blunder* — then what happened
-and why, and on a mistake of your own a pill names the best move. It names whoever made the move, so the chip needs no
+and why, and on a mistake a pill names the best move. It names whoever made the move, so the chip needs no
 second home: a copy on the seat and another above your own cards both said the
 same thing twice. The seats keep their own badge for the one thing the line
 does not carry, which is each player's chance of taking it from here.
@@ -212,17 +235,18 @@ and a v2 link with any part of the table malformed is refused whole.
 
 ## Grading a move with the cards face up
 
-Since 2026-12-21 this section describes how **other players'** moves are rated, and the aside
-on your own. Your own chip is described above.
+Since 2026-12-22 **nobody's chip comes from this**. It decides only the aside, "It lost this
+time, and it was still right." The rest of this section is how that arithmetic works. The blog's
+bluff table (`config/bluffHands.ts`) reads it too.
 
 | | Reads | Grades | Powers |
 |---|---|---|---|
 | `lib/coach.ts` → `lib/review/grade.ts` | only what you could see | your calls and folds | the free read, and the **report** |
-| `lib/review/moveGrade.ts` | every card, face up | **every move, by everybody** | the **review's** chip per step |
+| `lib/review/moveGrade.ts` | every card, face up | **every move, by everybody** | the **review's** aside |
 
-**The review grades bets, and the report never will.** What makes a bet good is
+**This grades bets, and the report never will.** What makes a bet good is
 fold equity — a guess about an opponent — so a module that only knows what was
-visible cannot touch one. The review knows what everyone actually held and what
+visible cannot touch one. This knows what everyone actually held and what
 they actually did, so it can, and the arithmetic has no guess in it:
 
 - **They folded.** The bet won a pot worth only `equity` of it to you, so it
@@ -239,8 +263,7 @@ they actually did, so it can, and the arithmetic has no guess in it:
 
 **Everybody is graded, not just you.** Watching where the table went wrong is
 most of what makes a replay worth stepping through, and each player's price
-comes off the same recorded `committed` maps — nobody needs a snapshot of their
-own.
+comes off the same recorded `committed` maps.
 
 | Verdict | When |
 |---|---|
@@ -278,9 +301,9 @@ Fast and slow multiplayer games have a session review too
 - **Only the cards you saw.** The room server never sends another seat's cards
   unless a showdown turned them over, and the review is built from those same
   views. So it shows your hand and the shown hands, nothing else. Where a live
-  hand is unknown, the seats carry no odds and the move gets no rating
-  (`everyLiveHandKnown` in `lib/review/handState.ts`); your own calls and folds
-  are still priced from what you could see, as solo.
+  hand is unknown, the seats carry no odds (`everyLiveHandKnown` in
+  `lib/review/handState.ts`). A move is rated when its player's own cards are
+  known, from what they could see, as solo.
 - **Kept on this device, as views arrive.** Each finished hand is dealt again
   (`rebuild` in `lib/multiplayer/catchUp.ts`) and written as an ordinary
   `HandRecord` with your seat renamed `hero`. A slow game's view carries its
@@ -390,7 +413,8 @@ module may take a *type* from the free one and nothing else.
 |---|---|
 | Which tables are reviewed | `reviewableVenue` in `config/venues.ts` (+ `tests/review.test.ts`) |
 | What counts as a mistake, in the report | `lib/review/grade.ts` |
-| What a move was worth, in the review | `lib/review/moveGrade.ts` (+ `tests/moveGrade.test.ts`) |
+| How a move is rated, in the review | `lib/review/heroMove.ts`, and `seenMove.ts` for other seats |
+| When the aside is shown | `lib/review/moveGrade.ts` (+ `tests/moveGrade.test.ts`) |
 | Which hands get picked out | `lib/review/highlights.ts` |
 | What the report says | `lib/deepCoach.ts` (+ `tests/deepCoach.test.ts`) |
 | Where a healthy number sits | `BANDS` in `lib/deepCoach.ts` — the meters draw from it |

@@ -341,7 +341,8 @@ export function readFrom(scored: readonly Scored[], record: HandRecord): HandRea
  */
 export function scoreDecisions(
   record: HandRecord,
-  opts: { rng?: Rng; iterations?: number; max?: number } = {},
+  /** `fastShowdown`: the same answer sooner (lib/poker/equity), for a screen that is waiting. */
+  opts: { rng?: Rng; iterations?: number; max?: number; fastShowdown?: boolean } = {},
 ): Scored[] {
   const decisions = record.events.flatMap((ev, eventIndex) =>
     ev.kind === 'action' && ev.decision
@@ -398,6 +399,7 @@ export function scoreDecisions(
       opponents: decision.opponents,
       opponentSelectivity: decision.selectivity,
       iterations: opts.iterations ?? ITERATIONS,
+      fastShowdown: opts.fastShowdown,
       rng: random,
     })
     return action === 'bet' || action === 'raise'
