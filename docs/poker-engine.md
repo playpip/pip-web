@@ -258,6 +258,13 @@ equity + pot odds + a personality.
   calls are made with better hands. The floor alone won more against the tables'
   own AI and was dropped: a pot-sized river bluff earned 9 big blinds against it,
   up from 3. It fades out against a player seen betting a lot.
+- **The same for a second barrel on the turn was tried and dropped** (2026-12-22).
+  The misread is there: at the Main Event a hand facing a flop bet and then a turn
+  bet read as winning 40% and won 29%, while the flop and a first bet on the turn
+  read about right. With the floor at 0.003 and bluffs five times likelier, it won
+  2.0 bb/100 a chair at the Main Event (95% 0.3 to 3.7) and then, on a fresh seed,
+  1.0 (-0.7 to 2.6); the Casino gave 0.5 and 1.3, neither clear of zero. A
+  second-barrel bluff earned about 1 big blind more against it both times.
 - **`pnpm replay-grade`** plays every choice at a decision to the end against the
   table's own AI, to find what a player gives away, bluffs and later streets
   included. It found the river leak above. Over 2,250 hands its advice won what
