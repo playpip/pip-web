@@ -381,7 +381,7 @@ function VenueFacts({
         <Fact label="Each knockout" value={`+${money(venue.bounty)}`} />
       )}
       {!choices && <Fact label="Seats" value={`${venue.seats} players`} />}
-      <Fact label="Players" value={<Players from={venue} />} />
+      <Fact label="Players" value={<Players from={table} />} />
       {rung > 0 && <Fact label="Ladder" value={`Rung ${rung} of ${VENUES.length}`} />}
       {choices && (
         <div className={cn(TILE, 'basis-full')}>
