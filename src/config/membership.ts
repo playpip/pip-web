@@ -205,7 +205,7 @@ export function lifetimeOnSale(): boolean {
 /**
  * What the lifetime plan card says (Will, 2026-11-19: "support an early games
  * startup, self funded, help us grow"; 2026-11-22: one line on the card, not a
- * panel of its own, and "over 250,000"). Here so the number is changed in one
+ * panel of its own, and "over 250,000"; 2026-12-23: "over 400,000"). Here so the number is changed in one
  * place as it grows.
  *
  * The number is the homepage's own (hands played, `functions/index.ts`), written
@@ -216,7 +216,7 @@ export function lifetimeOnSale(): boolean {
  */
 export const LIFETIME_PITCH = {
   badge: 'Back Pip',
-  line: 'Pip is early and self-funded, with over 250,000 hands played. One payment helps us grow.',
+  line: 'Pip is early and self-funded, with over 400,000 hands played. One payment helps us grow.',
 } as const
 
 /**
