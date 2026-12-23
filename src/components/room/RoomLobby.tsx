@@ -50,9 +50,9 @@ export function RoomLobby({
 }: {
   view: RoomView
   live: boolean
-  /** Back. At a slow game the seat stays yours. */
+  /** Back. At a slow game, and for the host of a live room, the seat stays theirs. */
   onLeave: () => void
-  /** A slow game: give up your seat on purpose. */
+  /** Where Back keeps your seat: give it up on purpose. */
   onLeaveGame?: () => void
 }) {
   const money = useMoney()
@@ -85,6 +85,8 @@ export function RoomLobby({
   const positions = feltSeatPositions(chairs, g)
   const host = view.players.find((p) => p.host)
   const slow = view.kind === 'slow'
+  // Back keeps the seat, so standing up has its own button.
+  const keeps = slow || view.isHost
   const canDeal = view.isHost && view.players.length >= 2
   const full = view.players.length >= view.maxSeats
   // A full ring's chairs draw smaller on a phone, as its seats do (`FeltSeat` `crowded`).
@@ -156,15 +158,15 @@ export function RoomLobby({
         <AppBar
           className="z-20"
           leading="back"
-          backLabel={slow ? 'Back' : 'Leave'}
+          backLabel={keeps ? 'Back' : 'Leave'}
           showWordmark={false}
           onBack={onLeave}
           actions={
             <>
               {live && !isMobile && <MediaControls bar />}
-              {slow && onLeaveGame && (
+              {keeps && onLeaveGame && (
                 <AppBarAction
-                  label="Leave this game"
+                  label={slow ? 'Leave this game' : 'Leave this room'}
                   onClick={() => {
                     sound.play('tap')
                     onLeaveGame()
@@ -377,7 +379,14 @@ export function RoomLobby({
             </div>
           )}
 
-          {slow && <PushPrompt />}
+          {keeps && (
+            <PushPrompt question={view.isHost ? 'Tell you when someone joins?' : undefined} />
+          )}
+          {view.isHost && !canDeal && (
+            <p className="text-center text-sm text-muted-foreground">
+              Your table stays open if you go back.
+            </p>
+          )}
 
           {view.isHost ? (
             <div className="flex w-full gap-2">

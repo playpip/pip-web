@@ -49,6 +49,24 @@ table ever sees another player's Roll or rank.
 | Where | **A separate Worker**, so the Pages deploy is untouched. | 2026-10-11 |
 | Menu | **A fifth tile** under "Other ways to play", first in the row and full width on a phone. | 2026-10-11 |
 
+## Leaving a table open while you wait (2026-12-23)
+
+The host of a live room can go and do something else until people turn up, as at a slow game,
+whether the table is open to anyone or for friends with the code.
+
+- **Back keeps the room open** for its host until the deal (`RoomScreen` `waitingHost`). **Leave
+  this room** (the door in the bar) gives the seat up: the room passes to whoever has been there
+  longest, or closes if nobody is. A guest's Back still gives up their seat.
+- **It waits in Your games**, on Home and the hub, for the host only: the room sends their index a
+  card marked `live` (`indexHost` in `rooms/src/room.ts`, `liveCardHolder`) until it is dealt or
+  closed. It never counts as a slow game.
+- **The host is pushed when somebody joins** and they are not at the table, live or slow
+  (`tellHost`, `joinedPush`): under the Friends switch, once per person per table. In quiet hours
+  a live table's is dropped and a slow game's waits. A socket silent for 20 seconds (a locked
+  phone) counts as away.
+- The clocks are unchanged: an undealt live room closes 2 hours after it was opened, a slow one
+  after 3 days. Only the host can deal a live room.
+
 ## Slow games (2026-10-22)
 
 A slow game is a private room for friends who can't sit down together, like chess.com's daily
@@ -398,6 +416,8 @@ Two browsers, or a phone and a laptop. One should be a member and the other a fr
       sheet on a phone or copies the link on a desktop.
 - [ ] The friend opens the link and sees the host's name, the stake and the buy-in. Tapping
       **Join** puts them in a chair on the host's screen.
+- [ ] The host goes Back before anybody joins. The table is under **Your games**; a friend joins,
+      the host's phone says so, and tapping it opens the table with their seat kept.
 - [ ] The host adds a regular, removes it, adds it again, then deals. The buy-in leaves both
       Rolls once.
 - [ ] Each player sees only their own cards until a showdown.

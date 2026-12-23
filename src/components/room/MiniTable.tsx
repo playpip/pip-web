@@ -1,6 +1,6 @@
 'use client'
 
-// One slow game as a small table: the venue's room, the oval of cloth, the
+// One slow game (or a live room you left open, before its deal) as a small table: the venue's room, the oval of cloth, the
 // board and pot on it, the other players' faces round the far rail and your
 // two cards at the near one. What chess.com's daily boards are to a game of
 // chess, drawn as the felt the game is played on.
@@ -80,11 +80,13 @@ export function MiniTable({
           ? `You finished ${ordinal(card.place)}`
           : 'Finished'
       : lobby
-        ? card.seats.length < card.maxSeats
-          ? 'Waiting for players'
-          : card.isHost
-            ? 'Ready to deal'
-            : 'Waiting for the deal'
+        ? card.live
+          ? `${card.seats.length} of ${card.maxSeats} seated`
+          : card.seats.length < card.maxSeats
+            ? 'Waiting for players'
+            : card.isHost
+              ? 'Ready to deal'
+              : 'Waiting for the deal'
         : toAct
           ? `${toAct.name} to act`
           : 'Next hand'
@@ -234,7 +236,11 @@ export function MiniTable({
 
       <div className="flex items-center justify-between gap-2 px-4 pb-3.5 pt-1">
         <span className="min-w-0 truncate text-sm font-semibold">
-          {others.length > 0 ? opponents(card) : `${card.moveHours}h a move`}
+          {others.length > 0
+            ? opponents(card)
+            : card.live
+              ? 'Your live table'
+              : `${card.moveHours}h a move`}
         </span>
         <span
           className={cn(

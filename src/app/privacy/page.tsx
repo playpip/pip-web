@@ -347,17 +347,19 @@ export default function PrivacyPage() {
           <p>
             Pip only sends a notification to a device you allowed, after your phone or browser asks
             you. Settings → Notifications has a switch for each kind: your friends (a request, a
-            challenge, an invite or a table they open), any table opened to anyone (off until you
-            turn it on), your move in a slow game, someone passing you on the Pip Rating board, and
-            your streak about to end. Nothing is sent in your quiet hours.
+            challenge, an invite or a table they open, and anyone joining a table you opened), any
+            table opened to anyone (off until you turn it on), your move in a slow game, someone
+            passing you on the Pip Rating board, and your streak about to end. Nothing is sent in
+            your quiet hours.
           </p>
           <p>
             To do that our room server keeps, with your account’s id: the address of each device you
-            allowed, your switches, your quiet hours and time zone, your slow games, and whether you
-            asked to hear about open tables. The address is made by your phone or browser and only
-            works for sending to it. The notification itself goes through the push service your
-            phone or browser maker runs, and through Expo’s for the Pip app. To check your streak,
-            the server reads it once a day from the profile your account already syncs.
+            allowed, your switches, your quiet hours and time zone, your slow games, a live table
+            you have opened until it is dealt, and whether you asked to hear about open tables. The
+            address is made by your phone or browser and only works for sending to it. The
+            notification itself goes through the push service your phone or browser maker runs, and
+            through Expo’s for the Pip app. To check your streak, the server reads it once a day
+            from the profile your account already syncs.
           </p>
           <p>
             A slow game can also email you when a move has waited a while, at most one email every

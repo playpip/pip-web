@@ -55,7 +55,8 @@ interface RoomStore {
   leave: () => void
   /**
    * Close the table without standing up. A slow game's seat is yours whether
-   * the screen is open or not, so going back to Home is this, never `leave`.
+   * the screen is open or not, and so is a live room you opened until it is
+   * dealt, so going back from those is this, never `leave`.
    */
   exit: () => void
   act: (action: Action) => void

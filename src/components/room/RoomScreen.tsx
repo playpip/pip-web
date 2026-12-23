@@ -11,7 +11,7 @@
 // That tap is also what lets a phone play the table's voices, which no browser
 // allows without one.
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Loader2, Spade, Users } from 'lucide-react'
@@ -40,7 +40,7 @@ import { useSpendableRoll } from '@/lib/useSpendableRoll'
 import { mediaSupported, useMedia } from '@/store/media'
 import { useProfile } from '@/store/profile'
 import { useRoom } from '@/store/room'
-import { useSlowGames } from '@/store/slowGames'
+import { useSlowGames, useSlowGamesLive } from '@/store/slowGames'
 import { useSync } from '@/store/sync'
 import { useMembership } from '@/store/entitlement'
 import { RoomLobby } from './RoomLobby'
@@ -74,6 +74,8 @@ export function RoomScreen() {
 
   const sitting = code !== null && roomCode === code
   const slow = view?.kind === 'slow'
+  // Your own live room, still waiting for the deal: it stays open without you.
+  const waitingHost = view?.phase === 'lobby' && view.isHost && !slow
 
   // Set the moment Back is pressed. Clearing the room drops this screen to
   // the join gate for a frame before the route changes, and the gate puts you
@@ -85,14 +87,31 @@ export function RoomScreen() {
     if (error === 'full') trackOnce('room-full-seen')
   }, [error])
 
+  // Gone from this page some other way than Back (the browser's own, the
+  // sidebar) with your table still waiting: close the socket, so the room
+  // knows you are away and tells you when somebody joins. A tick later,
+  // because React mounts twice in development.
+  const mounted = useRef(false)
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+      setTimeout(() => {
+        const room = useRoom.getState()
+        if (!mounted.current && room.view?.phase === 'lobby' && room.view.isHost) room.exit()
+      }, 0)
+    }
+  }, [])
+
   const goBack = () => {
     setLeaving(true)
     useMedia.getState().stop()
-    // A slow game's seat stays yours with the screen closed: back is only back.
-    if (slow) {
+    // A slow game's seat stays yours with the screen closed, and so does a live
+    // room you opened until it is dealt: back is only back.
+    if (slow || waitingHost) {
       exit()
       void useSlowGames.getState().refresh()
-      router.push('/game')
+      router.push(slow ? '/game' : '/game/multiplayer')
       return
     }
     leave()
@@ -105,12 +124,17 @@ export function RoomScreen() {
     leave()
     router.push(href)
   }
-  /** A slow game, given up on purpose: the seat is freed, or folded out once dealt. */
+  /**
+   * A slow game or your own waiting room, given up on purpose: the seat is
+   * freed, or folded out once dealt. A room with nobody left in it closes.
+   */
   const leaveGame = () => {
     setLeaving(true)
+    // Off the list here at once; asking the server now could beat the leave to it.
+    if (code && waitingHost) useSlowGames.getState().dismiss(code)
     leave()
-    void useSlowGames.getState().refresh()
-    router.push('/game')
+    if (slow) void useSlowGames.getState().refresh()
+    router.push(slow ? '/game' : '/game/multiplayer')
   }
 
   /**
@@ -220,8 +244,11 @@ function JoinGate({ code }: { code: string }) {
   const enter = useRoom((s) => s.enter)
   const [peek, setPeek] = useState<RoomPeek | null | 'loading'>('loading')
   const [account, setAccount] = useState<AccountMode | null>(null)
-  // A slow game you are already in (a notification, an email, a bookmark):
+  // A slow game you are already in, or a live room you left open (a notification, an email, a bookmark):
   // straight back to your seat, no Join to press.
+  // Asked for here too: a notification can open this page on a device whose
+  // copy of the list is old.
+  useSlowGamesLive(signedIn && roomsConfigured())
   const mine = useSlowGames((s) => s.games.some((g) => g.code === code && g.phase !== 'closed'))
   useEffect(() => {
     if (mine && signedIn) enter(code)

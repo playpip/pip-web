@@ -1,7 +1,7 @@
 'use client'
 
-// "Your games" on Home: every slow game you are in, as a small table, your
-// move first. A row you scroll sideways on a phone, a grid on a wider screen.
+// "Your games" on Home: every slow game you are in, and any live room you
+// opened and left waiting for players, as a small table, your move first. A row you scroll sideways on a phone, a grid on a wider screen.
 // Absent until you have one.
 
 import { useState } from 'react'

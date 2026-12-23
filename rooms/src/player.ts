@@ -12,7 +12,10 @@
 //
 // And the pushes that are not about a game (`lib/multiplayer/nudges.ts`):
 // somebody passing them on the Pip Rating board, their streak ending,
-// friends (requests, challenges, table invites), and open tables.
+// friends (requests, challenges, table invites), open tables, and somebody
+// joining a table they opened and are not at.
+// A live room they host is kept here too until it is dealt (`SlowCard.live`),
+// so they can leave it open; it never counts as a slow game.
 // The streak is checked once a day from the synced profile, for as long as
 // they have a device to push to.
 //
@@ -35,6 +38,7 @@ import {
 import {
   nextStreakCheck,
   nextUtcMidnight,
+  joinedPush,
   passedCopy,
   ratingPushAllowed,
   readPlayStreak,
@@ -44,8 +48,9 @@ import {
   tablePush,
   tablePushAllowed,
   type PushCopy,
+  type SocialPush,
 } from '@/lib/multiplayer/nudges'
-import { noticeCopy, type SlowCard } from '@/lib/multiplayer/slowCard'
+import { liveCardStale, noticeCopy, type SlowCard } from '@/lib/multiplayer/slowCard'
 import { MAX_SLOW_GAMES } from '@/lib/multiplayer/slow'
 import { FREE_SLOW_GAMES, freeSpent, utcDay, type FreeLeft } from '@/lib/multiplayer/freeRoom'
 import { json, type Env } from './env'
@@ -142,12 +147,15 @@ export class Player extends DurableObject<Env> {
     if (userId) await this.ctx.storage.put('user', userId)
     switch (`${request.method} ${url.pathname}`) {
       case 'GET /games': {
-        const games = Object.values(await this.games()).filter((g) => g.phase !== 'closed')
+        const now = Date.now()
+        const games = Object.values(await this.games()).filter(
+          (g) => g.phase !== 'closed' && !liveCardStale(g, now),
+        )
         return json({ games }, 200)
       }
       case 'GET /open': {
         const open = Object.values(await this.games()).filter(
-          (g) => g.phase === 'lobby' || g.phase === 'playing',
+          (g) => !g.live && (g.phase === 'lobby' || g.phase === 'playing'),
         )
         return json({ open: open.length, max: MAX_SLOW_GAMES }, 200)
       }
@@ -155,7 +163,7 @@ export class Player extends DurableObject<Env> {
         // What is left of their free hosting, whether or not they are a member.
         const now = Date.now()
         const hostedOpen = Object.values(await this.games()).filter(
-          (g) => g.isHost && (g.phase === 'lobby' || g.phase === 'playing'),
+          (g) => !g.live && g.isHost && (g.phase === 'lobby' || g.phase === 'playing'),
         ).length
         return json(
           {
@@ -261,30 +269,12 @@ export class Player extends DurableObject<Env> {
       }
       case 'POST /nudge/social': {
         // From the outbox drain (index.ts `scheduled`), never from a client.
-        const push = socialPush(await request.json())
-        const prefs = await this.prefs()
-        const devices = await this.devices()
-        const now = Date.now()
-        if (push && prefs.push && prefs.friends && devices.length > 0) {
-          const at = awake(now, prefs)
-          if (at === now) {
-            await this.ctx.storage.put(
-              'devices',
-              await this.pushTo(devices, push.copy, push.url, push.tag),
-            )
-          } else if (!push.live) {
-            // A live table is gone by morning, so only the rest wait.
-            const n = await this.nudges()
-            const held = n.social.filter((h) => h.tag !== push.tag)
-            await this.ctx.storage.put('nudges', {
-              ...n,
-              social: [...held, { copy: push.copy, url: push.url, tag: push.tag, at }].slice(
-                -MAX_HELD_SOCIAL,
-              ),
-            })
-            await this.arm()
-          }
-        }
+        await this.social(socialPush(await request.json()))
+        return json({ ok: true }, 200)
+      }
+      case 'POST /nudge/joined': {
+        // From a room they host and are not at (room.ts), never from a client.
+        await this.social(joinedPush(await request.json()))
         return json({ ok: true }, 200)
       }
       case 'POST /nudge/table': {
@@ -334,10 +324,37 @@ export class Player extends DurableObject<Env> {
     return new Response(null, { status: 404 })
   }
 
+  /**
+   * A push under the Friends switch: now, or in the quiet hours held until they
+   * end. One about a live table is dropped instead: it is gone by morning.
+   */
+  private async social(push: SocialPush | null): Promise<void> {
+    const prefs = await this.prefs()
+    const devices = await this.devices()
+    if (!push || !prefs.push || !prefs.friends || devices.length === 0) return
+    const now = Date.now()
+    const at = awake(now, prefs)
+    if (at === now) {
+      const left = await this.pushTo(devices, push.copy, push.url, push.tag)
+      await this.ctx.storage.put('devices', left)
+      return
+    }
+    if (push.live) return
+    const n = await this.nudges()
+    const held = n.social.filter((h) => h.tag !== push.tag)
+    await this.ctx.storage.put('nudges', {
+      ...n,
+      social: [...held, { copy: push.copy, url: push.url, tag: push.tag, at }].slice(
+        -MAX_HELD_SOCIAL,
+      ),
+    })
+    await this.arm()
+  }
+
   /** Codes of the games still being played, so a change of quiet hours can reach them. */
   private async liveCodes(): Promise<string[]> {
     return Object.values(await this.games())
-      .filter((g) => g.phase === 'lobby' || g.phase === 'playing')
+      .filter((g) => !g.live && (g.phase === 'lobby' || g.phase === 'playing'))
       .map((g) => g.code)
   }
 
@@ -345,6 +362,7 @@ export class Player extends DurableObject<Env> {
   private async card(card: SlowCard): Promise<Response> {
     const games = await this.games()
     const notices = await this.notices()
+    for (const g of Object.values(games)) if (liveCardStale(g, Date.now())) delete games[g.code]
     if (card.phase === 'closed') {
       delete games[card.code]
       delete notices[card.code]

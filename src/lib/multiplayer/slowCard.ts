@@ -9,7 +9,7 @@
 import type { AvatarSpec } from '@/lib/avatar'
 import type { Card } from '@/lib/poker/cards'
 import type { ActionType } from '@/lib/poker/engine'
-import type { RoomPhase, RoomState } from './room'
+import { IDLE_EXPIRE_MS, type RoomPhase, type RoomState } from './room'
 import type { MoveHours, SlowEnding } from './slow'
 import { viewFor } from './view'
 
@@ -30,6 +30,11 @@ export interface SlowCardSeat {
 
 export interface SlowCard {
   code: string
+  /**
+   * A live room waiting for the deal, kept for its host only so they can leave
+   * it open and find it again. Absent on a slow game.
+   */
+  live?: boolean
   venueId: string
   /** `closed` tells the index to forget the game. */
   phase: RoomPhase
@@ -88,6 +93,7 @@ export function cardFor(
   const actions = hand?.actions.length ?? 0
   return {
     code: view.code,
+    ...(state.kind === 'slow' ? {} : { live: true }),
     venueId: view.venueId,
     phase: view.phase,
     you: view.you,
@@ -127,6 +133,19 @@ export function cardFor(
     lastChance: yourTurn && view.lastChance,
     updatedAt: opts.now,
   }
+}
+
+/** Whose index keeps a live room: its host's, until the deal. Nobody else's, and never a quick match. */
+export function liveCardHolder(room: RoomState | null): string | null {
+  return room?.kind === 'private' && room.phase === 'lobby' ? room.hostUserId : null
+}
+
+/**
+ * A live room's card that has outlived the room: an unstarted one is cleared
+ * two hours after it opens, so this one's goodbye never arrived.
+ */
+export function liveCardStale(card: SlowCard, now: number): boolean {
+  return card.live === true && now - card.updatedAt > IDLE_EXPIRE_MS
 }
 
 /** A card telling the index this player is no longer in the game. */

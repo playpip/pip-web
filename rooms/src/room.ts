@@ -12,7 +12,9 @@
 //
 // A slow room also keeps each player's own index up to date (`player.ts`):
 // after every change, everybody at it is sent their mini table, which is what
-// Home draws and what decides their notifications.
+// Home draws and what decides their notifications. A live room does the same
+// for its host alone until the deal, so they can leave it open and come back,
+// and tells them when somebody joins while they are away.
 
 import { DurableObject } from 'cloudflare:workers'
 import {
@@ -25,6 +27,7 @@ import {
   DEFAULT_SETTINGS,
   createRoom,
   disconnect,
+  hosted,
   join,
   kick,
   leave,
@@ -50,9 +53,10 @@ import {
   type ServerMessage,
 } from '@/lib/multiplayer/protocol'
 import { viewFor } from '@/lib/multiplayer/view'
-import { cardFor, goneCard } from '@/lib/multiplayer/slowCard'
+import { cardFor, goneCard, liveCardHolder, type SlowCard } from '@/lib/multiplayer/slowCard'
 import { parseQuiet } from '@/lib/multiplayer/protocol'
 import { quietOf, type PlayPrefs } from '@/lib/multiplayer/notices'
+import type { JoinNews } from '@/lib/multiplayer/nudges'
 import { MAX_SLOW_GAMES, type Quiet } from '@/lib/multiplayer/slow'
 import { identify } from './auth'
 import { saveBlock, saveReport } from './safety'
@@ -70,6 +74,8 @@ interface Attachment {
   userId: string | null
   playerId: string | null
   media: MediaState
+  /** When this socket was last heard from. A locked phone's stays open for a while, silent. */
+  heard?: number
 }
 
 export interface InitBody {
@@ -95,6 +101,8 @@ const REFILL_PER_SEC = 10
 const OFF: MediaState = { camera: false, mic: false }
 /** A ping finding the table this far past due does the alarm's job itself. */
 const OVERDUE_MS = 2_000
+/** A client pings every 8 s: a socket silent for this long has nobody looking at it. */
+const SILENT_MS = 20_000
 
 export class PokerRoom extends DurableObject<Env> {
   private room: RoomState | null | undefined
@@ -104,6 +112,8 @@ export class PokerRoom extends DurableObject<Env> {
   private reported = new Set<string>()
   /** Ticks in a row that threw, so a broken table stops retrying. */
   private failures = 0
+  /** The host's cards for a live room, sent one after another so they land in order. */
+  private hostCards: Promise<unknown> = Promise.resolve()
 
   private async load(): Promise<RoomState | null> {
     if (this.room === undefined) {
@@ -142,6 +152,7 @@ export class PokerRoom extends DurableObject<Env> {
       this.ctx.waitUntil(recordRoomHand(this.env, next, Date.now()))
     }
     if (next.kind === 'slow') await this.index(next, leaving)
+    if (next.kind === 'private') this.indexHost(before ?? null, next, leaving)
     if (next.listed) this.ctx.waitUntil(this.list(before ?? null, next))
     if (next.phase === 'closed') {
       for (const ws of this.ctx.getWebSockets()) ws.close(4004, 'closed')
@@ -179,13 +190,7 @@ export class PokerRoom extends DurableObject<Env> {
    */
   private async index(room: RoomState, leaving?: WebSocket): Promise<void> {
     const now = Date.now()
-    const watching = new Set(
-      this.ctx
-        .getWebSockets()
-        .filter((ws) => ws !== leaving)
-        .map((ws) => (ws.deserializeAttachment() as Attachment).userId)
-        .filter(Boolean),
-    )
+    const watching = this.watching(leaving)
     // Somebody who left on purpose is done with it: off their Home now, not when the hand ends.
     const seated =
       room.phase === 'closed'
@@ -196,18 +201,85 @@ export class PokerRoom extends DurableObject<Env> {
             .filter(Boolean)
     const before = (await this.ctx.storage.get<string[]>('indexed')) ?? []
     const gone = before.filter((u) => !seated.includes(u))
-    const send = (userId: string, body: unknown) =>
-      playerStub(this.env, userId)
-        .fetch(`https://player/card?user=${encodeURIComponent(userId)}`, {
-          method: 'POST',
-          body: JSON.stringify(body),
-        })
-        .catch((e: unknown) => console.error('index failed', { error: String(e) }))
     await Promise.all([
-      ...seated.map((u) => send(u!, cardFor(room, u!, { watching: watching.has(u!), now }))),
-      ...gone.map((u) => send(u, goneCard(room.code, now))),
+      ...seated.map((u) =>
+        this.sendCard(u!, cardFor(room, u!, { watching: watching.has(u!), now })),
+      ),
+      ...gone.map((u) => this.sendCard(u, goneCard(room.code, now))),
     ])
     if (room.phase !== 'closed') await this.ctx.storage.put('indexed', seated)
+  }
+
+  /** Accounts with a socket here, but for one closing right now. */
+  private watching(leaving?: WebSocket): Set<string | null> {
+    return new Set(
+      this.ctx
+        .getWebSockets()
+        .filter((ws) => ws !== leaving)
+        .map((ws) => (ws.deserializeAttachment() as Attachment).userId)
+        .filter(Boolean),
+    )
+  }
+
+  private sendCard(userId: string, card: SlowCard): Promise<unknown> {
+    return playerStub(this.env, userId)
+      .fetch(`https://player/card?user=${encodeURIComponent(userId)}`, {
+        method: 'POST',
+        body: JSON.stringify(card),
+      })
+      .catch((e: unknown) => console.error('index failed', { error: String(e) }))
+  }
+
+  /**
+   * Keep a live room in its host's index while it waits for the deal, and take
+   * it out once it is dealt, closed or somebody else's. Never awaited: a live
+   * table does not wait on it.
+   */
+  private indexHost(before: RoomState | null, next: RoomState, leaving?: WebSocket): void {
+    const had = liveCardHolder(before)
+    const has = liveCardHolder(next)
+    if (!had && !has) return
+    const now = Date.now()
+    const card = has && cardFor(next, has, { watching: this.watching(leaving).has(has), now })
+    this.hostCards = this.hostCards.then(() =>
+      Promise.all([
+        card ? this.sendCard(has, card) : null,
+        had && had !== has ? this.sendCard(had, goneCard(next.code, now)) : null,
+      ]),
+    )
+    this.ctx.waitUntil(this.hostCards)
+  }
+
+  /**
+   * Somebody new sat down: tell the host, if they are not at the table. Once
+   * per person, so leaving and joining again says nothing more.
+   */
+  private async tellHost(room: RoomState, joiner: string): Promise<void> {
+    const host = room.hostUserId
+    if (!hosted(room) || !host || host === joiner) return
+    const now = Date.now()
+    const there = this.ctx.getWebSockets().some((ws) => {
+      const a = ws.deserializeAttachment() as Attachment
+      return a.userId === host && now - (a.heard ?? 0) < SILENT_MS
+    })
+    if (there) return
+    const told = (await this.ctx.storage.get<string[]>('told')) ?? []
+    if (told.includes(joiner)) return
+    await this.ctx.storage.put('told', [...told, joiner])
+    const news: JoinNews = {
+      code: room.code,
+      name: room.players.find((p) => p.userId === joiner)?.name ?? '',
+      slow: room.kind === 'slow',
+      seated: room.players.length,
+      maxSeats: room.maxSeats,
+      dealt: room.phase === 'playing',
+    }
+    await playerStub(this.env, host)
+      .fetch(`https://player/nudge/joined?user=${encodeURIComponent(host)}`, {
+        method: 'POST',
+        body: JSON.stringify(news),
+      })
+      .catch((e: unknown) => console.error('host not told', { error: String(e) }))
   }
 
   /** A player's quiet hours from their own index, set in Settings. Null if they never set any. */
@@ -286,14 +358,14 @@ export class PokerRoom extends DurableObject<Env> {
       )
     }
     if (url.pathname === '/leave' && request.method === 'POST') {
-      // The X on a slow game still waiting for players, from Home: stand up
+      // The X on a game (or their own live room) still waiting for players, from Home: stand up
       // without opening the table. An empty one closes. Once it is dealt the
       // game is played out, so this does nothing.
       const body = (await request.json()) as { userId?: string }
       if (!body.userId) return json({ error: 'bad' }, 400)
       const room = await this.load()
       if (!room || room.phase === 'closed') return json({ left: true }, 200)
-      if (room.kind !== 'slow' || room.phase !== 'lobby') return json({ left: false }, 200)
+      if (!hosted(room) || room.phase !== 'lobby') return json({ left: false }, 200)
       const next = leave(room, body.userId, Date.now())
       await this.save(next)
       this.broadcast(next)
@@ -407,6 +479,7 @@ export class PokerRoom extends DurableObject<Env> {
 
     if (msg.t === 'ping') {
       this.send(ws, { t: 'pong' })
+      ws.serializeAttachment({ ...a, heard: now } satisfies Attachment)
       if (room.dueAt !== null && now - room.dueAt > OVERDUE_MS) await this.due('ping')
       return
     }
@@ -458,8 +531,15 @@ export class PokerRoom extends DurableObject<Env> {
         if (other !== ws && o.userId === userId) other.close(4001, 'replaced')
       }
       const playerId = result.state.players.find((p) => p.userId === userId)!.id
-      ws.serializeAttachment({ userId, playerId, media: OFF } satisfies Attachment)
+      ws.serializeAttachment({
+        userId,
+        playerId,
+        media: OFF,
+        heard: Date.now(),
+      } satisfies Attachment)
+      const joined = !current.players.some((p) => p.userId === userId)
       await this.save(result.state)
+      if (joined) this.ctx.waitUntil(this.tellHost(result.state, userId))
       this.broadcast(result.state)
       if (mediaAllowed(current)) {
         this.broadcastMedia()
