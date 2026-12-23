@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { Correction, LegalPage, Section, Src } from '@/components/marketing/LegalPage'
 import { BLOG_POSTS, formatPostDate, postMetadata } from '@/config/blog'
 import { membershipFor } from '@/config/membership'
+import { OPEN_COST, OPEN_FROM_BB, SHOVE_UP_TO_BB } from '@/lib/rating/preflop'
 import { VALUE } from '@/lib/rating/value'
 import {
   ANCHOR_LOSS,
@@ -44,6 +45,18 @@ export default function PipRatingPost() {
       subtitle={formatPostDate(post.date)}
       back={{ href: '/blog', label: 'All posts' }}
     >
+      <Correction date="23 December 2026">
+        <p>
+          Since 23 December the rating also grades a limp where neither chart reaches: between{' '}
+          {SHOVE_UP_TO_BB} and {OPEN_FROM_BB} big blinds, and from the small blind with more than{' '}
+          {SHOVE_UP_TO_BB}. Between the charts a limp costs what it does deeper. From the small
+          blind, limping a strong hand costs {OPEN_COST.limpSmallBlind} of a big blind, and{' '}
+          {OPEN_COST.limpSmallBlindPremium} with jacks or better or ace-king; anything weaker is not
+          graded. We measured what a limp gives up in each spot before charging for it. Folds there
+          are still free. The line below naming only the two charts was true when it went up.
+        </p>
+      </Correction>
+
       <Correction date="21 December 2026">
         <p>
           The scale was redrawn on 21 December so that it reads like a chess rating: every halving
