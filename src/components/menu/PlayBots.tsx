@@ -3,19 +3,23 @@
 // Play bots (Will, 2026-12-23): choose who sits down, by how well they play.
 //
 // One tap does one thing. **One-on-one**, a tap picks your opponent and the next
-// tap swaps them; **Table**, a tap adds a chair and another takes it away. The
-// answer to "who have I got?" stays on screen the whole time: beside the roster
-// on a desktop, in a tray over the tab bar on a phone, with the one button in it.
+// tap swaps them; **Table**, a tap adds a chair and another takes it away.
+//
+// What you picked stands beside the roster on a desktop. A phone has no room for
+// that, so there it is a sheet you can swipe away: One-on-one opens it on the face
+// you tapped, and Table collects your picks in a slim bar whose button opens it
+// (Will, 2026-12-23: the tray this replaced covered the roster and never closed).
 
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Check, ChevronRight, Lock, Star } from 'lucide-react'
+import { Check, ChevronRight, Lock, Star, X } from 'lucide-react'
 import { SectionScreen } from './SectionScreen'
 import { useRequireProfile } from './useRequireProfile'
 import { PlayerAvatar } from '@/components/PlayerAvatar'
 import { Splash } from '@/components/Splash'
 import { Segmented } from '@/components/ui/segmented'
+import { Sheet, SheetContent } from '@/components/ui/sheet'
 import {
   BOT_LEVELS,
   BOTS,
@@ -40,6 +44,7 @@ import { ratingEnabled } from '@/lib/rating/local'
 import { challengeOnOffer } from '@/lib/sitDown'
 import { sound } from '@/lib/sound'
 import { deviceId } from '@/lib/sync/client'
+import { useMediaQuery } from '@/lib/useMediaQuery'
 import { useMoney } from '@/lib/useMoney'
 import { useSpendableRoll } from '@/lib/useSpendableRoll'
 import { cn } from '@/lib/utils'
@@ -65,6 +70,7 @@ interface Setup {
   setFriendly: (friendly: boolean) => void
   setBuyIn: (buyIn: number) => void
   remove: (bot: Bot) => void
+  clear: () => void
   play: () => void
 }
 
@@ -77,6 +83,9 @@ export function PlayBots() {
   const [ids, setIds] = useState<readonly string[]>(saved?.botIds ?? [])
   const [mode, setModeState] = useState(ids.length > 1 ? TABLE : HEADS_UP)
   const [peekId, setPeekId] = useState<string | null>(null)
+  const [sheetOpen, setSheetOpen] = useState(false)
+  // `lg`, where the panel stands beside the roster and nothing needs a sheet.
+  const wide = useMediaQuery('(min-width: 64rem)')
   const [friendly, setFriendly] = useState(saved?.friendly ?? true)
   const [wantedBuyIn, setBuyIn] = useState<number | null>(saved?.buyIn || null)
 
@@ -97,9 +106,15 @@ export function PlayBots() {
 
   const tap = (bot: Bot) => {
     sound.play('tap')
-    if (botLocked(bot, member)) return setPeekId(bot.id)
+    if (botLocked(bot, member)) {
+      setPeekId(bot.id)
+      return setSheetOpen(true)
+    }
     setPeekId(null)
-    if (mode === HEADS_UP) return setIds([bot.id])
+    if (mode === HEADS_UP) {
+      setIds([bot.id])
+      return setSheetOpen(true)
+    }
     if (botIds.includes(bot.id)) return setIds(botIds.filter((id) => id !== bot.id))
     if (botIds.length < MAX_BOTS) setIds([...botIds, bot.id])
   }
@@ -119,6 +134,12 @@ export function PlayBots() {
     remove: (bot) => {
       sound.play('tap')
       setIds(botIds.filter((id) => id !== bot.id))
+      // Shut for good, not just hidden, or the next face tapped would reopen it.
+      if (botIds.length === 1) setSheetOpen(false)
+    },
+    clear: () => {
+      sound.play('tap')
+      setIds([])
     },
     play: () => {
       sound.play('call')
@@ -143,12 +164,35 @@ export function PlayBots() {
           </div>
           <Challenger />
           {BOT_LEVELS.map((level) => (
-            <Level key={level.id} level={level} setup={setup} member={member} onTap={tap} />
+            <Level
+              key={level.id}
+              level={level}
+              setup={setup}
+              // One-on-one on a phone, the sheet is the pick: put it away and
+              // nobody is picked, so no face stays ticked behind it.
+              marked={wide || mode === TABLE || sheetOpen}
+              member={member}
+              onTap={tap}
+            />
           ))}
         </div>
         <Panel setup={setup} />
       </div>
-      <Tray setup={setup} />
+      {!wide && (
+        <>
+          {mode === TABLE && picked.length > 0 && (
+            <TableBar
+              setup={setup}
+              onNext={() => {
+                sound.play('tap')
+                setPeekId(null)
+                setSheetOpen(true)
+              }}
+            />
+          )}
+          <SetupSheet setup={setup} open={sheetOpen} onOpenChange={setSheetOpen} />
+        </>
+      )}
     </SectionScreen>
   )
 }
@@ -238,11 +282,13 @@ function RowLink({
 function Level({
   level,
   setup,
+  marked,
   member,
   onTap,
 }: {
   level: LevelInfo
   setup: Setup
+  marked: boolean
   member: boolean
   onTap: (bot: Bot) => void
 }) {
@@ -266,13 +312,13 @@ function Level({
           instead of clipped names. */}
       <ul className="grid grid-cols-2 gap-2 @[17rem]:grid-cols-3 @[30rem]:grid-cols-4 @[38rem]:grid-cols-5 @[46rem]:grid-cols-6 md:gap-3">
         {bots.map((bot) => {
-          const picked = setup.picked.some((p) => p.id === bot.id)
+          const picked = marked && setup.picked.some((p) => p.id === bot.id)
           return (
             <li key={bot.id}>
               <BotTile
                 bot={bot}
                 picked={picked}
-                peeked={setup.peek?.id === bot.id}
+                peeked={marked && setup.peek?.id === bot.id}
                 locked={botLocked(bot, member)}
                 full={full && !picked}
                 onTap={() => onTap(bot)}
@@ -419,7 +465,8 @@ function Beaten({ times }: { times: number }) {
 function Seats({ setup }: { setup: Setup }) {
   return (
     <div>
-      <div className="mb-2 flex items-baseline justify-between">
+      {/* The sheet has its own title, with the count in it. */}
+      <div className="mb-2 hidden items-baseline justify-between lg:flex">
         <h2 className="font-semibold">At your table</h2>
         <p className="text-sm tabular-nums text-muted-foreground">
           {setup.picked.length} of {MAX_BOTS}
@@ -435,16 +482,18 @@ function Seats({ setup }: { setup: Setup }) {
                   type="button"
                   onClick={() => setup.remove(bot)}
                   aria-label={`Remove ${ch.name}`}
-                  className="group -mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-xl px-2 py-1.5 text-left transition hover:bg-foreground/[0.06]"
+                  className="group -mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-xl px-2 py-1.5 text-left transition max-lg:min-h-11 hover:bg-foreground/[0.06]"
                 >
                   <PlayerAvatar spec={ch.avatar} size={32} />
                   <span className="min-w-0 flex-1 truncate text-sm font-medium">{ch.name}</span>
-                  <span className="text-sm tabular-nums text-muted-foreground group-hover:hidden">
+                  <span className="text-sm tabular-nums text-muted-foreground lg:group-hover:hidden">
                     {number(botRating(bot))}
                   </span>
-                  <span className="hidden text-sm text-muted-foreground group-hover:inline">
+                  <span className="hidden text-sm text-muted-foreground lg:group-hover:inline">
                     Remove
                   </span>
+                  {/* No hover on a phone, so the way out is always drawn. */}
+                  <X className="size-4 shrink-0 text-muted-foreground lg:hidden" aria-hidden />
                 </button>
               </li>
             )
@@ -456,7 +505,7 @@ function Seats({ setup }: { setup: Setup }) {
 }
 
 /** Friendly or for chips, and how many. The softest player picked sets the most. */
-function Stakes({ setup, tray }: { setup: Setup; tray?: boolean }) {
+function Stakes({ setup }: { setup: Setup }) {
   const money = useMoney()
   const spendable = useSpendableRoll()
   const { spec, picked } = setup
@@ -502,14 +551,11 @@ function Stakes({ setup, tray }: { setup: Setup; tray?: boolean }) {
           ))}
         </fieldset>
       )}
-      {/* A phone's tray says it with the word on the switch and keeps the room. */}
-      {!(tray && spec.friendly) && (
-        <p className="text-sm tabular-nums text-muted-foreground">
-          {spec.friendly
-            ? 'Nothing to pay, nothing to win.'
-            : `Winner takes ${money(spec.buyIn * (picked.length + 1))}. ${limit}`}
-        </p>
-      )}
+      <p className="text-sm tabular-nums text-muted-foreground">
+        {spec.friendly
+          ? 'Nothing to pay, nothing to win.'
+          : `Winner takes ${money(spec.buyIn * (picked.length + 1))}. ${limit}`}
+      </p>
     </div>
   )
 }
@@ -551,76 +597,117 @@ function Unlock() {
   )
 }
 
-/**
- * On a phone: the same answer in a tray over the tab bar. Sticky rather than
- * fixed, so it scrolls with whichever element does (the store app scrolls
- * <main>, the web the page), and it is not there until somebody is picked.
- */
-function Tray({ setup }: { setup: Setup }) {
+/** On a phone: who you picked, what for, and Play. Swipe, tap outside or X to close. */
+function SetupSheet({
+  setup,
+  open,
+  onOpenChange,
+}: {
+  setup: Setup
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
   const { peek, picked, mode } = setup
-  if (!peek && picked.length === 0) return null
-  const one = peek ?? (mode === HEADS_UP ? picked[0] : null)
+  const one = peek ?? (mode === HEADS_UP ? picked[0] : undefined)
   return (
-    <div className="sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-20 -mx-3 mt-6 lg:hidden">
-      <div className="flex flex-col gap-3 rounded-3xl border border-foreground/15 bg-background/95 p-3.5 shadow-2xl shadow-black/60 backdrop-blur-xl">
-        {one ? <TrayOne bot={one} /> : <TrayTable setup={setup} />}
-        {peek ? (
-          <Unlock />
-        ) : (
-          <>
-            <Stakes setup={setup} tray />
-            <PlayButton setup={setup} />
-          </>
-        )}
-      </div>
-    </div>
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent
+        title={
+          one ? (
+            <NameAndRating bot={one} />
+          ) : (
+            <>
+              Your table
+              <span className="font-normal tabular-nums text-muted-foreground">
+                {picked.length} of {MAX_BOTS}
+              </span>
+            </>
+          )
+        }
+        onClose={() => onOpenChange(false)}
+      >
+        <div className="flex flex-col gap-5">
+          {one ? <About bot={one} /> : <Seats setup={setup} />}
+          {peek ? (
+            <Unlock />
+          ) : (
+            picked.length > 0 && (
+              <>
+                <Stakes setup={setup} />
+                <PlayButton setup={setup} />
+              </>
+            )
+          )}
+        </div>
+      </SheetContent>
+    </Sheet>
   )
 }
 
-function TrayOne({ bot }: { bot: Bot }) {
+function NameAndRating({ bot }: { bot: Bot }) {
+  return (
+    <>
+      {characterById(bot.id)?.name}
+      <span className="font-normal tabular-nums text-muted-foreground">
+        {number(botRating(bot))}
+      </span>
+    </>
+  )
+}
+
+function About({ bot }: { bot: Bot }) {
+  const kos = useProfile((s) => s.castRecords[bot.id]?.kos ?? 0)
   const ch = characterById(bot.id)
   if (!ch) return null
   return (
-    <div className="flex items-center gap-3">
-      <PlayerAvatar spec={ch.avatar} size={48} className="shrink-0" />
+    <div className="flex items-center gap-4">
+      <Portrait character={ch} className="size-24 shrink-0 rounded-2xl" />
       <div className="min-w-0 flex-1">
-        <p className="flex items-baseline gap-2">
-          <span className="truncate font-semibold">{ch.name}</span>
-          <span className="text-sm tabular-nums text-muted-foreground">
-            {number(botRating(bot))}
-          </span>
-        </p>
-        <p className="text-sm leading-snug text-muted-foreground">{ch.bio}</p>
+        <p className="leading-relaxed text-muted-foreground">{ch.bio}</p>
+        {kos > 0 && <Beaten times={kos} />}
       </div>
     </div>
   )
 }
 
-function TrayTable({ setup }: { setup: Setup }) {
+/**
+ * On a phone, filling a table: one slim row over the tab bar, so the roster stays
+ * in reach while you pick. Sticky rather than fixed, so it follows whichever
+ * element scrolls (the store app scrolls <main>, the web the page).
+ */
+function TableBar({ setup, onNext }: { setup: Setup; onNext: () => void }) {
   return (
-    <div className="flex items-center gap-3">
-      <ul className="flex min-w-0 flex-1 -space-x-2">
+    <div className="sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-20 mt-6 flex items-center gap-2 rounded-full border border-foreground/15 bg-popover p-1.5 shadow-2xl shadow-black/60 lg:hidden">
+      <button
+        type="button"
+        onClick={setup.clear}
+        aria-label="Clear the table"
+        className="grid size-11 shrink-0 place-items-center rounded-full text-muted-foreground transition hover:bg-foreground/[0.08] active:scale-95"
+      >
+        <X className="size-4" />
+      </button>
+      <ul aria-hidden className="flex min-w-0 flex-1 -space-x-3 overflow-hidden">
         {setup.picked.map((bot) => {
           const ch = characterById(bot.id)
           return (
             ch && (
-              <li key={bot.id}>
-                <button
-                  type="button"
-                  onClick={() => setup.remove(bot)}
-                  aria-label={`Remove ${ch.name}`}
-                  className="block rounded-full ring-2 ring-background transition active:scale-95"
-                >
-                  <PlayerAvatar spec={ch.avatar} size={40} />
-                </button>
+              <li key={bot.id} className="shrink-0">
+                <PlayerAvatar spec={ch.avatar} size={36} className="ring-2 ring-popover" />
               </li>
             )
           )
         })}
       </ul>
-      <p className="shrink-0 text-sm tabular-nums text-muted-foreground">
-        {setup.picked.length} of {MAX_BOTS}
-      </p>
+      <button
+        type="button"
+        onClick={onNext}
+        aria-haspopup="dialog"
+        aria-label={`Next, ${setup.picked.length} picked`}
+        className="flex min-h-11 shrink-0 items-center gap-1 rounded-full bg-primary pr-3.5 pl-5 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 active:scale-[0.97]"
+      >
+        Next
+        <ChevronRight className="size-4" />
+      </button>
     </div>
   )
 }
