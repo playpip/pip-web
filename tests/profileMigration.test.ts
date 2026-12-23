@@ -364,6 +364,8 @@ test('v36: stats saved before the reads were split keep their counts and gain th
     35,
   )
   const added = {
+    preHands: 0,
+    preRaiseHands: 0,
     postActions: 0,
     postBets: 0,
     postBetsFaced: 0,

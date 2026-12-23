@@ -126,6 +126,21 @@ finding becomes the focus, its two counts as they stood are kept on the profile
 beside the rate before: "Since 21 Dec: 48%, from 71% before." Under `FOCUS_MIN_SAMPLE` (20) it
 says how many more are needed. The focus stays until its finding leaves the report.
 
+## You and a strong player
+
+`lib/report/strongPlayer.ts` (`tests/strongPlayer.test.ts`), a card near the top of the report
+(Will, 2026-12-23). Three numbers beside a strong player's, and one line on what to change for
+each that is off: hands played (20% to 35%), hands raised before the flop (14% to 26%), and bets
+and raises against calls (50% to 72%). The ranges hold what Pip's two hardest tables measure over
+whole tournaments (27% to 30%, 18% to 21%, 67% to 68%) and the usual figures for a solid
+six-handed player.
+
+- **Raises before the flop** are counted from 2026-12-23 (`preRaiseHands` of `preHands`, v40), so
+  that row says how many more hands it needs until it has 60.
+- **The findings agree with it.** "You pick good hands" and "You bet your good hands" are now said
+  only inside a strong player's range. "You fold too often when someone bets" starts at 75%, not
+  62%: the hardest tables fold to 58% to 67%, the big blind included.
+
 ## What counts as a priced decision
 
 A call or a fold the pot put a price on, judged against the equity the hero had

@@ -18,8 +18,10 @@ import { type DeepCoachInput, type DeepRead, deepRead } from '@/lib/deepCoach'
 export const COACHING_SAMPLE: DeepCoachInput = {
   tendencies: {
     handsDealt: 400,
-    vpipHands: 184,
-    raises: 90,
+    vpipHands: 128,
+    preHands: 400,
+    preRaiseHands: 60,
+    raises: 170,
     calls: 160,
     betsFaced: 180,
     foldsToBet: 63,

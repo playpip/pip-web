@@ -66,6 +66,7 @@ import { membershipFor } from '@/config/membership'
 import { dailyDateKey } from '@/lib/daily'
 import { type FocusRecord, focusLeak, focusProgress, pickFocus } from '@/lib/report/focus'
 import { STREET_WHEN } from '@/lib/deepCoach'
+import { strongLabel, strongRows, strongSummary } from '@/lib/report/strongPlayer'
 
 export function CoachReport() {
   const router = useRouter()
@@ -240,6 +241,10 @@ function Report({
         </Reveal>
       )}
 
+      <Reveal className="lg:col-span-6">
+        <StrongCard />
+      </Reveal>
+
       {/* the hero figure: how many calls and folds were right, as a count */}
       <Reveal className="lg:col-span-2">
         <Card className="h-full">
@@ -383,6 +388,33 @@ function Report({
         you could see, never on how the hand turned out.
       </p>
     </div>
+  )
+}
+
+/** Three numbers beside a strong player's, and what to change where they differ. */
+function StrongCard() {
+  const tendencies = useProfile((s) => s.tendencies)
+  const rows = strongRows(tendencies)
+  return (
+    <Card>
+      <CardLabel>You and a strong player</CardLabel>
+      <p className="mt-2 text-lg font-semibold">{strongSummary(rows)}</p>
+      <ul className="mt-5 grid gap-x-8 gap-y-6 lg:grid-cols-3">
+        {rows.map((r) => (
+          <li key={r.id}>
+            {r.metric ? (
+              <BandMeter metric={r.metric} bandName="a strong player" />
+            ) : (
+              <>
+                <p className="text-xs text-muted-foreground">{strongLabel(r.id)}</p>
+                <p className="mt-1.5 text-sm">{r.waiting}</p>
+              </>
+            )}
+            {r.fix && <p className="mt-3 text-sm">{r.fix}</p>}
+          </li>
+        ))}
+      </ul>
+    </Card>
   )
 }
 

@@ -39,7 +39,16 @@ const VERDICT: Record<BandState, string> = {
   high: 'Too high',
 }
 
-export function BandMeter({ metric, className }: { metric: LeakMetric; className?: string }) {
+export function BandMeter({
+  metric,
+  className,
+  bandName = 'typical',
+}: {
+  metric: LeakMetric
+  className?: string
+  /** What the grey range is: "Grey is typical". */
+  bandName?: string
+}) {
   const [min, max] = metric.scale
   const span = max - min || 1
   /** Where a value sits on the track, 0–100. */
@@ -96,7 +105,7 @@ export function BandMeter({ metric, className }: { metric: LeakMetric; className
       </div>
       <p className="mt-2 flex items-center gap-1.5 text-2xs text-muted-foreground/80 tabular-nums">
         <span className="size-2 shrink-0 rounded-full bg-foreground/20" />
-        Grey is typical: {show(metric.band[0])}–{show(metric.band[1])}
+        Grey is {bandName}: {show(metric.band[0])}–{show(metric.band[1])}
       </p>
     </div>
   )

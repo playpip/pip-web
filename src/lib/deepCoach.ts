@@ -4,6 +4,7 @@ import type { PricedStreet } from '@/lib/coach'
 import { bbPer100, emptyReviewStats, type EvidenceKey, type ReviewStats } from '@/lib/review/stats'
 import { rollTrend } from '@/lib/rollRange'
 import { venueById } from '@/config/venues'
+import { STRONG } from '@/lib/report/strongPlayer'
 
 // Coaching across hands — the membership's half of the coaching line.
 //
@@ -88,10 +89,15 @@ export const BANDS = {
   vpip: { band: [0.16, 0.55] as const, costlyAbove: 0.68, scale: [0, 1] as const },
   /** Share of continues that are bets or raises. */
   aggression: { band: [0.28, 0.72] as const, costlyBelow: 0.2, scale: [0, 1] as const },
-  /** Share of bets faced that get folded to. */
+  /**
+   * Share of bets faced that get folded to, the big blind before the flop
+   * included. So a player who picks their hands folds a lot: Pip's hardest
+   * tables measure 58% to 67%. The top was 62% until 2026-12-23, which told a
+   * strong player they fold too often.
+   */
   foldToBet: {
-    band: [0.3, 0.62] as const,
-    costlyAbove: 0.72,
+    band: [0.3, 0.75] as const,
+    costlyAbove: 0.85,
     costlyBelow: 0.2,
     scale: [0, 1] as const,
   },
@@ -256,7 +262,7 @@ export function deepRead(input: DeepCoachInput): DeepRead {
     leaks.push({
       id: 'too-loose',
       title: 'You play too many hands',
-      finding: `You played ${pct(vpip)} of the hands you were dealt, over ${hands} hands. Aim for under ${pct(BANDS.vpip.band[1])}.`,
+      finding: `You played ${pct(vpip)} of the hands you were dealt, over ${hands} hands. A strong player plays ${pct(STRONG.played[0])} to ${pct(STRONG.played[1])}.`,
       advice:
         'Before the first three cards come, fold your weak hands unless you are one of the last to act. Two low cards that do not match are a fold.',
       counts: { hit: t.vpipHands, of: hands, better: 'lower' },
@@ -277,7 +283,9 @@ export function deepRead(input: DeepCoachInput): DeepRead {
       sample: hands,
       metric: vpipMetric,
     })
-  } else {
+  } else if (vpip <= STRONG.played[1]) {
+    // Between here and the leak above there is nothing to say: it is not a
+    // strength, and the comparison with a strong player shows it.
     strengths.push({
       id: 'selection',
       title: 'You pick good hands to play',
@@ -324,7 +332,7 @@ export function deepRead(input: DeepCoachInput): DeepRead {
         sample: actions,
         metric: aggressionMetric,
       })
-    } else {
+    } else if (aggression >= STRONG.betting[0]) {
       strengths.push({
         id: 'aggression',
         title: 'You bet your good hands',

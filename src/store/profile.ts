@@ -488,7 +488,7 @@ export function plainWhere(s: Worn, gone: (id: string) => boolean): Partial<Worn
   }
 }
 
-export const PERSIST_VERSION = 39
+export const PERSIST_VERSION = 40
 const PERSIST_KEY = 'pip.profile'
 
 /** A kind you have never answered a spot from. */
@@ -1128,6 +1128,18 @@ export function migrateProfile(persisted: unknown, fromVersion: number): Profile
   // start again, as they did at v32.
   if (fromVersion < 39) {
     s.rating = { ...parseRating(s.rating), peak: null, history: [], dayStart: null }
+  }
+  // v39 → v40: raises before the flop, counted once a hand (lib/reads), for the
+  // report's comparison with a strong player. Nothing counted so far says which
+  // hands were raised, so both counters start at zero.
+  if (fromVersion < 40) {
+    s.tendencies = fillSeatStats(s.tendencies)
+    s.castRecords = Object.fromEntries(
+      Object.entries(s.castRecords ?? {}).map(([id, record]) => [
+        id,
+        { ...record, stats: fillSeatStats(record.stats) },
+      ]),
+    )
   }
   return s
 }

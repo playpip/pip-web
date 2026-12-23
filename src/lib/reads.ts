@@ -29,6 +29,10 @@ export interface SeatStats {
   handsDealt: number
   /** Hands where they voluntarily put chips in preflop (blinds don't count). */
   vpipHands: number
+  /** Hands dealt since raises before the flop were counted (2026-12-23), for `preRaiseHands`. */
+  preHands: number
+  /** Of those, hands they raised before the flop, once a hand. */
+  preRaiseHands: number
   /** Aggressive actions (bets + raises), every street. */
   raises: number
   /** Passive continues (calls), every street. */
@@ -56,6 +60,8 @@ export interface SeatStats {
 export const emptySeatStats = (): SeatStats => ({
   handsDealt: 0,
   vpipHands: 0,
+  preHands: 0,
+  preRaiseHands: 0,
   raises: 0,
   calls: 0,
   betsFaced: 0,

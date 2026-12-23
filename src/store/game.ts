@@ -577,6 +577,17 @@ function recordStep(prev: HandState, action: Action, next: HandState) {
       vpipThisHand.add(actor.id)
       stats.vpipHands++
     }
+    // Raised before the flop, once a hand: the first raise is the one that counts.
+    const raising = action.type === 'raise' || action.type === 'bet'
+    if (
+      prev.street === 'preflop' &&
+      raising &&
+      !prev.actions.some(
+        (a) => a.playerId === actor.id && a.street === 'preflop' && a.type === 'raise',
+      )
+    ) {
+      stats.preRaiseHands++
+    }
   }
   const dealt = next.community.length - prev.community.length
   if (dealt > 0) {
@@ -687,7 +698,11 @@ export const useGame = create<GameState>((set, get) => {
       pot: potSize(hand),
     }
     vpipThisHand = new Set()
-    for (const c of configs) statsFor(c.id).handsDealt++
+    for (const c of configs) {
+      const stats = statsFor(c.id)
+      stats.handsDealt++
+      stats.preHands++
+    }
     set({
       hand,
       // A spectated table deals on as one: `finishHand` reads this to keep from
