@@ -274,12 +274,34 @@ Three families of decision (Will, 2026-11-05: "measure more factors too, like ra
      (`opensHand` in config/positions). It says raise or fold and not by how much, so the costs
      are fixed sizes (`OPEN_COST`): 0.4 big blinds for each band a raised hand sits past where
      the seat opens, 0.3 plus 0.4 a band for folding a hand the seat opens, 2 for folding jacks
-     or better or ace-king, 0.25 for limping a hand worth a raise. This is a stated
-     simplification, not solver output.
-   - **Not graded:** the small blind's deep first move (the chart opens from four seats),
-     stacks between 15 and 25 big blinds (neither chart is for them), and clear folds:
+     or better or ace-king, 0.3 for limping a hand worth a raise. This is a stated
+     simplification, not solver output; the limp was measured ([below](#what-a-limp-costs)).
+   - **Limps where no chart covers the spot** (2026-12-23): between 15 and 25 big blinds a limp
+     costs what it does deep, and from the small blind past 15 it costs 0.4 with a strong hand
+     (the chart's first two bands) and 1 with jacks or better or ace-king. Raising those hands
+     there counts as right.
+   - **Not graded:** folds and loose raises in those spots, a limp with a weaker hand from the
+     small blind, a limp at 15 big blinds or fewer, and clear folds:
      junk deep, or a hand that loses more than a big blind shoved. Counting thousands of free,
      obvious folds would let a player who never plays a hand rate well on them.
+   #### What a limp costs
+
+   `pnpm limp-cost` (2026-12-23) folds a deal round to a player and plays it out limped, raised
+   to 2.5 big blinds and folded, with the Card Room's AI in every seat afterwards. 2,500 deals a
+   cell; big blinds a raise makes over a limp, 95% intervals:
+
+   | Hand | Small blind, 20 / 33 / 100 deep | Button, 20 / 33 | Cutoff and first to act, 20 / 33 |
+   |---|---|---|---|
+   | Jacks or better, ace-king | 1.1 / 1.1 / 1.4 (±0.3 to 0.8) | 0.6 / 0.4 (±0.5) | 0.1 to 0.3 (±0.5 to 0.8) |
+   | Opens from any seat | 0.5 / 0.4 / 0.3 (±0.3 to 0.6) | 0.1 / 0.0 (±0.5) | 0.3 to 0.6 (±0.4 to 0.6) |
+   | Middle onwards | 0.3 / 0.3 / 0.3 (±0.2 to 0.4) | 0.2 / 0.1 (±0.4) | 0.2 to 0.5 (±0.4 to 0.5) |
+
+   So a limp is a small mistake everywhere but the small blind, and a premium is not a special
+   case outside it. The AI plays on well after limping; a player who limps and then calls too
+   much loses more, and those calls are graded where they happen. Grading the same hands both
+   ways moved no table's regulars by more than 11 points, so the shares above stand. It takes
+   about 60 points off a player who limps nearly every hand they play.
+
 3. **Betting your good hands** (`flop-value`, `turn-value`, `river-value`; 2026-12-07,
    `src/lib/rating/value.ts`). When it is checked to you after the flop and your hand is
    well ahead of what they can hold (an equity of 75% or more, from the same estimate and

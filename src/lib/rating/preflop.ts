@@ -17,10 +17,16 @@
 // simplification, not a solver: a hand one band off costs a little, junk from
 // under the gun costs more, and folding a premium costs the most.
 //
-// Not graded: the blinds' deep-stacked first move (the chart opens from four
-// seats only), stacks between 15 and 25 big blinds (neither chart is for
-// them), a short-stacked limp or small raise (the shove chart has no value for
-// either), and folding a hand that is on no chart from any seat, or that
+// **A limp or a raise with a hand worth raising, where no chart covers the
+// spot**: between 15 and 25 big blinds, and from the small blind at any stack
+// past 15. What a limp gives up there was measured (`pnpm limp-cost`), so it is
+// charged, and the raise counts as right. From the small blind only hands on
+// the chart's first two bands: with the rest, half a bet more to see a flop is
+// as good as anything.
+//
+// Not graded: folds and loose raises in those same spots, a short-stacked limp
+// or small raise (at 12 big blinds a limp gave up something clear only from the
+// button and the small blind, and the shove chart has no value for it), and folding a hand that is on no chart from any seat, or that
 // would lose more than a big blind shoved. That last one is a choice: folding junk is right and free, and counting thousands of
 // free folds would let a player who never plays a hand rate well on them.
 
@@ -96,8 +102,12 @@ export const OPEN_COST = {
   tightBase: 0.3,
   /** Folding jacks or better, or ace-king. */
   premiumFold: 2,
-  /** Limping a hand worth a raise: raising was better, not by much. */
-  limpInRange: 0.25,
+  /** Limping a hand worth a raise: raising was better, not by much. Measured, as are the next two. */
+  limpInRange: 0.3,
+  /** The same from the small blind, which plays the rest of the hand first to act. */
+  limpSmallBlind: 0.4,
+  /** Limping jacks or better, or ace-king, from the small blind. */
+  limpSmallBlindPremium: 1,
   /** Limping a hand worth a fold, per band past the line. */
   limpPerBand: 0.3,
 } as const
@@ -109,6 +119,17 @@ const OPEN_STAKE = BLINDS + 2.5
 function handLevel(hand: string): number {
   const band = HAND_BANDS[hand]
   return band === undefined ? BAND_ORDER.length : BAND_ORDER.indexOf(band)
+}
+
+const isPremium = (hand: string) => (PREMIUM_HANDS as readonly string[]).includes(hand)
+
+/** The small blind, past the shove chart: a strong hand limped, or raised. Nothing else. */
+function gradeSmallBlind(hand: string, raised: boolean, move: FirstMove): PreflopGrade | null {
+  if (handLevel(hand) > BAND_ORDER.indexOf('middle')) return null
+  if (raised) return { kind: 'preflop-open', loss: 0, stake: OPEN_STAKE }
+  if (move.type !== 'call') return null
+  const loss = isPremium(hand) ? OPEN_COST.limpSmallBlindPremium : OPEN_COST.limpSmallBlind
+  return { kind: 'preflop-open', loss, stake: OPEN_STAKE, better: 'raise' }
 }
 
 /**
@@ -145,16 +166,18 @@ export function gradeFirstIn(
     }
   }
 
-  if (spot.effectiveBb < OPEN_FROM_BB) return null
-  const seatId = OPEN_SEAT[Math.min(spot.behind, 5)]
-  if (!seatId) return null
   const hand = holeKey(hole)
   if (!hand) return null
+  if (spot.behind === 1) return gradeSmallBlind(hand, raised, move)
+  const seatId = OPEN_SEAT[Math.min(spot.behind, 5)]
+  if (!seatId) return null
   const seat = seatById(seatId)
   const level = handLevel(hand)
   const seatLevel = seat.opens === null ? -1 : BAND_ORDER.indexOf(seat.opens)
   const opens = opensHand(seat, hand)
-  const premium = (PREMIUM_HANDS as readonly string[]).includes(hand)
+  const premium = isPremium(hand)
+  // Short of the opening chart only the limp was measured (top of the file).
+  if (spot.effectiveBb < OPEN_FROM_BB && move.type !== 'call' && !(raised && opens)) return null
 
   let loss: number
   if (raised) {

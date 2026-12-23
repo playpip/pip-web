@@ -59,8 +59,11 @@ test('short: the shove chart prices shoves and folds exactly', (t) => {
 test('nothing is graded where neither chart answers', (t) => {
   // Between the charts.
   t.is(gradeFirstIn(ACES, spot(5, 20), { type: 'fold' }, BB), null)
-  // The small blind deep: the chart opens from four seats.
-  t.is(gradeFirstIn(ACES, spot(1, 100), { type: 'raise', amount: 250 }, BB), null)
+  t.is(gradeFirstIn(JUNK, spot(5, 20), { type: 'raise', amount: 250 }, BB), null)
+  // The small blind: a fold, and a limp with a hand that is not strong.
+  t.is(gradeFirstIn(ACES, spot(1, 100), { type: 'fold' }, BB), null)
+  t.is(gradeFirstIn(JUNK, spot(1, 100), { type: 'call' }, BB), null)
+  t.is(gradeFirstIn(LATE, spot(1, 100), { type: 'call' }, BB), null)
   // A short-stacked min-raise: the shove chart has no value for it.
   t.is(gradeFirstIn(ACES, spot(3, 10), { type: 'raise', amount: 2 * BB }, BB), null)
 })
@@ -74,4 +77,25 @@ test('every grade stays inside what the server accepts', (t) => {
         t.true(g.stake >= 1 && g.stake <= 200)
         t.true(g.loss >= 0 && g.loss <= g.stake && g.loss <= 20)
       }
+})
+
+test('between the charts, a limp is graded as it is deep, and the raise counts as right', (t) => {
+  for (const behind of [2, 5]) {
+    const limp = gradeFirstIn(ACES, spot(behind, 20), { type: 'call' }, BB)
+    t.like(limp, { kind: 'preflop-open', loss: OPEN_COST.limpInRange, better: 'raise' })
+  }
+  t.is(gradeFirstIn(ACES, spot(5, 20), { type: 'raise', amount: 250 }, BB)?.loss, 0)
+  t.is(gradeFirstIn(JUNK, spot(5, 20), { type: 'call' }, BB)?.better, 'fold')
+})
+
+test('the small blind: limping a strong hand costs, a premium the most', (t) => {
+  for (const bb of [20, 100]) {
+    const limp = gradeFirstIn(ACES, spot(1, bb), { type: 'call' }, BB)
+    t.like(limp, { loss: OPEN_COST.limpSmallBlindPremium, better: 'raise' })
+    const strong = gradeFirstIn(hand('As', 'Js'), spot(1, bb), { type: 'call' }, BB)
+    t.is(strong?.loss, OPEN_COST.limpSmallBlind)
+    t.is(gradeFirstIn(ACES, spot(1, bb), { type: 'raise', amount: 250 }, BB)?.loss, 0)
+  }
+  // At fifteen or fewer the shove chart has the spot, and has no value for a limp.
+  t.is(gradeFirstIn(ACES, spot(1, 12), { type: 'call' }, BB), null)
 })
