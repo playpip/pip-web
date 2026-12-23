@@ -32,6 +32,7 @@
     "supabase:generate-types": "supabase gen types typescript --linked --schema public > src/types/supabase-types.ts",
     "coach-sim": "tsx scripts/coach-sim.ts",
     "rating-calibrate": "tsx scripts/rating-calibrate.ts",
+    "limp-cost": "tsx scripts/limp-cost.ts",
     "replay-grade": "tsx scripts/replay-grade.ts",
     "play-it-out-cost": "tsx scripts/play-it-out-cost.ts",
     "shove-chart": "tsx scripts/shove-chart.ts",
