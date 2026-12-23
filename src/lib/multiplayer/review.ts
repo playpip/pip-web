@@ -80,6 +80,18 @@ export function listRoomReviews(): RoomReview[] {
 }
 
 /**
+ * You stood up before the game was over for you. The session is closed with no
+ * outcome, which the review reads as "Left before the end".
+ */
+export function closeRoomReview(code: string): void {
+  const store = read()
+  const review = store[code]
+  if (!review || review.endedAt !== null) return
+  review.endedAt = Date.now()
+  write(store)
+}
+
+/**
  * Keep whatever finished hands this view carries that are not kept yet, and
  * close the review once the game is over for you. Safe to call with every view:
  * a hand already kept costs one lookup.
@@ -137,7 +149,8 @@ export function captureRoomView(view: RoomView): void {
 
   const me = view.players.find((p) => p.id === view.you)
   const over = view.phase === 'finished' || view.phase === 'closed' || (me?.place ?? null) !== null
-  if (over && review.endedAt === null) {
+  // By the outcome, not `endedAt`: a fast game you left can be come back to.
+  if (over && review.outcome === null) {
     review.endedAt = Date.now()
     review.outcome =
       me?.place === 1

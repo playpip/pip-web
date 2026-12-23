@@ -110,7 +110,9 @@ test('somebody else’s game is told in their name', (t) => {
 
 test('the outcome line reads the way the hand list always did', (t) => {
   const money = (n: number) => n.toLocaleString('en-GB')
-  t.is(outcomeLine(session([]), money), 'Still at the table')
+  t.is(outcomeLine(session([], { endedAt: null }), money), 'Still at the table')
+  // Over with no result: a multiplayer game you stood up from.
+  t.is(outcomeLine(session([]), money), 'Left before the end')
   t.is(outcomeLine(session([], { outcome: { kind: 'won', seats: 6 } }), money), 'You took it down')
   t.is(
     outcomeLine(session([], { outcome: { kind: 'busted', place: 4, seats: 6 } }), money),
