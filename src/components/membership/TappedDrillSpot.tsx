@@ -76,7 +76,7 @@ function FeltSpot({ kind, drill }: { kind: DrillKind; drill: Drill }) {
       }
       board={
         <>
-          <Board cards={drill.board} slots={kind.boardCards} />
+          <Board size="felt" cards={drill.board} slots={kind.boardCards} />
           {drill.stakes && <Pot stakes={drill.stakes} />}
           <TalkLine>{kind.question}</TalkLine>
         </>
@@ -159,7 +159,7 @@ function BetSpot({ drill }: { drill: Drill }) {
       }
       board={
         <>
-          <Board cards={drill.board} slots={5} />
+          <Board size="felt" cards={drill.board} slots={5} />
           <div className="flex items-baseline justify-center gap-2 px-2">
             <span className="sr-only">{`Pot ${formatChips(pot)} chips.`}</span>
             <span aria-hidden className="text-2xs uppercase tracking-[0.2em] text-muted-foreground">

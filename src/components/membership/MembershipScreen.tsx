@@ -7,17 +7,17 @@
 // redesign: a sales page listing a thing that does not exist is the failure the
 // `shipped` flag is there to stop, so the features are rendered from
 // `sellableFeatures()` and the unbuilt ones from the same list, never typed out
-// here. What this file adds is only *how* each one looks — a painting, an icon
-// — keyed by feature id. A feature with no visual still renders (as a plain
-// row), so shipping one never needs this file to notice.
+// here. What this file adds is only *how* each one looks, keyed by feature id.
+// A feature with no picture is still in the full list, so shipping one never
+// needs this file to notice.
 //
-// **The shape (Will, 2026-11-02).** In the week to 1 November 28 tabs opened
-// this page, 2 scrolled as far as Join and none pressed it. It listed seventeen
-// things over twelve sections with no headline. Now: the headline with the
-// price and Join beside it; what was tapped, if anything; two pillars,
-// `MEMBERSHIP_PILLARS` ("Get better", "Play with friends, no limits"); every
-// other feature as one compact list; free against member, row by row; then the
-// questions. Each feature is said once.
+// **The shape (Will, 2026-12-23).** On a phone it was ten screens, the plans
+// came before anything they buy, and most features were a paragraph. Now it
+// shows and says less: one marked hand with the price under it; four pictures
+// of getting better; a row of the games, bots and things to wear; friends; then
+// the plans, the comparison and the questions. A picture's words are the
+// feature's `line`; the full `blurb` of every feature is in one fold. From `lg`
+// up the plans sit beside the headline, where they were.
 //
 // **The art is `data-mirror="skip"`.** The markdown mirror
 // (scripts/gen-llms.mjs) reads `<main>`, and a painting is nothing to a reader
@@ -30,7 +30,7 @@ import { ratingEnabled } from '@/lib/rating/local'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { MotionConfig, motion } from 'framer-motion'
+import { MotionConfig } from 'framer-motion'
 import {
   Check,
   ChevronDown,
@@ -55,7 +55,9 @@ import { VenueArt } from '@/components/menu/VenueArt'
 import { TappedFor } from '@/components/membership/TappedFor'
 import { MultiplayerSpotlight } from '@/components/membership/MultiplayerSpotlight'
 import { YourFinding } from '@/components/membership/YourFinding'
-import { ReviewSample } from '@/components/membership/ReviewSample'
+import { FeaturePicture, MistakePicture } from '@/components/membership/Pictures'
+import { ART, Showcase } from '@/components/membership/Showcase'
+import { HeroJoin, JoinBar } from '@/components/membership/JoinBar'
 import {
   CURRENCIES,
   type CurrencyCode,
@@ -65,10 +67,10 @@ import {
   MEMBERSHIP_PILLARS,
   MEMBERSHIP_PRICES,
   MEMBERSHIP_PROMISES,
+  MEMBERSHIP_SHOWCASE,
   type MembershipFeature,
   checkoutReady,
   formatPrice,
-  lifetimeOnSale,
   sellableFeatures,
 } from '@/config/membership'
 import {
@@ -81,9 +83,10 @@ import {
   useTillPrice,
 } from '@/components/membership/Join'
 import { trackOnce } from '@/lib/analytics'
-import { comparisonRows } from '@/lib/membership/compare'
+import { type CompareRow, comparisonRows } from '@/lib/membership/compare'
 import { detectCurrency } from '@/lib/membership/currency'
 import { FREE_REPORT_COPY } from '@/lib/membership/freeReport'
+import type { MembershipSamples } from '@/lib/membership/pageSamples'
 import { useHydrated } from '@/lib/useHydrated'
 import { useInApp } from '@/lib/useInApp'
 import { appSupports } from '@/lib/nativeApp'
@@ -92,17 +95,6 @@ import { sound } from '@/lib/sound'
 import { cn } from '@/lib/utils'
 
 // --- how each feature looks -----------------------------------------------------
-
-/** A painting for the things you sit down at. The paintings are the venues' own. */
-const ART: Record<string, { art: string; accent: string }> = {
-  'side-tables': { art: 'redeye', accent: '#E06D8C' },
-  rooms: { art: 'deepstack-750', accent: '#B5835A' },
-  bots: { art: 'duel', accent: '#8F9DB8' },
-  omaha: { art: 'bigpot', accent: '#5B7FC7' },
-  shortdeck: { art: 'shortdeck-1000', accent: '#D95F43' },
-  hilo: { art: 'hilo-2000', accent: '#4FB477' },
-  blackjack: { art: 'casino', accent: '#C9873D' },
-}
 
 /** An iOS settings-row icon for everything else. */
 const ICONS: Record<string, { icon: typeof Target; tint: string }> = {
@@ -121,8 +113,6 @@ const ICONS: Record<string, { icon: typeof Target; tint: string }> = {
 const MULTIPLAYER_ID = 'multiplayer'
 
 const iconFor = (id: string) => ICONS[id] ?? { icon: Sparkles, tint: '#7C8CF0' }
-
-const SPRING = { type: 'spring', stiffness: 420, damping: 30 } as const
 
 /**
  * The currency the page shows prices in.
@@ -145,7 +135,7 @@ function useCurrency() {
 
 // --- the screen -----------------------------------------------------------------
 
-export function MembershipScreen() {
+export function MembershipScreen({ samples }: { samples: MembershipSamples }) {
   const router = useRouter()
   // Stripe's success URL is `?joined=1`. Pass it on to the welcome, replacing
   // this entry so neither back control leads to Checkout again.
@@ -161,11 +151,11 @@ export function MembershipScreen() {
       .map((id) => sellable.find((f) => f.id === id))
       .filter((f): f is MembershipFeature => Boolean(f)),
   })).filter((pillar) => pillar.features.length > 0)
-  const inPillar = new Set<string>(MEMBERSHIP_PILLARS.flatMap((p) => p.ids))
-  // Anything shipped and not in a pillar lands in the list below them, so a
-  // new feature is on the page the moment it is marked shipped.
-  const rest = sellable.filter((f) => !inPillar.has(f.id))
-  const multiplayer = sellable.some((f) => f.id === MULTIPLAYER_ID)
+  const better = pillars.find((pillar) => pillar.id === 'better')
+  const friends = pillars.find((pillar) => pillar.id === 'multiplayer')
+  const showcase = MEMBERSHIP_SHOWCASE.map((id) => sellable.find((f) => f.id === id)).filter(
+    (f): f is MembershipFeature => Boolean(f),
+  )
   const coming = MEMBERSHIP_FEATURES.filter((f) => !f.shipped)
   const [currency, setCurrency] = useCurrency()
   // In the store app with purchases on, every price on the page is the store's,
@@ -197,60 +187,61 @@ export function MembershipScreen() {
   return (
     <MotionConfig reducedMotion="user">
       <main className="flex-1 overflow-x-clip">
-        <Hero multiplayer={multiplayer}>
-          <Plans
-            price={price}
-            currency={currency}
-            onCurrency={storeSells ? undefined : setCurrency}
-            plan={plan}
-            onPlan={setPlan}
-          />
-        </Hero>
+        {/* In the order a phone reads it. From `lg` up the plans are lifted into
+            the first row, beside the headline, by the grid. */}
+        <div className="mx-auto grid w-full max-w-6xl grid-cols-1 px-4 pb-12 md:px-10 md:pb-20 lg:grid-cols-[1fr_minmax(0,28rem)] lg:gap-x-12">
+          <Hero samples={samples} price={price} />
 
-        <TappedFor price={price} />
+          <div className="min-w-0 lg:col-span-2">
+            <TappedFor price={price} />
 
-        {/* One reason to join first (cmo#252, 2026-11-18): getting better,
-            then what is free and what is not, then friends, then the rest
-            folded away. */}
-        <div className="mx-auto w-full max-w-6xl px-4 md:px-10">
-          {pillars
-            .filter((pillar) => pillar.id !== 'multiplayer')
-            .map((pillar) => (
-              <Section key={pillar.id} id={pillar.id} title={pillar.title}>
-                <PillarGrid features={pillar.features} />
+            {better && (
+              <Section id={better.id} title={better.title}>
+                <PillarGrid features={better.features} samples={samples} />
               </Section>
-            ))}
+            )}
 
-          <Section id="free" title="Free or member">
-            <Compare price={price} />
-          </Section>
-
-          {pillars
-            .filter((pillar) => pillar.id === 'multiplayer')
-            .map((pillar) => (
-              <Section key={pillar.id} id={pillar.id} title={pillar.title}>
-                <MultiplayerSpotlight feature={pillar.features[0]} />
+            {showcase.length > 0 && (
+              <Section id="more" title="More to play">
+                <Showcase features={showcase} />
+                <FullList features={sellable} />
               </Section>
-            ))}
+            )}
 
-          {rest.length > 0 && (
-            <Section id="more" title="Also included">
-              <details className="group">
-                <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
-                  Show all {rest.length}
-                  <ChevronDown className="size-4 transition-transform group-open:rotate-180" />
-                </summary>
-                <div className="mt-4">
-                  <MoreList features={rest} />
-                </div>
-              </details>
+            {friends && (
+              <Section id={friends.id} title={friends.title}>
+                <MultiplayerSpotlight feature={friends.features[0]} />
+              </Section>
+            )}
+          </div>
+
+          <div
+            id="plans"
+            className="w-full max-w-xl scroll-mt-20 pt-14 md:scroll-mt-24 md:pt-16 lg:col-start-2 lg:row-start-1"
+          >
+            <h2 className="mb-6 text-2xl font-semibold tracking-tight md:text-4xl lg:hidden">
+              Join
+            </h2>
+            <Plans
+              price={price}
+              currency={currency}
+              onCurrency={storeSells ? undefined : setCurrency}
+              plan={plan}
+              onPlan={setPlan}
+            />
+          </div>
+
+          <div className="min-w-0 lg:col-span-2">
+            <Section id="free" title="Free or member">
+              <Compare price={price} />
             </Section>
-          )}
 
-          <Section id="questions" title="Questions">
-            <Questions coming={coming} />
-          </Section>
+            <Section id="questions" title="Questions">
+              <Questions coming={coming} />
+            </Section>
+          </div>
         </div>
+        <JoinBar price={price} />
       </main>
     </MotionConfig>
   )
@@ -258,44 +249,34 @@ export function MembershipScreen() {
 
 // --- hero -----------------------------------------------------------------------
 
-/**
- * The headline, with the price and Join beside it (under it on a phone). The
- * price came up under the headline on 2 November 2026 (#283); now Join is on
- * the first screen too, because almost no tab scrolled down to it.
- */
-function Hero({ multiplayer, children }: { multiplayer: boolean; children: React.ReactNode }) {
+/** The headline and one marked hand. On a phone the price and the way to the plans are under it. */
+function Hero({ samples, price }: { samples: MembershipSamples; price: ShownPrice }) {
   return (
-    <section className="relative isolate overflow-hidden">
+    // CSS rather than Framer, so the headline is in the static HTML at full
+    // opacity and does not wait for hydration (globals.css).
+    <section
+      className="rise-in relative isolate flex min-w-0 flex-col items-start pt-7 md:pt-16"
+      style={{ '--rise-delay': '0.05s' } as React.CSSProperties}
+    >
       <div
         aria-hidden
         className="pointer-events-none absolute left-1/4 top-0 -z-10 size-[44rem] -translate-x-1/2 -translate-y-1/3 rounded-full bg-[radial-gradient(circle,color-mix(in_oklch,var(--color-pip)_20%,transparent),transparent_65%)] blur-2xl"
       />
-      <div className="mx-auto grid w-full max-w-6xl items-start gap-8 px-4 pb-6 pt-8 md:grid-cols-[1fr_minmax(0,28rem)] md:gap-12 md:px-10 md:pb-12 md:pt-16">
-        {/* CSS rather than Framer, so the headline is in the static HTML at
-            full opacity and does not wait for hydration (globals.css). */}
-        <div
-          className="rise-in flex flex-col items-start"
-          style={{ '--rise-delay': '0.05s' } as React.CSSProperties}
-        >
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-foreground/10 bg-foreground/[0.04] px-3 py-1 text-xs font-medium text-muted-foreground backdrop-blur">
-            <Star className="size-3 fill-pip text-pip" />
-            Pip Membership
-          </span>
-          <h1 className="mt-4 text-balance text-[2.1rem] font-semibold leading-tight tracking-tight md:text-6xl">
-            Get better at poker.{' '}
-            <span className="block text-muted-foreground">Find out what is costing you.</span>
-          </h1>
-          <p className="mt-4 max-w-xl text-base text-muted-foreground md:text-lg">
-            {MEMBERSHIP_PILLARS.find((p) => p.id === 'better')?.lede}
-            {multiplayer && ' And host your friends as often as you like.'} The core game stays
-            free, for good.
-          </p>
-          <YourFinding />
-        </div>
-        <div id="plans" className="scroll-mt-24">
-          {children}
-        </div>
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-foreground/10 bg-foreground/[0.04] px-3 py-1 text-xs font-medium text-muted-foreground backdrop-blur">
+        <Star className="size-3 fill-pip text-pip" />
+        Pip Membership
+      </span>
+      <h1 className="mt-3 text-balance text-[2.1rem] font-semibold leading-tight tracking-tight md:mt-4 md:text-6xl">
+        Get better at poker.
+      </h1>
+      <p className="mt-2 max-w-xl text-base text-muted-foreground md:mt-4 md:text-lg">
+        Find out what is costing you, and what to do instead. The core game stays free, for good.
+      </p>
+      <div className="mt-5 w-full md:mt-8">
+        <MistakePicture sample={samples.mistake} />
       </div>
+      <HeroJoin price={price} />
+      <YourFinding />
     </section>
   )
 }
@@ -312,64 +293,72 @@ function Section({
   children: React.ReactNode
 }) {
   return (
-    <section id={id} className="scroll-mt-24 pt-14 md:pt-20">
+    <section id={id} className="scroll-mt-20 pt-14 md:scroll-mt-24 md:pt-20">
       <Reveal>
         <h2 className="text-2xl font-semibold tracking-tight md:text-4xl">{title}</h2>
       </Reveal>
-      <div className="mt-6 md:mt-8">{children}</div>
+      <div className="mt-5 md:mt-8">{children}</div>
     </section>
   )
 }
 
 // --- the pillars ----------------------------------------------------------------
 
-/** "Get better": one card each, the report first because it is the one tapped most. */
-function PillarGrid({ features }: { features: MembershipFeature[] }) {
+/** "Get better": a picture, a name and one line each, the report first because it is tapped most. */
+function PillarGrid({
+  features,
+  samples,
+}: {
+  features: MembershipFeature[]
+  samples: MembershipSamples
+}) {
   return (
     <div className="grid gap-3 md:grid-cols-2 md:gap-4">
-      {features.map((feature, i) => {
-        const { icon: Icon, tint } = iconFor(feature.id)
-        return (
-          <Reveal key={feature.id} delay={Math.min(i * 0.05, 0.15)}>
-            <article className="relative h-full overflow-hidden rounded-3xl border border-foreground/10 bg-foreground/[0.03] p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_16px_40px_-24px_rgba(0,0,0,0.4)] md:p-6">
-              <div
-                aria-hidden
-                className="pointer-events-none absolute -right-16 -top-16 size-48 rounded-full opacity-25 blur-2xl"
-                style={{ backgroundColor: tint }}
-              />
-              <div className="flex items-center gap-3">
-                <span
-                  aria-hidden
-                  className="grid size-11 shrink-0 place-items-center rounded-xl text-white shadow-sm"
-                  style={{ backgroundColor: tint }}
-                >
-                  <Icon className="size-5" strokeWidth={2.25} />
-                </span>
-                <h3 className="text-lg font-semibold tracking-tight">{feature.title}</h3>
-              </div>
-              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{feature.blurb}</p>
+      {features.map((feature, i) => (
+        <Reveal key={feature.id} className="min-w-0" delay={Math.min(i * 0.05, 0.15)}>
+          <article className="flex h-full flex-col overflow-hidden rounded-3xl border border-foreground/10 bg-foreground/[0.03]">
+            <div
+              data-mirror="skip"
+              className="flex flex-1 items-center justify-center border-b border-foreground/[0.07] bg-foreground/[0.03] px-4 py-5 md:min-h-52 md:px-6"
+            >
+              <FeaturePicture id={feature.id} samples={samples} />
+            </div>
+            <div className="p-4 md:p-5">
+              <h3 className="text-lg font-semibold tracking-tight">{feature.title}</h3>
+              <p className="mt-0.5 text-sm text-muted-foreground">{feature.line}</p>
               {feature.id === 'coaching' && (
-                <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-pip/[0.12] px-3 py-1 text-xs font-medium text-foreground">
-                  <Sparkles className="size-3 text-pip" />
-                  {FREE_REPORT_COPY.offer}
-                </p>
+                <p className="mt-2 text-sm font-medium">{FREE_REPORT_COPY.offer}</p>
               )}
-              {feature.id === 'review' && <ReviewSample />}
-            </article>
-          </Reveal>
-        )
-      })}
+            </div>
+          </article>
+        </Reveal>
+      ))}
     </div>
   )
 }
 
 // --- everything else ------------------------------------------------------------
 
+/** The full account of everything for sale, folded: the pictures above say it in a line. */
+function FullList({ features }: { features: readonly MembershipFeature[] }) {
+  return (
+    <details className="group/all mt-4">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
+        Everything included, in full
+        <ChevronDown className="size-4 transition-transform group-open/all:rotate-180" />
+      </summary>
+      <div className="mt-2">
+        <MoreList features={features} />
+      </div>
+    </details>
+  )
+}
+
 /**
- * Every other feature, one row each: a picture and a name, and the blurb a tap
- * away. `<details>` so it opens without JavaScript and the mirror reads it.
+ * Every feature, one row each: a picture and a name, and the blurb a tap away.
+ * `<details>` so it opens without JavaScript and the mirror reads it.
  */
-function MoreList({ features }: { features: MembershipFeature[] }) {
+function MoreList({ features }: { features: readonly MembershipFeature[] }) {
   return (
     <Reveal>
       <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -436,15 +425,25 @@ function Mark({ value, member }: { value: string | boolean; member: boolean }) {
 
 function Compare({ price }: { price: ShownPrice }) {
   const all = comparisonRows()
-  // What everybody gets is one line above the table, not rows of two ticks.
-  const shared = all.filter((row) => row.free === true && row.member === true)
-  const rows = all.filter((row) => !(row.free === true && row.member === true))
+  const lead = all.filter((row) => row.lead)
+  const more = all.filter((row) => !row.lead)
   // Under 36rem across (any phone) each row puts the thing on its own line over
   // the two answers, which sit under Free and Member; three columns there left
   // the thing a word wide (Will, 2026-11-22).
   const cols =
     'grid grid-cols-2 items-center gap-x-3 gap-y-1 @[36rem]:grid-cols-[minmax(0,1fr)_9rem_9rem] @[36rem]:gap-y-3 @[48rem]:grid-cols-[minmax(0,1fr)_11rem_11rem]'
   const thing = 'col-span-2 font-medium @[36rem]:col-span-1 @[36rem]:font-normal'
+  const list = (rows: CompareRow[]) => (
+    <ul className="divide-y divide-foreground/[0.07]">
+      {rows.map((row) => (
+        <li key={row.thing} className={cn(cols, 'px-4 py-3 text-sm text-muted-foreground md:px-6')}>
+          <span className={cn(thing, 'text-foreground')}>{row.thing}</span>
+          <Mark value={row.free} member={false} />
+          <Mark value={row.member} member />
+        </li>
+      ))}
+    </ul>
+  )
   return (
     <Reveal>
       <div className="@container overflow-hidden rounded-3xl border border-foreground/10 bg-foreground/[0.03]">
@@ -461,30 +460,16 @@ function Compare({ price }: { price: ShownPrice }) {
             </span>
           </span>
         </div>
-        {shared.length > 0 && (
-          <p className="flex gap-2.5 border-b border-foreground/[0.07] px-4 py-3 text-sm text-muted-foreground md:px-6">
-            <Check className="mt-0.5 size-4 shrink-0 text-pip" strokeWidth={3} />
-            <span>
-              <span className="font-medium text-foreground">Free for everyone:</span>{' '}
-              {shared
-                .map((row) => row.thing.charAt(0).toLowerCase() + row.thing.slice(1))
-                .join(', ')}
-              .
-            </span>
-          </p>
+        {list(lead)}
+        {more.length > 0 && (
+          <details className="group border-t border-foreground/[0.07]">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-medium text-muted-foreground hover:text-foreground md:px-6 [&::-webkit-details-marker]:hidden">
+              Compare {more.length} more
+              <ChevronDown className="size-4 transition-transform group-open:rotate-180" />
+            </summary>
+            <div className="border-t border-foreground/[0.07]">{list(more)}</div>
+          </details>
         )}
-        <ul className="divide-y divide-foreground/[0.07]">
-          {rows.map((row) => (
-            <li
-              key={row.thing}
-              className={cn(cols, 'px-4 py-3 text-sm text-muted-foreground md:px-6')}
-            >
-              <span className={cn(thing, 'text-foreground')}>{row.thing}</span>
-              <Mark value={row.free} member={false} />
-              <Mark value={row.member} member />
-            </li>
-          ))}
-        </ul>
         <div className="grid gap-3 border-t border-foreground/[0.07] bg-foreground/[0.02] px-4 py-4 md:grid-cols-2 md:px-6">
           {MEMBERSHIP_PROMISES.map((promise, i) => {
             const Icon = i === 0 ? ShieldCheck : Hand
@@ -503,7 +488,7 @@ function Compare({ price }: { price: ShownPrice }) {
 
 // --- plans ----------------------------------------------------------------------
 
-/** An iOS segmented control: the selection is a pill that slides between segments. */
+/** The device's own picker, small: most people are in the right currency already. */
 function CurrencyPicker({
   currency,
   onCurrency,
@@ -512,39 +497,29 @@ function CurrencyPicker({
   onCurrency: (next: CurrencyCode) => void
 }) {
   return (
-    <fieldset className="inline-flex rounded-full border border-foreground/10 bg-foreground/[0.05] p-1">
-      <legend className="sr-only">Currency</legend>
-      {CURRENCIES.map((code) => {
-        const on = code === currency
-        return (
-          <button
-            key={code}
-            type="button"
-            aria-pressed={on}
-            onClick={() => {
-              if (on) return
-              sound.play('tap')
-              onCurrency(code)
-            }}
-            className={cn(
-              'relative h-9 rounded-full px-3.5 text-sm font-medium tabular-nums transition-colors active:scale-[0.96] sm:px-4',
-              on ? 'text-primary-foreground' : 'text-muted-foreground hover:text-foreground',
-            )}
-          >
-            {on && (
-              <motion.span
-                layoutId="currency-pill"
-                transition={SPRING}
-                className="absolute inset-0 rounded-full bg-primary shadow-sm"
-              />
-            )}
-            <span className="relative">
-              {MEMBERSHIP_PRICES[code].symbol} {code}
-            </span>
-          </button>
-        )
-      })}
-    </fieldset>
+    <label className="relative inline-flex items-center rounded-full bg-foreground/[0.07] text-sm font-medium transition hover:bg-foreground/[0.12]">
+      <span className="sr-only">Currency</span>
+      <select
+        value={currency}
+        onChange={(e) => {
+          const next = CURRENCIES.find((code) => code === e.target.value)
+          if (!next) return
+          sound.play('tap')
+          onCurrency(next)
+        }}
+        className="h-11 cursor-pointer appearance-none rounded-full bg-transparent pl-4 pr-9 tabular-nums"
+      >
+        {CURRENCIES.map((code) => (
+          <option key={code} value={code} className="bg-popover text-popover-foreground">
+            {MEMBERSHIP_PRICES[code].symbol} {code}
+          </option>
+        ))}
+      </select>
+      <ChevronDown
+        aria-hidden
+        className="pointer-events-none absolute right-3 size-4 text-muted-foreground"
+      />
+    </label>
   )
 }
 
@@ -570,28 +545,21 @@ function Plans({
     <div className="rise-in rounded-[2rem] border border-foreground/10 bg-foreground/[0.04] p-4 shadow-[0_1px_2px_rgba(0,0,0,0.05),0_30px_70px_-30px_rgba(0,0,0,0.55)] backdrop-blur md:p-5">
       {onCurrency && (
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm text-muted-foreground">Prices in</p>
+          <p className="px-1 text-sm text-muted-foreground">Prices in</p>
           <CurrencyPicker currency={currency} onCurrency={onCurrency} />
         </div>
       )}
       <PlanPicker price={price} plan={plan} onPlan={setPlan} note={false} />
       <Till plan={plan} price={price} currency={currency} className="mt-3" />
 
-      <ul className="mt-4 grid gap-y-2 border-t border-foreground/[0.07] px-1 pt-4 text-sm text-muted-foreground">
-        {/* The picked plan's note, then how it is paid, and nothing else
-            (Will, 2026-11-22: "too much to look at"; the note moved down here
-            from between the plans and the button). The free report and the
-            daily free game are answered under Questions. */}
+      {/* What the picked plan comes to, then how it is paid. Monthly's own note
+          is what the paying line already says. */}
+      <p className="mt-4 border-t border-foreground/[0.07] px-1 pt-4 text-center text-sm text-balance text-muted-foreground">
         {[
-          plansIn(price, { perMonthFirst: !app })[plan].note,
+          ...(plan === 'monthly' ? [] : [plansIn(price, { perMonthFirst: !app })[plan].note]),
           ...(plan === 'lifetime' ? PAYING_LINES.lifetime : PAYING_LINES[app ? 'app' : 'web']),
-        ].map((line) => (
-          <li key={line} className="flex gap-2.5">
-            <Check className="mt-0.5 size-4 shrink-0 text-pip" />
-            <span>{line}</span>
-          </li>
-        ))}
-      </ul>
+        ].join(' ')}
+      </p>
     </div>
   )
 }
@@ -608,27 +576,16 @@ function Questions({ coming }: { coming: MembershipFeature[] }) {
   return (
     <Reveal>
       <div className="max-w-4xl divide-y divide-foreground/[0.07] overflow-hidden rounded-3xl border border-foreground/10 bg-foreground/[0.03]">
-        <Question q="Can I join yet?" open>
-          {app ? (
-            <p>
-              Yes. Pick monthly or yearly above and pay through the store. You will need a free Pip
-              account first, and the button makes one if you have not.
-            </p>
-          ) : ready ? (
-            <p>
-              Yes. Pick {lifetimeOnSale() ? 'monthly, yearly or lifetime' : 'monthly or yearly'}{' '}
-              above and you go to Stripe’s checkout page to pay. You will need a free Pip account
-              first, and the button makes one if you have not.
-            </p>
-          ) : (
+        {!ready && !app && (
+          <Question q="Can I join yet?" open>
             <p>
               Not yet, and nobody has paid us anything. There is no checkout wired up behind this
               page — no Stripe account, no card form, no way to give us money. Everything listed
               above is built and sitting behind the membership check. We built the thing before we
               built the till, on purpose. When that changes, this answer changes with it.
             </p>
-          )}
-        </Question>
+          </Question>
+        )}
         <Question q="Can I try it before I pay?">
           <p>{DAILY_FREE_GAME}</p>
           <p>

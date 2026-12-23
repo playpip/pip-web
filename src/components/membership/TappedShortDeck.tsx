@@ -53,7 +53,7 @@ export function TappedShortDeck() {
           }
           board={
             <>
-              <Board cards={board} glow={ringed(winning.plays)} />
+              <Board size="felt" cards={board} glow={ringed(winning.plays)} />
               <TalkLine>
                 {`In Hold’em, ${them.phrase} takes this pot. Here a suit has nine cards, not thirteen, so ${hero.phrase} is the rarer hand and outranks it. ${outcome}`}
               </TalkLine>

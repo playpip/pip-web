@@ -22,7 +22,7 @@
 import { MotionConfig, motion } from 'framer-motion'
 import { Check, Lock } from 'lucide-react'
 import { KeyBadge } from '@/components/KeyBadge'
-import { DealtCard, PlayingCard } from '@/components/PlayingCard'
+import { type CardSize, DealtCard, PlayingCard } from '@/components/PlayingCard'
 import { PlayerAvatar } from '@/components/PlayerAvatar'
 import type { DrillStakes } from '@/lib/drills/types'
 import { type Card, cardName } from '@/lib/poker/cards'
@@ -127,8 +127,11 @@ export function Board({
   dim = false,
   glow,
   renderCard,
+  size = 'board',
 }: {
   cards: readonly Card[]
+  /** `felt` where the board sits inside a card on a page rather than across a screen. */
+  size?: CardSize
   /** How many places to keep, where the board is still filling. */
   slots?: number
   /** Played down, so something else on the screen is the question. */
@@ -154,7 +157,7 @@ export function Board({
     >
       {Array.from({ length: slots }, (_, i) => {
         const card = cards[i]
-        if (!card) return <PlayingCard key={`slot-${i}`} size="board" />
+        if (!card) return <PlayingCard key={`slot-${i}`} size={size} />
         if (renderCard) return renderCard(card, i)
         const plays = glow?.(card)
         return (
@@ -162,7 +165,7 @@ export function Board({
             key={cardKey(card)}
             card={card}
             index={i}
-            size="board"
+            size={size}
             className={cn(PLAYS_RING(plays), glow && !plays && 'opacity-45')}
           />
         )

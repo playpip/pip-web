@@ -250,6 +250,8 @@ export interface MembershipFeature {
   title: string
   /** One line. What you get, in plain words, no adjectives doing work. */
   blurb: string
+  /** A handful of words, under a picture on `/membership`. The blurb is the full account. */
+  line?: string
   /** Live in the app right now. Nothing else may be advertised. */
   shipped: boolean
   /**
@@ -282,6 +284,7 @@ export const MEMBERSHIP_FEATURES: readonly MembershipFeature[] = [
     // sale in a build that points at one: see `needs`.
     id: 'multiplayer',
     title: 'Multiplayer',
+    line: 'Open a room whenever you like, send the code, and deal.',
     blurb:
       'Open a room whenever you like, up to eight seats, send your friends the code, and deal. Turn your camera on and your face takes your seat at the table; turn your mic on and talk while you play. Or make it a slow game, with an hour to a day for each move and the clock stopped in your quiet hours. Friends join free with a Pip account. Or open your table to anyone, and players sit down from the open tables list. Nobody at the table ever sees your Roll or your rank.',
     shipped: true,
@@ -295,6 +298,7 @@ export const MEMBERSHIP_FEATURES: readonly MembershipFeature[] = [
     // lesson added later changes the number here in the same commit.
     id: 'lessons',
     title: 'Lessons with Webb',
+    line: 'Webb deals a hand, asks what you would do, then tells you why.',
     blurb:
       'Webb sits you down at the felt, deals a real hand, and stops to ask you what you would do before he tells you why. Eight lessons across four levels — starting hands and position, outs and pot odds, stack sizes, then ranges, bluffing and the regulars — each ending in ten hands of practice. Level 1, the first hands, is free for everyone.',
     shipped: true,
@@ -303,6 +307,7 @@ export const MEMBERSHIP_FEATURES: readonly MembershipFeature[] = [
   {
     id: 'drills',
     title: 'Every drill',
+    line: 'Real spots, marked by the engine: outs, odds, calls and shoves.',
     blurb:
       'Open or fold, which five play, count your outs, pot odds, who gets there, calling the river, bet or check, shove or fold, and the play-it-out mode — graded by the engine, never metered, and pitched at the level you are actually reading at. "What have you got?" and "Which hand wins?" stay free for everyone, forever.',
     shipped: true,
@@ -327,6 +332,7 @@ export const MEMBERSHIP_FEATURES: readonly MembershipFeature[] = [
     // find is the exact failure this list's `shipped` flag exists to prevent,
     // arriving by a different door: the feature was real, the names went stale.
     title: 'Deep Stack, at five prices',
+    line: 'Three times the chips and a slow clock.',
     blurb:
       'Three times the usual chips and a slow clock, from 750 up to 40,000. Post-flop poker where the stacks are deep enough to actually play it. Ordinary tables in every other way: they count towards your rank like any other.',
     shipped: true,
@@ -338,6 +344,7 @@ export const MEMBERSHIP_FEATURES: readonly MembershipFeature[] = [
     // holds the counts in the blurb to the roster.
     id: 'bots',
     title: 'Every bot, at a table you set up',
+    line: 'Beginner to advanced, each with a rating.',
     blurb:
       'Forty players from beginner to advanced, each showing the Pip Rating they play at. Pick one and play them one-on-one, or fill a table with up to seven, for chips or for nothing. Six of them are free for everyone, with some at every level; the membership opens the rest, and the table settings with them: deeper stacks, faster or slower blinds, and a bounty on every head.',
     shipped: true,
@@ -346,6 +353,7 @@ export const MEMBERSHIP_FEATURES: readonly MembershipFeature[] = [
   {
     id: 'omaha',
     title: 'Pot-Limit Omaha',
+    line: 'Four cards each. Use exactly two.',
     blurb:
       'Four cards each, and you must use exactly two of them with exactly three from the board. Pot-limit betting, deep stacks, and the same cast you already know. A genuinely different game, at The Big Pot.',
     shipped: true,
@@ -354,6 +362,7 @@ export const MEMBERSHIP_FEATURES: readonly MembershipFeature[] = [
   {
     id: 'shortdeck',
     title: 'Short Deck',
+    line: '36 cards, and a flush beats a full house.',
     blurb:
       'Thirty-six cards — the deuces through fives are thrown away — and two rules come with them: a flush beats a full house, and the ace plays low under the six, so A-6-7-8-9 is a straight. Far more of it connects. Three stakes.',
     shipped: true,
@@ -362,6 +371,7 @@ export const MEMBERSHIP_FEATURES: readonly MembershipFeature[] = [
   {
     id: 'hilo',
     title: 'Omaha Hi-Lo',
+    line: 'The best hand and the best low split the pot.',
     blurb:
       'Every pot cut in half: one half to the best hand, the other to the best low — five different ranks, all eight or lower, ace counting as one. You still use exactly two from your hand for each half, and they are rarely the same two.',
     shipped: true,
@@ -370,6 +380,7 @@ export const MEMBERSHIP_FEATURES: readonly MembershipFeature[] = [
   {
     id: 'side-tables',
     title: 'Every side table',
+    line: 'Fast, heads-up, bounty and deep.',
     blurb:
       'Fast, Heads-Up, Bounty and Deep — the game you know with one screw turned, at twelve stakes between them. None of them gate your climb up the free ladder.',
     shipped: true,
@@ -382,6 +393,7 @@ export const MEMBERSHIP_FEATURES: readonly MembershipFeature[] = [
     // blurb names every game in QUICK_GAMES; add one, name it here.
     id: 'quick-games',
     title: 'Quick games',
+    line: 'Short rounds with a score at the end.',
     blurb:
       'Short games for a spare minute, each a round with a score at the end. Poker Solitaire: 25 cards dealt one at a time onto a five by five grid, and every row and column scores as a poker hand; or a Puzzle, all 25 face up to swap until you make a target that can always be made, with a Daily puzzle that is the same for everyone. Ten Hands: ten fast hands of Hold’em against the regulars from 1,000 chips, and what you finish with is the score. Mystery Card: Hold’em where one of your two cards stays face down, to you too, until the river. Play as many rounds as you like; without the membership it is one free round of each a day. Your best is yours alone: no leaderboard, and nothing touches your Roll.',
     shipped: true,
@@ -390,6 +402,7 @@ export const MEMBERSHIP_FEATURES: readonly MembershipFeature[] = [
   {
     id: 'blackjack',
     title: 'Blackjack',
+    line: 'Three houses, each honest about its edge.',
     blurb:
       'It is not poker and we are not going to pretend otherwise: there are no opponents, no position and nothing to out-play, because the dealer draws to seventeen whatever you do. Three houses, and each one tells you its edge before you sit down. A curiosity, priced honestly.',
     shipped: true,
@@ -398,6 +411,7 @@ export const MEMBERSHIP_FEATURES: readonly MembershipFeature[] = [
   {
     id: 'coaching',
     title: 'Your report',
+    line: 'What you do well, what is costing you, and one thing to work on.',
     blurb:
       'A report on how you play, counted from every hand: what you do well, what to work on, and one thing to try for each, with the hands it happened in. It keeps to one thing at a time and shows whether that is improving since you started on it. Your first report is free; the read on each hand stays free for everyone.',
     shipped: true,
@@ -425,6 +439,7 @@ export const MEMBERSHIP_FEATURES: readonly MembershipFeature[] = [
   {
     id: 'review',
     title: 'Game review',
+    line: 'Every move you made, rated, with the best move for each mistake.',
     blurb:
       'Go back through any game you have played, move by move. Each move of yours is rated on the cards you could see, never on how the hand turned out, and every mistake shows the best move. Without the membership it is one full review a day and the summary of every game; members review every game, as often as they like. Every Hold’em table bar the bounties, and your multiplayer games, with only the cards you saw at the table.',
     shipped: true,
@@ -443,6 +458,7 @@ export const MEMBERSHIP_FEATURES: readonly MembershipFeature[] = [
     // Customise tap lands on it. No `place`: it lives in Edit player, a dialog.
     id: 'avatar',
     title: 'Build your own face',
+    line: 'Hair, hats, glasses: one feature at a time.',
     blurb:
       'Shuffle gives everybody a face. Members choose theirs one feature at a time — hair or a hat, eyes, brows, mouth, nose, glasses, beard, top and what your hands are doing — with the face drawn big while you pick. It sits with you at every table, in rooms with friends and on every hand you share.',
     shipped: true,
@@ -454,6 +470,7 @@ export const MEMBERSHIP_FEATURES: readonly MembershipFeature[] = [
     // backs outlived the rooms, and there are five categories now.
     id: 'cosmetics',
     title: 'The members’ shelf',
+    line: 'Foil card backs, gilt rings and table finishes.',
     blurb:
       'Card backs that wear a real foil, a gilt ring round your avatar, a brass dealer button, a deep sound for the table and two more table finishes. Some come with the membership; the rest the membership lets you buy with chips you won — and anything you spend chips on stays yours for good, membership or not. Nothing in the Chip Shop is ever payable in money.',
     shipped: true,
@@ -498,6 +515,24 @@ export const MEMBERSHIP_PILLARS = [
     lede: 'Host a room or a slow game whenever you like, for friends or open to anyone. Your friends join free.',
     ids: ['multiplayer'],
   },
+] as const
+
+/**
+ * The things `/membership` draws in its row of pictures, in order. One that is
+ * not for sale in a build is left out; anything not here or in a pillar is still
+ * named in the full list below them.
+ */
+export const MEMBERSHIP_SHOWCASE = [
+  'bots',
+  'omaha',
+  'shortdeck',
+  'hilo',
+  'blackjack',
+  'side-tables',
+  'rooms',
+  'quick-games',
+  'avatar',
+  'cosmetics',
 ] as const
 
 /**

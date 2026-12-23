@@ -52,7 +52,7 @@ export function TappedOmaha() {
           }
           board={
             <>
-              <Board cards={board} glow={ringed(winning.plays)} />
+              <Board size="felt" cards={board} glow={ringed(winning.plays)} />
               <TalkLine>
                 {`In Hold’em your cards make ${holdemPhrase}. Here two of your four must play, so it is ${hero.phrase}. ${outcome}`}
               </TalkLine>

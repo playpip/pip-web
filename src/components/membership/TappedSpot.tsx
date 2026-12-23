@@ -41,7 +41,7 @@ export function TappedSpot() {
           }
           board={
             <>
-              <Board cards={drill.board} slots={5} />
+              <Board size="felt" cards={drill.board} slots={5} />
               {stakes && <Pot stakes={stakes} />}
               <TalkLine>{`${opponent.name} bets ${formatChips(stakes?.toCall ?? 0)}. Call or fold?`}</TalkLine>
             </>

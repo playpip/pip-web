@@ -65,18 +65,12 @@ export function useTillPrice(website: ShownPrice): ShownPrice {
 
 /** How the price is paid and how it stops, on the web and in the store app. */
 export const PAYING_LINES = {
-  web: [
-    'Tax is inside the price, and the price is fixed in your currency: the number here is the number that leaves your bank.',
-    'Renews until you stop it. Cancel any time, from Settings, in two clicks.',
-  ],
+  web: ['Tax included. Renews until you stop it: cancel any time, from Settings, in two clicks.'],
   app: [
-    'Paid through the store, in your own currency, with tax included.',
-    'Renews until you stop it. Cancel any time in your store’s subscription settings.',
+    'Paid through the store, tax included. Renews until you stop it, in your store’s subscription settings.',
   ],
   // The lifetime note already says it never renews.
-  lifetime: [
-    'Tax is inside the price, and the price is fixed in your currency: the number here is the number that leaves your bank.',
-  ],
+  lifetime: ['Tax included.'],
 } as const
 
 // --- plans ----------------------------------------------------------------------

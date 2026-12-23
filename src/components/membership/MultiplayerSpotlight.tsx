@@ -9,10 +9,11 @@
 
 import Link from 'next/link'
 import { motion } from 'framer-motion'
-import { Globe, Hourglass, Mic, UserPlus, Users, Video } from 'lucide-react'
+import { Ticket, Users, Video } from 'lucide-react'
 import { PlayerAvatar } from '@/components/PlayerAvatar'
 import { CAST } from '@/config/cast'
 import type { MembershipFeature } from '@/config/membership'
+import { MAX_ROOM_SEATS } from '@/lib/multiplayer/room'
 import { cn } from '@/lib/utils'
 
 /** Where the five chairs sit round the oval, in percent of the frame. */
@@ -24,37 +25,11 @@ const CHAIRS = [
   { left: 50, top: 90, live: false, talking: false },
 ] as const
 
+/** What the membership adds to a table you host. The full account is the feature's blurb. */
 const POINTS = [
-  {
-    icon: Video,
-    title: 'Your camera, in your seat',
-    body: 'Turn it on and your face takes the place of your avatar. Off until you tap it.',
-  },
-  {
-    icon: Mic,
-    title: 'Talk across the table',
-    body: 'Turn your mic on and everyone in the room hears you while you play.',
-  },
-  {
-    icon: Users,
-    title: 'Friends join free',
-    body: 'Everyone else needs a free Pip account and the code. One room a week of up to four seats, without camera or voice, is free to host.',
-  },
-  {
-    icon: Hourglass,
-    title: 'A slow game',
-    body: 'An hour to a day for each move, and the clock stops in each player’s quiet hours. For friends who are never free at once.',
-  },
-  {
-    icon: UserPlus,
-    title: 'Short a player',
-    body: 'Sit one of the regulars in the empty chair. Live rooms only; a slow game is just friends.',
-  },
-  {
-    icon: Globe,
-    title: 'Open tables',
-    body: 'Open your table to anyone, or sit down at somebody else’s from the list.',
-  },
+  { icon: Video, title: 'Camera and voice' },
+  { icon: Users, title: `Up to ${MAX_ROOM_SEATS} seats` },
+  { icon: Ticket, title: 'Friends join free' },
 ] as const
 
 export function MultiplayerSpotlight({ feature }: { feature: MembershipFeature }) {
@@ -125,17 +100,15 @@ export function MultiplayerSpotlight({ feature }: { feature: MembershipFeature }
       </div>
 
       <div>
-        <p className="text-muted-foreground md:text-lg">{feature.blurb}</p>
-        <ul className="mt-6 grid gap-4 sm:grid-cols-2">
-          {POINTS.map(({ icon: Icon, title, body }) => (
-            <li key={title} className="flex gap-3">
-              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary/15 text-primary">
-                <Icon className="size-4" />
-              </span>
-              <span>
-                <span className="block text-sm font-semibold">{title}</span>
-                <span className="mt-0.5 block text-sm text-muted-foreground">{body}</span>
-              </span>
+        <p className="text-muted-foreground md:text-lg">{feature.line}</p>
+        <ul className="mt-4 flex flex-wrap gap-2">
+          {POINTS.map(({ icon: Icon, title }) => (
+            <li
+              key={title}
+              className="inline-flex items-center gap-2 rounded-full bg-foreground/[0.06] px-3.5 py-2 text-sm font-medium"
+            >
+              <Icon aria-hidden className="size-4 text-pip" />
+              {title}
             </li>
           ))}
         </ul>

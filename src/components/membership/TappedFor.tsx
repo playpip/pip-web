@@ -130,11 +130,8 @@ export function TappedFor({ price }: { price: ShownPrice }) {
   const shopItem = feature.id === 'cosmetics' && new URLSearchParams(search).has('item')
 
   return (
-    <section
-      aria-labelledby="tapped-for"
-      className="mx-auto w-full max-w-6xl scroll-mt-24 px-4 pt-6 md:px-10 md:pt-8"
-    >
-      <div className="rounded-2xl border border-pip/30 bg-pip/[0.06] px-5 py-5 md:px-7 md:py-6">
+    <section aria-labelledby="tapped-for" className="scroll-mt-24 pt-6 md:pt-8">
+      <div className="rounded-2xl border border-pip/30 bg-pip/[0.06] px-4 py-5 md:px-7 md:py-6">
         <p className="text-sm font-medium text-pip">What you tapped is part of</p>
         <h2 id="tapped-for" className="mt-1 text-2xl font-semibold tracking-tight md:text-3xl">
           {feature.title}

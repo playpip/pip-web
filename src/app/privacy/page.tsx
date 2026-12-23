@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy" updated="November 2026">
+    <LegalPage title="Privacy" updated="December 2026">
       <Section title="The short version">
         <p>
           Pip is built to need as little of your data as possible — which turns out to be almost
@@ -246,27 +246,28 @@ export default function PrivacyPage() {
           from paying, and a membership started. Paying needs an account, so we also count whether
           they were signed out when they opened it, and whether they tapped to create an account
           from it. We count whether they scrolled down as far as the join button, whether they
-          pressed join, and whether the plans were opened from the welcome steps. When one of the
-          day’s free games is used up we show a card saying so, and we count that the free table
-          card was shown, that the free table card was tapped, that the free room card was shown,
-          that the free room card was tapped, that the free quick match card was shown, that the
-          free quick match card was tapped, that the free round card was shown and that the free
-          round card was tapped. On the lobby, a card showing what your report found is offered
-          once, and we count that it was shown, that it was tapped and that it was put away. We also
-          count that someone chose the lifetime membership on the membership page. For each quick
-          game we count that a round of it was started and finished: that someone started a round of
-          Poker Solitaire, that someone finished a round of Poker Solitaire, that someone started a
-          round of Ten Hands, that someone finished a round of Ten Hands, that someone started a
-          round of Mystery Card and that someone finished a round of Mystery Card. A guest at the
-          end of a friend’s room game sees a card about hosting their own, and we count that the
-          hosting card was shown, that its open a room button was tapped and that its membership
-          button was tapped. When someone tries to join a room with no seats left, we count that a
-          full room turned someone away. Before your first free report opens, the lobby shows how
-          many hands it needs, and we count that the free report card on the lobby was shown and
-          that the free report card on the lobby was tapped. A member’s lobby has a card for their
-          report and their last session, and we count that the member card was shown, that its
-          report row was tapped and that its review row was tapped, and at the end of a run that the
-          report button on the end card was tapped. A session review opens on a summary, and we
+          tapped the join link at the top of it or the one that stays at the foot of a phone’s
+          screen, whether they pressed join, and whether the plans were opened from the welcome
+          steps. When one of the day’s free games is used up we show a card saying so, and we count
+          that the free table card was shown, that the free table card was tapped, that the free
+          room card was shown, that the free room card was tapped, that the free quick match card
+          was shown, that the free quick match card was tapped, that the free round card was shown
+          and that the free round card was tapped. On the lobby, a card showing what your report
+          found is offered once, and we count that it was shown, that it was tapped and that it was
+          put away. We also count that someone chose the lifetime membership on the membership page.
+          For each quick game we count that a round of it was started and finished: that someone
+          started a round of Poker Solitaire, that someone finished a round of Poker Solitaire, that
+          someone started a round of Ten Hands, that someone finished a round of Ten Hands, that
+          someone started a round of Mystery Card and that someone finished a round of Mystery Card.
+          A guest at the end of a friend’s room game sees a card about hosting their own, and we
+          count that the hosting card was shown, that its open a room button was tapped and that its
+          membership button was tapped. When someone tries to join a room with no seats left, we
+          count that a full room turned someone away. Before your first free report opens, the lobby
+          shows how many hands it needs, and we count that the free report card on the lobby was
+          shown and that the free report card on the lobby was tapped. A member’s lobby has a card
+          for their report and their last session, and we count that the member card was shown, that
+          its report row was tapped and that its review row was tapped, and at the end of a run that
+          the report button on the end card was tapped. A session review opens on a summary, and we
           count that the review summary was shown and that a review was started. Without the
           membership one full review a day is free, and we count that the day’s free review was
           started, that the note that the day’s free review is used was shown and that its

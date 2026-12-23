@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { MarketingFrame } from '@/components/marketing/LegalPage'
 import { MembershipScreen } from '@/components/membership/MembershipScreen'
+import { membershipSamples } from '@/lib/membership/pageSamples'
 import { contentAlternates, contentSocial, APP_BANNER } from '@/config/site'
 
 // The membership page.
@@ -43,7 +44,7 @@ export const metadata: Metadata = {
 export default function MembershipPage() {
   return (
     <MarketingFrame>
-      <MembershipScreen />
+      <MembershipScreen samples={membershipSamples()} />
     </MarketingFrame>
   )
 }

@@ -45,7 +45,7 @@ export function TappedHiLo() {
           }
           board={
             <>
-              <Board cards={board} />
+              <Board size="felt" cards={board} />
               <TalkLine>{hiLoLine(showdown, opponent.name)}</TalkLine>
             </>
           }

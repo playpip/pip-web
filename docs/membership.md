@@ -257,7 +257,7 @@ free member table's shape applied to the report: one whole thing, never a slice.
 In the week to 1 November `/membership` had 28 tabs, 2 scrolled to Join and none pressed it;
 the welcome flow's membership step was seen 69 times and tapped through twice. So:
 
-- **`/membership`** is now the headline with the plans and Join beside it, then what was
+- **`/membership`** (until 2026-12-23, see below) was the headline with the plans and Join beside it, then what was
   tapped (`TappedFor`), then two pillars (`MEMBERSHIP_PILLARS`: "Get better" and "Play with
   friends, no limits"), every other feature as one compact list, free against member row by
   row (`lib/membership/compare.ts`, counted from the configs), and the questions. Each feature
@@ -265,6 +265,34 @@ the welcome flow's membership step was seen 69 times and tapped through twice. S
 - **The welcome step** is two cards of equal size: the membership with its price and three
   lines (`MEMBER_LINES`, the report first), and Free with what stays free. Free starts picked,
   as before; nothing is hidden behind either.
+
+## The page shows rather than tells (2026-12-23)
+
+On a phone the page was ten screens and about a thousand words, and the plans came before
+anything they buy. It is now, in order: the headline over **one marked hand** with Join and the
+price under it; what was tapped (`TappedFor`); four pictures of getting better; a row of the
+games, bots and things to wear (`MEMBERSHIP_SHOWCASE`), swiped on a phone; friends; the plans;
+six comparison rows (`lead` in `compare.ts`) with the rest folded; the questions. From `lg` up
+the plans sit beside the headline as before.
+
+- **The words are each feature's `line`**, in `config/membership.ts`. Its `blurb`, the full
+  account, is in one fold ("Everything included, in full") and in the answer to a tap.
+- **The pictures are the product's own output** (`lib/membership/pageSamples.ts`): the review
+  marks the hand, the report reads the counts, the drill deals the spot, the lesson's words are
+  the lesson's. The page works them out when it is built, so none of that code reaches the
+  browser through them. `tests/membershipSamples.test.ts` holds each to its story.
+- **Join comes along on a phone** (`JoinBar`), because the plans moved down and in the week to 1
+  November almost nobody scrolled to them. It is a slim bar while neither the hero's Join nor the
+  plans are on screen. It is `sticky` in `<main>`, so it never covers the footer, and members and
+  builds with nothing to sell never see it.
+
+⚠️ `membership-join-seen` counts the till coming into view, and from this date that is further
+down a phone. Compare it across the change with the two events below in mind.
+
+| Event | Sent when |
+|---|---|
+| `membership-hero-join-tapped` | Join under the hero's hand was tapped (phones and tablets) |
+| `membership-bar-join-tapped` | Join on the bar was tapped |
 
 ## Five-Card Draw is free (2026-12-20)
 

@@ -35,6 +35,8 @@ const DESCRIBED_ON_PRIVACY: Record<string, string> = {
   'membership-viewed-signed-out': 'whether they were signed out when they opened it',
   'membership-signup-tapped': 'whether they tapped to create an account from it',
   'membership-join-seen': 'whether they scrolled down as far as the join button',
+  'membership-hero-join-tapped': 'whether they tapped the join link at the top of it',
+  'membership-bar-join-tapped': 'the one that stays at the foot of a phone’s screen',
   'membership-join-tapped': 'whether they pressed join',
   'welcome-plans-opened': 'whether the plans were opened from the welcome steps',
   'checkout-opened': 'someone went to pay',

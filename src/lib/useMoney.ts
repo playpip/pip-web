@@ -1,4 +1,5 @@
-'use client'
+// No `'use client'`: nothing here touches React or the browser, and a server page
+// (`/membership`) works its pictures out with code that formats chips.
 
 /**
  * The chip formatter: `formatChips(1200)` → "1,200". Balances are play-money
