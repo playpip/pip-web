@@ -11,6 +11,7 @@
 // (Will, 2026-12-23: the tray this replaced covered the roster and never closed).
 
 import { useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Check, ChevronRight, Lock, Star, X } from 'lucide-react'
@@ -181,14 +182,18 @@ export function PlayBots() {
       {!wide && (
         <>
           {mode === TABLE && picked.length > 0 && (
-            <TableBar
-              setup={setup}
-              onNext={() => {
-                sound.play('tap')
-                setPeekId(null)
-                setSheetOpen(true)
-              }}
-            />
+            <>
+              {/* The bar floats, so the last row needs room to scroll clear of it. */}
+              <div aria-hidden className="h-16 shrink-0" />
+              <TableBar
+                setup={setup}
+                onNext={() => {
+                  sound.play('tap')
+                  setPeekId(null)
+                  setSheetOpen(true)
+                }}
+              />
+            </>
           )}
           <SetupSheet setup={setup} open={sheetOpen} onOpenChange={setSheetOpen} />
         </>
@@ -672,12 +677,13 @@ function About({ bot }: { bot: Bot }) {
 
 /**
  * On a phone, filling a table: one slim row over the tab bar, so the roster stays
- * in reach while you pick. Sticky rather than fixed, so it follows whichever
- * element scrolls (the store app scrolls <main>, the web the page).
+ * in reach while you pick. Fixed to the screen from <body>, exactly as the tab bar
+ * under it is: in the store app <main> is the scroller, and a sticky row stops
+ * above its bottom padding, a tab bar's height too high.
  */
 function TableBar({ setup, onNext }: { setup: Setup; onNext: () => void }) {
-  return (
-    <div className="sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-20 mt-6 flex items-center gap-2 rounded-full border border-foreground/15 bg-popover p-1.5 shadow-2xl shadow-black/60 lg:hidden">
+  return createPortal(
+    <div className="fixed inset-x-6 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-20 mx-auto flex max-w-md items-center gap-2 rounded-full border border-foreground/15 bg-popover p-1.5 shadow-2xl shadow-black/60 lg:hidden">
       <button
         type="button"
         onClick={setup.clear}
@@ -708,6 +714,7 @@ function TableBar({ setup, onNext }: { setup: Setup; onNext: () => void }) {
         Next
         <ChevronRight className="size-4" />
       </button>
-    </div>
+    </div>,
+    document.body,
   )
 }
