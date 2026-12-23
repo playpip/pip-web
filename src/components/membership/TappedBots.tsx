@@ -1,59 +1,66 @@
 'use client'
 
-// Who there is to play and what you can set, under the answer to a tap on a
-// locked bot or on the table settings. Counted from the roster and the options
-// themselves (`config/bots.ts`), so the page cannot promise one that is not
-// there. Read-only: pills, not buttons, as in `TappedMultiplayer`.
-//
-// Loaded on its own (`next/dynamic` in TappedFor), like the other samples.
+// Who there is to play, under a tap on a locked bot or on the table settings:
+// their faces, level by level, with the ratings they play at, and what you can
+// set. Counted from the roster and the options themselves (`config/bots.ts`), so
+// the page cannot promise one that is not there.
 
-import {
-  BOT_DEPTHS,
-  BOT_LEVELS,
-  BOT_SPEEDS,
-  BOTS,
-  botRating,
-  levelOf,
-  MAX_BOTS,
-} from '@/config/bots'
+import { Facts, Stage } from '@/components/membership/Stage'
+import { PlayerAvatar } from '@/components/PlayerAvatar'
+import { BOT_DEPTHS, BOT_LEVELS, BOTS, botRating, levelOf, MAX_BOTS } from '@/config/bots'
+import { characterById } from '@/config/cast'
 
+const SHOWN = 5
 const number = (n: number) => n.toLocaleString('en-GB')
 
-export function TappedBots() {
-  const levels = BOT_LEVELS.map((level) => {
-    const bots = BOTS.filter((bot) => levelOf(bot) === level.id)
-    const ratings = bots.map(botRating)
-    const range = `${number(Math.min(...ratings))} to ${number(Math.max(...ratings))}`
-    return `${bots.length} ${level.title.toLowerCase()}, ${range}`
-  })
-  const rows: readonly (readonly [string, readonly string[]])[] = [
-    ['Who you can play', levels],
-    ['At once', [`Up to ${MAX_BOTS}`]],
-    ['Stacks', BOT_DEPTHS.map((n) => `${n}×`)],
-    ['Blinds', BOT_SPEEDS.map((speed) => speed.word)],
-    ['Bounty', ['None', 'Up to a quarter of the buy-in']],
-  ]
+const LEVELS = BOT_LEVELS.map((level) => {
+  const bots = BOTS.filter((bot) => levelOf(bot) === level.id)
+  const ratings = bots.map(botRating)
+  return {
+    id: level.id,
+    title: level.title,
+    count: bots.length,
+    range: `${number(Math.min(...ratings))}–${number(Math.max(...ratings))}`,
+    faces: bots
+      .map((bot) => characterById(bot.id))
+      .filter((c) => c !== undefined)
+      .slice(0, SHOWN),
+  }
+})
 
+export function TappedBots() {
   return (
-    <figure className="mt-5 rounded-xl border border-foreground/10 bg-background/60 px-4 py-4">
-      <figcaption className="text-sm text-muted-foreground">Everything you can pick.</figcaption>
-      <dl className="mt-3 flex flex-col gap-3">
-        {rows.map(([row, options]) => (
-          <div key={row}>
-            <dt className="text-sm font-medium">{row}</dt>
-            <dd className="mt-1.5 flex flex-wrap gap-1.5">
-              {options.map((option) => (
-                <span
-                  key={option}
-                  className="rounded-full bg-foreground/[0.06] px-3 py-1 text-xs font-semibold tabular-nums text-muted-foreground"
-                >
-                  {option}
-                </span>
+    <Stage>
+      <ul className="flex flex-col gap-4 p-4">
+        {LEVELS.map((level) => (
+          <li key={level.id}>
+            <p className="flex items-baseline justify-between text-sm">
+              <span className="font-semibold">{level.title}</span>
+              <span className="tabular-nums text-muted-foreground">rated {level.range}</span>
+            </p>
+            <div className="mt-2 grid grid-cols-6 place-items-center gap-1">
+              {level.faces.map((face) => (
+                <PlayerAvatar
+                  key={face.id}
+                  spec={face.avatar}
+                  size={48}
+                  className="h-auto w-full max-w-12"
+                />
               ))}
-            </dd>
-          </div>
+              <span className="grid aspect-square w-full max-w-12 place-items-center rounded-full bg-foreground/10 text-sm font-semibold tabular-nums">
+                +{level.count - level.faces.length}
+              </span>
+            </div>
+          </li>
         ))}
-      </dl>
-    </figure>
+      </ul>
+      <Facts
+        facts={[
+          ['at your table', `Up to ${MAX_BOTS}`],
+          ['the chips', `Up to ${Math.max(...BOT_DEPTHS)}×`],
+          ['on every head', 'Bounties'],
+        ]}
+      />
+    </Stage>
   )
 }

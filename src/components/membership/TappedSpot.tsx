@@ -9,7 +9,9 @@
 // Loaded on its own (`next/dynamic` in TappedFor), so the drill generator and
 // its range model reach the browser only for somebody who tapped this padlock.
 
+import { Stage } from '@/components/membership/Stage'
 import { useState } from 'react'
+import { Choice } from '@/components/membership/Pictures'
 import { Board, Felt, Holding, Pot, TalkLine } from '@/components/drills/felt'
 import { Opponent, opponentFor } from '@/components/drills/riverSeat'
 import { cardBackById } from '@/config/cardBacks'
@@ -25,11 +27,8 @@ export function TappedSpot() {
   const stakes = drill.stakes
 
   return (
-    <figure className="mt-5 rounded-xl border border-foreground/10 bg-background/60 py-4">
-      <figcaption className="px-4 text-sm text-muted-foreground">
-        One of the spots, as the pack deals it.
-      </figcaption>
-      <div className="mt-3 flex flex-col">
+    <Stage className="py-5">
+      <div className="flex flex-col">
         <Felt
           across={
             <Opponent
@@ -59,9 +58,11 @@ export function TappedSpot() {
           }
         />
       </div>
-      <p className="mt-3 px-4 text-sm text-muted-foreground">
-        Answer it in the pack and you see what they were betting with.
-      </p>
-    </figure>
+      <div aria-hidden className="mx-auto mt-4 flex max-w-sm gap-2 px-4">
+        {drill.choices.map((c) => (
+          <Choice key={c.id}>{c.label}</Choice>
+        ))}
+      </div>
+    </Stage>
   )
 }

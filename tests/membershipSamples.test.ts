@@ -34,11 +34,23 @@ test('the drill and the lesson each ask something', (t) => {
 })
 
 test('everything drawn on the page is a real feature with a line to go under it', (t) => {
-  for (const id of [...MEMBERSHIP_SHOWCASE, ...MEMBERSHIP_PILLARS.flatMap((p) => p.ids)]) {
-    const feature = MEMBERSHIP_FEATURES.find((f) => f.id === id)
-    t.truthy(feature?.line, `${id} has no line`)
-    t.true((feature?.line?.length ?? 0) <= 70, `${id}'s line is a paragraph`)
+  const ids = MEMBERSHIP_FEATURES.map((f) => f.id)
+  for (const id of [...MEMBERSHIP_SHOWCASE, ...MEMBERSHIP_PILLARS.flatMap((p) => p.ids)])
+    t.true(ids.includes(id), id)
+  for (const { id, line } of MEMBERSHIP_FEATURES) {
+    t.truthy(line, `${id} has no line`)
+    t.true(line.length <= 70, `${id}'s line is a paragraph`)
   }
+})
+
+test('every feature a lock can open on has a picture there', (t) => {
+  const code = readFileSync(
+    new URL('../src/components/membership/TappedFor.tsx', import.meta.url),
+    'utf-8',
+  )
+  const pictures = code.slice(code.indexOf('min-h-48'), code.indexOf('{children}'))
+  for (const { id, shipped } of MEMBERSHIP_FEATURES)
+    if (shipped) t.true(pictures.includes(`feature.id === '${id}' &&`), `${id} has no picture`)
 })
 
 test('the comparison opens on a few rows, not all of them', (t) => {

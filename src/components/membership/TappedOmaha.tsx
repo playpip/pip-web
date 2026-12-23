@@ -8,6 +8,7 @@
 // Loaded on its own (`next/dynamic` in TappedFor), so the evaluator and the
 // cast reach the browser only for somebody who tapped this padlock.
 
+import { Stage } from '@/components/membership/Stage'
 import { Board, Felt, Holding, TalkLine, cardKey } from '@/components/drills/felt'
 import { rosterFor } from '@/config/cast'
 import { BIG_POT } from '@/config/venues'
@@ -35,11 +36,8 @@ export function TappedOmaha() {
         : `${opponent.name} takes it with ${them.phrase}.`
 
   return (
-    <figure className="mt-5 rounded-xl border border-foreground/10 bg-background/60 py-4">
-      <figcaption className="px-4 text-sm text-muted-foreground">
-        One showdown at The Big Pot.
-      </figcaption>
-      <div className="mt-3 flex flex-col">
+    <Stage className="py-5">
+      <div className="flex flex-col">
         <Felt
           across={
             <Holding
@@ -54,7 +52,7 @@ export function TappedOmaha() {
             <>
               <Board size="felt" cards={board} glow={ringed(winning.plays)} />
               <TalkLine>
-                {`In Hold’em your cards make ${holdemPhrase}. Here two of your four must play, so it is ${hero.phrase}. ${outcome}`}
+                {`In Hold’em you make ${holdemPhrase}. Here two of your four must play: ${hero.phrase}. ${outcome}`}
               </TalkLine>
             </>
           }
@@ -69,9 +67,6 @@ export function TappedOmaha() {
           }
         />
       </div>
-      <p className="mt-3 px-4 text-sm text-muted-foreground">
-        Ringed: the two from each hand that play, and the three from the board that win it.
-      </p>
-    </figure>
+    </Stage>
   )
 }

@@ -1,71 +1,45 @@
 'use client'
 
-// The answer to the tap, above everything else on the page.
+// The answer to the tap, in place of the page's own headline.
 //
-// Every padlock in the app goes to `/membership`, and until this the page
-// opened the same way whatever was tapped: a hero, four counts, a list of
-// tools, and the thing you asked about somewhere below. A locked tap carries
-// `?for=<feature id>` now (`membershipFor` in config/membership.ts), and this
-// puts that feature's own entry first, in the words the list below already
-// uses, with the price next to it.
+// Every padlock in the app goes to `/membership` with `?for=<feature id>`
+// (`membershipFor` in config/membership.ts). Until 2026-12-23 the answer was a
+// box under the headline: the feature's whole blurb, then lists of what it
+// holds, 619 pixels down a phone. Now the tapped thing *is* the top of the page:
+// its name, one line, a picture of it, and Join. The blurb and the lists are in
+// a fold under that.
 //
-// **It renders nothing without a `?for=` it recognises**, and nothing before
+// A tap that names something narrower than its feature gets that thing's own
+// name and line: a drill (`&drill=`), a twist (`&table=`), a lesson
+// (`&lesson=`) or a shop item (`&item=`).
+//
+// **`useTapped` is null without a `?for=` it recognises**, and before
 // hydration, so the static HTML and the markdown mirror are the plain page for
 // everybody. The query string is read from `window.location` rather than
-// `useSearchParams`, which would suspend the prerendered page (the same reason
-// `Join` reads `?joined=1` this way).
+// `useSearchParams`, which would suspend the prerendered page.
+//
+// **Each picture loads on its own**, on the client, so nobody's page carries
+// the drill generator, the course or the shop but the one who tapped it. Every
+// one is drawn from the product's own code and configs, never typed out.
 //
 // A tap on the review also names the session already kept on this device
-// (`waitingSessionLine`), read from local storage after hydration. Nothing is
-// sent anywhere.
-//
-// A tap on Calling the river also deals one spot from it (`TappedSpot`), loaded
-// only then, so nobody else's page carries the drill generator. A tap on The
-// Big Pot deals one Omaha showdown (`TappedOmaha`) the same way, and a tap on
-// Short Deck one showdown where its flush rule decides the pot (`TappedShortDeck`).
-//
-// A tap on any other paid drill lands on "Every drill", whose blurb lists nine
-// of them, so the tap also names its kind (`&drill=`, `tappedDrill`) and this
-// says which one it was, with one spot from it where the shared felt can draw
-// one (`TappedDrillSpot`, `SAMPLED_DRILLS`).
-//
-// A tap on a twist (Fast, Heads-Up, Bounty, Deep) lands on "Every side table",
-// whose blurb names all four, so it names its family too (`&table=`,
-// `tappedFamily`): the family's own note from the shelf, and its tables.
-//
-// A tap on a Deep Stack table lists its five prices (`TappedDeepStack`), each
-// against the ladder table it is taken from.
-//
-// A tap on The Split deals one Hi-Lo showdown where the pot is cut in half
-// (`TappedHiLo`), loaded the same way as the Omaha showdown. Five-Card Draw
-// had one too until it went free (2026-12-20); its hand is on `/five-card-draw`.
-//
-// A tap on a locked lesson names the lesson the same way (`&lesson=`,
-// `TappedLesson`), loaded only then, so nobody else's page carries the course.
-//
-// A tap on a locked Chip Shop item names it the same way (`&item=`,
-// `TappedShopItem`), with which of the shelf's two deals it is.
-//
-// A tap on the report shows one (`TappedCoaching`): a made-up player's counts,
-// read by the report's own code, loaded the same way. Under it, that the first
-// full report of your own is free (lib/membership/freeReport).
-//
-// A tap on hosting lists the rules a host sets (`TappedMultiplayer`), from the
-// lists the room itself is opened with, and a tap on a locked bot
-// lists who there is and what you can set (`TappedBots`), from the roster's.
-//
-// A tap on Blackjack lists its three houses and their edges (`TappedBlackjack`),
-// from the rules the table is dealt by.
+// (`waitingSessionLine`), read from local storage. Nothing is sent anywhere.
 
 import dynamic from 'next/dynamic'
+import { ChevronDown, Star } from 'lucide-react'
+import { MistakePicture } from '@/components/membership/Pictures'
+import { RoomPicture, RoomPoints } from '@/components/membership/MultiplayerSpotlight'
 import { SAMPLED_DRILLS, tappedDrill } from '@/config/drills'
-import { tappedFeature } from '@/config/membership'
-import { familyTableNames, tappedFamily } from '@/config/venues'
+import { tappedLesson } from '@/config/lessons'
+import { type MembershipFeature, tappedFeature } from '@/config/membership'
+import { tappedShopItem, tappedShopLine } from '@/config/shop'
+import { tappedFamily } from '@/config/venues'
 import { FREE_REPORT_COPY } from '@/lib/membership/freeReport'
-import type { ShownPrice } from '@/lib/membership/store'
+import type { MembershipSamples } from '@/lib/membership/pageSamples'
 import { waitingSessionLine } from '@/lib/review/highlights'
 import { loadReview } from '@/lib/review/session'
 import { useHydrated } from '@/lib/useHydrated'
+import { useMoney } from '@/lib/useMoney'
 
 const TappedSpot = dynamic(() => import('./TappedSpot').then((m) => m.TappedSpot), {
   ssr: false,
@@ -95,13 +69,11 @@ const TappedLesson = dynamic(() => import('./TappedLesson').then((m) => m.Tapped
   ssr: false,
 })
 
-const TappedShopItem = dynamic(() => import('./TappedShopItem').then((m) => m.TappedShopItem), {
-  ssr: false,
-})
-
 const TappedMultiplayer = dynamic(
   () => import('./TappedMultiplayer').then((m) => m.TappedMultiplayer),
-  { ssr: false },
+  {
+    ssr: false,
+  },
 )
 
 const TappedBots = dynamic(() => import('./TappedBots').then((m) => m.TappedBots), {
@@ -116,67 +88,155 @@ const TappedCoaching = dynamic(() => import('./TappedCoaching').then((m) => m.Ta
   ssr: false,
 })
 
-export function TappedFor({ price }: { price: ShownPrice }) {
+const TappedFamily = dynamic(() => import('./TappedFamily').then((m) => m.TappedFamily), {
+  ssr: false,
+})
+
+const TappedQuick = dynamic(() => import('./TappedQuick').then((m) => m.TappedQuick), {
+  ssr: false,
+})
+
+const TappedGodView = dynamic(() => import('./TappedGodView').then((m) => m.TappedGodView), {
+  ssr: false,
+})
+
+const TappedDaily = dynamic(() => import('./TappedDaily').then((m) => m.TappedDaily), {
+  ssr: false,
+})
+
+const TappedGraph = dynamic(() => import('./TappedGraph').then((m) => m.TappedGraph), {
+  ssr: false,
+})
+
+const TappedAvatar = dynamic(() => import('./TappedWear').then((m) => m.TappedAvatar), {
+  ssr: false,
+})
+
+const TappedShelf = dynamic(() => import('./TappedWear').then((m) => m.TappedShelf), {
+  ssr: false,
+})
+
+/** What was tapped to get here, or null for the plain page. */
+export function useTapped(): MembershipFeature | null {
   const hydrated = useHydrated()
-  const search = hydrated ? window.location.search : ''
-  const feature = tappedFeature(search)
-  // Back from checkout the same `?for=` rides along, and the answer to it is
-  // the link in the welcome box, not the price again.
-  if (!feature || new URLSearchParams(search).has('joined')) return null
+  if (!hydrated) return null
+  // Back from checkout the same `?for=` rides along, on the way to the welcome.
+  if (new URLSearchParams(window.location.search).has('joined')) return null
+  return tappedFeature(window.location.search)
+}
+
+/** The tapped thing's own name and line, where the tap named one inside its feature. */
+function named(feature: MembershipFeature, search: string): { title: string; line: string } {
+  const drill = tappedDrill(search)
+  if (drill) return { title: drill.title, line: drill.blurb }
+  const family = tappedFamily(search)
+  if (family) return { title: family.name, line: family.short }
+  const lesson = tappedLesson(search)
+  if (lesson) return { title: lesson.title, line: lesson.blurb }
+  const item = tappedShopItem(search)
+  if (item)
+    return {
+      title: item.name,
+      line: item.blurb.replace(/\s*Comes with the membership\.$/, ''),
+    }
+  return feature
+}
+
+export function TappedFor({
+  feature,
+  samples,
+  children,
+}: {
+  feature: MembershipFeature
+  samples: MembershipSamples
+  /** The price and Join, under the picture. */
+  children: React.ReactNode
+}) {
+  const { search } = window.location
+  const { title, line } = named(feature, search)
   const waiting = feature.id === 'review' ? waitingSessionLine(loadReview()) : null
   const drill = tappedDrill(search)
-  const family = tappedFamily(search)
-  const lesson = feature.id === 'lessons' && new URLSearchParams(search).has('lesson')
-  const shopItem = feature.id === 'cosmetics' && new URLSearchParams(search).has('item')
 
   return (
-    <section aria-labelledby="tapped-for" className="scroll-mt-24 pt-6 md:pt-8">
-      <div className="rounded-2xl border border-pip/30 bg-pip/[0.06] px-4 py-5 md:px-7 md:py-6">
-        <p className="text-sm font-medium text-pip">What you tapped is part of</p>
-        <h2 id="tapped-for" className="mt-1 text-2xl font-semibold tracking-tight md:text-3xl">
-          {feature.title}
-        </h2>
-        <p className="mt-2 leading-relaxed text-muted-foreground">{feature.blurb}</p>
-        {waiting && <p className="mt-3 font-medium tabular-nums text-foreground">{waiting}</p>}
+    <>
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-pip/30 bg-pip/[0.08] px-3 py-1 text-xs font-medium">
+        <Star className="size-3 fill-pip text-pip" />
+        Part of the membership
+      </span>
+      <h1
+        id="tapped-for"
+        className="mt-3 text-balance text-[2.1rem] font-semibold leading-tight tracking-tight md:mt-4 md:text-5xl"
+      >
+        {title}
+      </h1>
+      <p className="mt-2 max-w-xl text-base text-muted-foreground md:text-lg">{line}</p>
+      {waiting && <p className="mt-2 font-medium tabular-nums">{waiting}</p>}
+      {feature.id === 'coaching' && <p className="mt-2 font-medium">{FREE_REPORT_COPY.offer}</p>}
+
+      {/* The height is held while a picture loads, so Join does not jump. */}
+      <div className="mt-5 min-h-48 w-full max-w-xl md:mt-7">
+        {feature.id === 'review' && <MistakePicture sample={samples.mistake} />}
+        {feature.id === 'multiplayer' && (
+          <>
+            <RoomPicture />
+            <RoomPoints />
+          </>
+        )}
+        {feature.id === 'bots' && <TappedBots />}
+        {feature.id === 'coaching' && <TappedCoaching />}
         {feature.id === 'river' && <TappedSpot />}
+        {feature.id === 'drills' &&
+          (drill && SAMPLED_DRILLS.includes(drill.id) ? (
+            <TappedDrillSpot kind={drill} />
+          ) : (
+            // No drill named, or one with no spot of its own to deal.
+            <TappedSpot />
+          ))}
+        {feature.id === 'lessons' && <TappedLesson search={search} />}
         {feature.id === 'omaha' && <TappedOmaha />}
         {feature.id === 'shortdeck' && <TappedShortDeck />}
         {feature.id === 'hilo' && <TappedHiLo />}
-        {drill && (
-          <p className="mt-3 leading-relaxed text-muted-foreground">
-            You tapped <span className="font-medium text-foreground">{drill.title}</span>.{' '}
-            {drill.blurb}
-          </p>
-        )}
-        {drill && SAMPLED_DRILLS.includes(drill.id) && <TappedDrillSpot kind={drill} />}
-        {family && (
-          <p className="mt-3 leading-relaxed text-muted-foreground">
-            You tapped <span className="font-medium text-foreground">{family.name}</span>.{' '}
-            {family.note} The tables:{' '}
-            {new Intl.ListFormat('en-GB').format(familyTableNames(family))}.
-          </p>
-        )}
-        {feature.id === 'rooms' && <TappedDeepStack />}
-        {lesson && <TappedLesson search={search} />}
-        {shopItem && <TappedShopItem search={search} />}
-        {feature.id === 'coaching' && <TappedCoaching />}
-        {feature.id === 'coaching' && (
-          <p className="mt-3 font-medium text-foreground">{FREE_REPORT_COPY.offer}</p>
-        )}
-        {feature.id === 'multiplayer' && <TappedMultiplayer />}
-        {feature.id === 'bots' && <TappedBots />}
         {feature.id === 'blackjack' && <TappedBlackjack />}
-        <p className="mt-4 text-sm text-muted-foreground">
-          It comes with everything else on this page, for{' '}
-          <span className="font-semibold tabular-nums text-foreground">{price.monthly}</span> a
-          month or{' '}
-          <span className="font-semibold tabular-nums text-foreground">{price.annual}</span> a year.{' '}
-          <a href="#plans" className="underline underline-offset-2 hover:text-foreground">
-            See the plans
-          </a>
-          .
-        </p>
+        {feature.id === 'rooms' && <TappedDeepStack />}
+        {feature.id === 'side-tables' && <TappedFamily family={tappedFamily(search)} />}
+        {feature.id === 'quick-games' && <TappedQuick />}
+        {feature.id === 'avatar' && <TappedAvatar />}
+        {feature.id === 'cosmetics' && <TappedShelf search={search} />}
+        {feature.id === 'god-view' && <TappedGodView />}
+        {feature.id === 'daily-reward' && <TappedDaily />}
+        {feature.id === 'progress' && <TappedGraph of="drill" />}
+        {feature.id === 'rating' && <TappedGraph of="rating" />}
       </div>
-    </section>
+
+      {children}
+
+      <details className="group mt-3 w-full max-w-xl">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
+          The details
+          <ChevronDown className="size-4 transition-transform group-open:rotate-180" />
+        </summary>
+        <TapDetails feature={feature} search={search} />
+      </details>
+    </>
+  )
+}
+
+/** The full account, for whoever wants it: the blurb, and what a tap's own thing adds to it. */
+function TapDetails({ feature, search }: { feature: MembershipFeature; search: string }) {
+  const money = useMoney()
+  const family = tappedFamily(search)
+  const item = tappedShopItem(search)
+  return (
+    <div className="space-y-3 pb-2 text-sm leading-relaxed text-muted-foreground">
+      {family && <p>{family.note}</p>}
+      {item && (
+        <p>
+          {item.name}
+          {tappedShopLine(item, money)}
+        </p>
+      )}
+      <p>{feature.blurb}</p>
+      {feature.id === 'multiplayer' && <TappedMultiplayer />}
+    </div>
   )
 }

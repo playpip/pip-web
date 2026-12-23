@@ -8,10 +8,11 @@
 // Loaded on its own (`next/dynamic` in TappedFor), so the evaluators and the
 // cast reach the browser only for somebody who tapped this padlock.
 
+import { Stage } from '@/components/membership/Stage'
 import { Board, Felt, Holding, TalkLine, cardKey } from '@/components/drills/felt'
 import { rosterFor } from '@/config/cast'
 import { HI_LO_TABLES } from '@/config/venues'
-import { hiLoLine, hiLoSample } from '@/lib/membership/hiLoSample'
+import { hiLoSample } from '@/lib/membership/hiLoSample'
 import type { Card } from '@/lib/poker/cards'
 
 // Fixed, so the page is the same hand for everybody and a reviewer can check
@@ -28,11 +29,8 @@ export function TappedHiLo() {
   const { board, hero, them } = showdown
 
   return (
-    <figure className="mt-5 rounded-xl border border-foreground/10 bg-background/60 py-4">
-      <figcaption className="px-4 text-sm text-muted-foreground">
-        One showdown at The Split.
-      </figcaption>
-      <div className="mt-3 flex flex-col">
+    <Stage className="py-5">
+      <div className="flex flex-col">
         <Felt
           across={
             <Holding
@@ -46,7 +44,7 @@ export function TappedHiLo() {
           board={
             <>
               <Board size="felt" cards={board} />
-              <TalkLine>{hiLoLine(showdown, opponent.name)}</TalkLine>
+              <TalkLine>{`${opponent.name} takes the high half. You take the low.`}</TalkLine>
             </>
           }
           hero={
@@ -60,9 +58,6 @@ export function TappedHiLo() {
           }
         />
       </div>
-      <p className="mt-3 px-4 text-sm text-muted-foreground">
-        Ringed: the two from each hand that win its half.
-      </p>
-    </figure>
+    </Stage>
   )
 }

@@ -15,7 +15,9 @@
 // Loaded on its own (`next/dynamic` in TappedFor), so the drill generators
 // reach the browser only for somebody who tapped a locked drill.
 
+import { Stage } from '@/components/membership/Stage'
 import { useMemo, useState } from 'react'
+import { Choice } from '@/components/membership/Pictures'
 import { BetOpponent, betOpponentFor } from '@/components/drills/BetPack'
 import { Board, Felt, Holding, Pot, TalkLine } from '@/components/drills/felt'
 import { OPEN_WHERE, openFaces } from '@/components/drills/OpenPack'
@@ -37,11 +39,8 @@ export function TappedDrillSpot({ kind }: { kind: DrillKind }) {
   const [drill] = useState(() => drillSample(kind.id))
 
   return (
-    <figure className="mt-5 rounded-xl border border-foreground/10 bg-background/60 py-4">
-      <figcaption className="px-4 text-sm text-muted-foreground">
-        One of the spots, as the drill deals it.
-      </figcaption>
-      <div className="mt-3 flex flex-col">
+    <Stage className="py-5">
+      <div className="flex flex-col">
         {kind.id === OPEN_PACK_ID ? (
           <OpenSpot drill={drill} />
         ) : kind.id === SHOVE_PACK_ID ? (
@@ -52,10 +51,15 @@ export function TappedDrillSpot({ kind }: { kind: DrillKind }) {
           <FeltSpot kind={kind} drill={drill} />
         )}
       </div>
-      <p className="mt-3 px-4 text-sm text-muted-foreground">
-        Answer it in the drill and it shows you why.
-      </p>
-    </figure>
+      {/* The answers as the drill puts them, to look at and not to press. */}
+      {drill.choices.length <= 4 && drill.choices.every((c) => c.cards.length === 0) && (
+        <div aria-hidden className="mx-auto mt-4 flex max-w-sm gap-2 px-4">
+          {drill.choices.map((c) => (
+            <Choice key={c.id}>{c.label}</Choice>
+          ))}
+        </div>
+      )}
+    </Stage>
   )
 }
 

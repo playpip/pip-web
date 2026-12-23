@@ -42,7 +42,7 @@ const Label = ({ children }: { children: React.ReactNode }) => (
 )
 
 /** An answer as the drill and the lesson show one, but not one you can press. */
-const Choice = ({ children }: { children: React.ReactNode }) => (
+export const Choice = ({ children }: { children: React.ReactNode }) => (
   <span className="flex h-9 flex-1 items-center justify-center rounded-xl bg-foreground/[0.08] text-sm font-semibold">
     {children}
   </span>
@@ -80,11 +80,19 @@ const STREETS = { preflop: 'Before the flop', flop: 'Flop', turn: 'Turn', river:
 
 /** Where a made-up player's chips go, one bar a street, from the report's own reading. */
 function ReportPicture({ sample }: { sample: MembershipSamples['report'] }) {
-  const worst = Math.max(...sample.streets.map((s) => s.bbPer100), 0.1)
   return (
     <div className="flex w-full flex-col gap-2.5">
       <Label>Example: big blinds lost per 100 hands</Label>
-      {sample.streets.map((s, i) => (
+      <StreetBars streets={sample.streets} />
+    </div>
+  )
+}
+
+export function StreetBars({ streets }: { streets: MembershipSamples['report']['streets'] }) {
+  const worst = Math.max(...streets.map((s) => s.bbPer100), 0.1)
+  return (
+    <div className="flex w-full flex-col gap-2.5">
+      {streets.map((s, i) => (
         <div key={s.street} className="flex items-center gap-3 text-sm">
           <span className="w-28 shrink-0 text-muted-foreground">{STREETS[s.street]}</span>
           <span className="flex min-w-0 flex-1 items-center gap-2">
@@ -149,7 +157,11 @@ function DrillPicture({ sample }: { sample: MembershipSamples['drill'] }) {
   )
 }
 
-function LessonPicture({ sample }: { sample: MembershipSamples['lesson'] }) {
+export function LessonPicture({
+  sample,
+}: {
+  sample: MembershipSamples['lesson'] & { board?: string[] }
+}) {
   const webb = characterById('webb')
   return (
     <div className="flex w-full flex-col gap-3">
@@ -159,6 +171,9 @@ function LessonPicture({ sample }: { sample: MembershipSamples['lesson'] }) {
           {sample.say}
         </p>
       </div>
+      {sample.board && sample.board.length > 0 && (
+        <Cards cards={sample.board} className="min-[22rem]:pl-14" />
+      )}
       <div className="flex items-center justify-between gap-3 min-[22rem]:pl-14">
         <Cards cards={sample.hole} />
         <span className="text-sm font-semibold">{sample.ask}</span>

@@ -250,8 +250,8 @@ export interface MembershipFeature {
   title: string
   /** One line. What you get, in plain words, no adjectives doing work. */
   blurb: string
-  /** A handful of words, under a picture on `/membership`. The blurb is the full account. */
-  line?: string
+  /** A handful of words, under its picture on `/membership`. The blurb is the full account. */
+  line: string
   /** Live in the app right now. Nothing else may be advertised. */
   shipped: boolean
   /**
@@ -319,6 +319,7 @@ export const MEMBERSHIP_FEATURES: readonly MembershipFeature[] = [
     // asks, and the one the report's leak cards send you to.
     id: 'river',
     title: 'Calling the river',
+    line: 'A big bet on the last card. Call or fold, then see what they had.',
     blurb:
       'A bet in front of you on the last card, and nothing left to come. A short lesson, then ten spots on the felt: fold or call, and see exactly what they were betting with — the value hands you beat, the misses, the hands that beat you. Only ever asked where the answer holds whether they bluff a little or a lot.',
     shipped: true,
@@ -423,6 +424,7 @@ export const MEMBERSHIP_FEATURES: readonly MembershipFeature[] = [
     // a build that has the rating switched on: see `needs`.
     id: 'rating',
     title: 'Your Pip Rating, in full',
+    line: 'See it day by day, and what is moving it.',
     blurb:
       'Everyone gets a Pip Rating, from how close each call, fold and opening move is to the best play, and a place on the leaderboard. Members also see it drawn day by day, and which kinds of decision are moving it, so you know what to work on.',
     shipped: true,
@@ -431,6 +433,7 @@ export const MEMBERSHIP_FEATURES: readonly MembershipFeature[] = [
   {
     id: 'progress',
     title: 'A rating on every drill that prices a hand',
+    line: 'Every paid drill keeps a rating that moves as you do.',
     blurb:
       'The eight membership drills each keep a rating that moves both ways, and your stats draw it spot by spot, next to how often you are right and your best run, the same way they already do for the two free drills. No streaks and no clock: it is exactly where you left it whenever you come back.',
     shipped: true,
@@ -448,6 +451,7 @@ export const MEMBERSHIP_FEATURES: readonly MembershipFeature[] = [
   {
     id: 'god-view',
     title: 'Watch it out after you bust',
+    line: 'Bust, and watch it to the end with every card face up.',
     blurb:
       'Stay at the table when you are knocked out and see it played down to one, every hand face up. Tap anyone still in for their cards and their chance of taking it. Only ever once you are out, so there is nothing to act on.',
     shipped: true,
@@ -480,6 +484,7 @@ export const MEMBERSHIP_FEATURES: readonly MembershipFeature[] = [
     // every claim. The streak items are the same for everybody.
     id: 'daily-reward',
     title: 'Double daily rewards',
+    line: 'Twice the chips, every day you come back.',
     blurb:
       'Come back each day and claim chips counted in buy-ins at your table: one on day 1, three by day 7, and three every day after that while the streak lasts. Members get double, so six buy-ins a day once the week is done. The streak items and the Regulars’ Table are the same for everybody.',
     shipped: true,

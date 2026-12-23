@@ -1,33 +1,29 @@
 'use client'
 
-// The lesson somebody tapped, named under "Lessons with Webb": its own line
-// from the shelf, how many questions Webb stops to ask, and the practice it ends
-// in. The feature's blurb covers all eight, so without this the page answered
-// a tap on Bluffing with the course.
-//
-// Loaded on its own (`next/dynamic` in TappedFor), so the lesson scripts reach
-// the browser only for somebody who tapped a locked lesson.
+// A question from the lesson that was tapped, in the lesson's own words: the
+// shortest one Webb asks with cards on the table. Loaded on its own, so nobody
+// else's page carries the course.
 
-import { drillKind } from '@/config/drills'
-import { lessonQuestions, tappedLesson } from '@/config/lessons'
+import { LessonPicture } from '@/components/membership/Pictures'
+import { Stage } from '@/components/membership/Stage'
+import { LESSONS, tappedLesson } from '@/config/lessons'
 
 export function TappedLesson({ search }: { search: string }) {
-  const lesson = tappedLesson(search)
-  if (!lesson) return null
-  const asks = lessonQuestions(lesson)
-  const practice = lesson.practice ? drillKind(lesson.practice) : null
-
+  const lesson = tappedLesson(search) ?? LESSONS.find((l) => l.membersOnly)
+  const beat = lesson?.beats
+    .filter((b) => b.ask && b.scene)
+    .toSorted((a, b) => a.say.length - b.say.length)[0]
+  if (!beat?.scene || !beat.ask) return null
   return (
-    <p className="mt-3 leading-relaxed text-muted-foreground">
-      You tapped <span className="font-medium text-foreground">{lesson.title}</span>. {lesson.blurb}{' '}
-      Webb stops to ask you {asks} questions
-      {practice ? (
-        <>
-          , and it ends in <span className="font-medium text-foreground">{practice.title}</span>.
-        </>
-      ) : (
-        '.'
-      )}
-    </p>
+    <Stage className="p-4">
+      <LessonPicture
+        sample={{
+          say: beat.say,
+          hole: [...beat.scene.hero],
+          board: [...(beat.scene.board ?? [])],
+          ask: beat.ask.prompt,
+        }}
+      />
+    </Stage>
   )
 }

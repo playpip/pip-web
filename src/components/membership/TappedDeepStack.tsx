@@ -1,52 +1,64 @@
 'use client'
 
-// The five Deep Stack prices, under the answer to a tap on one of its tables.
-// The blurb above says three times the chips from 750 to 40,000; this lists
-// each price with its chips and blinds, and the ladder table it is taken from
-// (`deepStackTwin`), so a buyer can place it against a table they already know.
-// Read from `DEEP_STACK_TABLES`, the list the tables are dealt by, so the page
-// cannot quote a stack the table does not have.
-//
-// Loaded on its own (`next/dynamic` in TappedFor), like the other samples.
+// Three times the chips, drawn: the stack you sit with on the ladder beside the
+// one you sit with here for the same price, then all five prices. Every number
+// is the table's own (`DEEP_STACK_TABLES`).
 
+import { Stage } from '@/components/membership/Stage'
 import { DEEP_STACK_TABLES, deepStackTwin } from '@/config/venues'
 import { useMoney } from '@/lib/useMoney'
 
+const CHIPS_ON_THE_LADDER = 5
+
+function Stack({ chips, label, count }: { chips: number; label: string; count: string }) {
+  return (
+    <div className="flex flex-col items-center gap-2.5">
+      <span aria-hidden className="flex flex-col-reverse">
+        {Array.from({ length: chips }, (_, i) => (
+          <span
+            key={i}
+            className="-mt-0.5 h-3 w-16 rounded-[50%/60%] border border-dashed border-foreground/50 bg-pip shadow-[0_2px_0_var(--color-table-shade)]"
+          />
+        ))}
+      </span>
+      <span className="text-center">
+        <span className="block text-lg font-semibold tabular-nums">{count}</span>
+        <span className="block text-xs text-muted-foreground">{label}</span>
+      </span>
+    </div>
+  )
+}
+
 export function TappedDeepStack() {
   const money = useMoney()
-  const level = DEEP_STACK_TABLES[0]?.handsPerLevel
-
+  const table = DEEP_STACK_TABLES[0]
+  const twin = table && deepStackTwin(table)
+  if (!table || !twin) return null
+  const stack = table.startingStack ?? table.buyIn
   return (
-    <figure className="mt-5 rounded-xl border border-foreground/10 bg-background/60 px-4 py-4">
-      <figcaption className="text-sm text-muted-foreground">
-        The five prices, and the table each one is taken from.
-      </figcaption>
-      <ul className="mt-3 flex flex-col gap-2">
-        {DEEP_STACK_TABLES.map((table) => {
-          const twin = deepStackTwin(table)
-          return (
-            <li key={table.id} className="rounded-2xl border border-foreground/10 px-4 py-3">
-              <span className="flex items-baseline justify-between gap-3">
-                <span className="font-semibold tabular-nums">{money(table.buyIn)} to sit</span>
-                <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                  {money(table.startingStack ?? table.buyIn)} chips
-                </span>
-              </span>
-              {twin && (
-                <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">
-                  {twin.name}’s players and blinds ({money(table.smallBlind)}/
-                  {money(table.bigBlind)}). There you’d sit with {money(twin.buyIn)}.
-                </span>
-              )}
-            </li>
-          )
-        })}
+    <Stage>
+      <div className="flex items-end justify-center gap-12 px-4 pb-4 pt-6">
+        <Stack chips={CHIPS_ON_THE_LADDER} count={money(twin.buyIn)} label={twin.name} />
+        <Stack
+          chips={Math.round((CHIPS_ON_THE_LADDER * stack) / twin.buyIn)}
+          count={money(stack)}
+          label="Deep Stack"
+        />
+      </div>
+      <p className="pb-4 text-center text-sm">Same {money(table.buyIn)} to sit down.</p>
+      <ul
+        aria-label="The five prices"
+        className="flex flex-wrap justify-center gap-1.5 border-t border-foreground/[0.08] bg-background/40 px-3 py-3"
+      >
+        {DEEP_STACK_TABLES.map((t) => (
+          <li
+            key={t.id}
+            className="rounded-full bg-foreground/[0.08] px-2.5 py-1 text-xs font-semibold tabular-nums"
+          >
+            {money(t.buyIn)}
+          </li>
+        ))}
       </ul>
-      {level && (
-        <p className="mt-4 text-sm text-muted-foreground">
-          The blinds go up every {level} hands. Long enough to play a hand rather than shove it.
-        </p>
-      )}
-    </figure>
+    </Stage>
   )
 }

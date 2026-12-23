@@ -270,7 +270,7 @@ the welcome flow's membership step was seen 69 times and tapped through twice. S
 
 On a phone the page was ten screens and about a thousand words, and the plans came before
 anything they buy. It is now, in order: the headline over **one marked hand** with Join and the
-price under it; what was tapped (`TappedFor`); four pictures of getting better; a row of the
+price under it (or what was tapped, `TappedFor`); four pictures of getting better; a row of the
 games, bots and things to wear (`MEMBERSHIP_SHOWCASE`), swiped on a phone; friends; the plans;
 six comparison rows (`lead` in `compare.ts`) with the rest folded; the questions. From `lg` up
 the plans sit beside the headline as before.
@@ -281,6 +281,11 @@ the plans sit beside the headline as before.
   marks the hand, the report reads the counts, the drill deals the spot, the lesson's words are
   the lesson's. The page works them out when it is built, so none of that code reaches the
   browser through them. `tests/membershipSamples.test.ts` holds each to its story.
+- **A tap on a lock replaces the headline** (`TappedFor`). It was a box under it: the whole blurb
+  and then lists, a screen down a phone. Now the tapped thing's own name, one line, a picture of
+  it and Join are the top of the page, and the blurb and lists are folded ("The details"). Every
+  shipped feature has a picture, and `tests/membershipSamples.test.ts` fails without one. Each
+  loads on its own, so nobody else's page carries it.
 - **Join comes along on a phone** (`JoinBar`), because the plans moved down and in the week to 1
   November almost nobody scrolled to them. It is a slim bar while neither the hero's Join nor the
   plans are on screen. It is `sticky` in `<main>`, so it never covers the footer, and members and

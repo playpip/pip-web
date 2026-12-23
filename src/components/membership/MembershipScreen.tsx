@@ -52,7 +52,7 @@ import {
 } from 'lucide-react'
 import { Reveal } from '@/components/Reveal'
 import { VenueArt } from '@/components/menu/VenueArt'
-import { TappedFor } from '@/components/membership/TappedFor'
+import { TappedFor, useTapped } from '@/components/membership/TappedFor'
 import { MultiplayerSpotlight } from '@/components/membership/MultiplayerSpotlight'
 import { YourFinding } from '@/components/membership/YourFinding'
 import { FeaturePicture, MistakePicture } from '@/components/membership/Pictures'
@@ -193,8 +193,6 @@ export function MembershipScreen({ samples }: { samples: MembershipSamples }) {
           <Hero samples={samples} price={price} />
 
           <div className="min-w-0 lg:col-span-2">
-            <TappedFor price={price} />
-
             {better && (
               <Section id={better.id} title={better.title}>
                 <PillarGrid features={better.features} samples={samples} />
@@ -249,8 +247,9 @@ export function MembershipScreen({ samples }: { samples: MembershipSamples }) {
 
 // --- hero -----------------------------------------------------------------------
 
-/** The headline and one marked hand. On a phone the price and the way to the plans are under it. */
+/** What was tapped to get here, or the headline and one marked hand. On a phone the price and the way to the plans are under it. */
 function Hero({ samples, price }: { samples: MembershipSamples; price: ShownPrice }) {
+  const tapped = useTapped()
   return (
     // CSS rather than Framer, so the headline is in the static HTML at full
     // opacity and does not wait for hydration (globals.css).
@@ -262,21 +261,30 @@ function Hero({ samples, price }: { samples: MembershipSamples; price: ShownPric
         aria-hidden
         className="pointer-events-none absolute left-1/4 top-0 -z-10 size-[44rem] -translate-x-1/2 -translate-y-1/3 rounded-full bg-[radial-gradient(circle,color-mix(in_oklch,var(--color-pip)_20%,transparent),transparent_65%)] blur-2xl"
       />
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-foreground/10 bg-foreground/[0.04] px-3 py-1 text-xs font-medium text-muted-foreground backdrop-blur">
-        <Star className="size-3 fill-pip text-pip" />
-        Pip Membership
-      </span>
-      <h1 className="mt-3 text-balance text-[2.1rem] font-semibold leading-tight tracking-tight md:mt-4 md:text-6xl">
-        Get better at poker.
-      </h1>
-      <p className="mt-2 max-w-xl text-base text-muted-foreground md:mt-4 md:text-lg">
-        Find out what is costing you, and what to do instead. The core game stays free, for good.
-      </p>
-      <div className="mt-5 w-full md:mt-8">
-        <MistakePicture sample={samples.mistake} />
-      </div>
-      <HeroJoin price={price} />
-      <YourFinding />
+      {tapped ? (
+        <TappedFor feature={tapped} samples={samples}>
+          <HeroJoin price={price} />
+        </TappedFor>
+      ) : (
+        <>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-foreground/10 bg-foreground/[0.04] px-3 py-1 text-xs font-medium text-muted-foreground backdrop-blur">
+            <Star className="size-3 fill-pip text-pip" />
+            Pip Membership
+          </span>
+          <h1 className="mt-3 text-balance text-[2.1rem] font-semibold leading-tight tracking-tight md:mt-4 md:text-6xl">
+            Get better at poker.
+          </h1>
+          <p className="mt-2 max-w-xl text-base text-muted-foreground md:mt-4 md:text-lg">
+            Find out what is costing you, and what to do instead. The core game stays free, for
+            good.
+          </p>
+          <div className="mt-5 w-full md:mt-8">
+            <MistakePicture sample={samples.mistake} />
+          </div>
+          <HeroJoin price={price} />
+          <YourFinding />
+        </>
+      )}
     </section>
   )
 }

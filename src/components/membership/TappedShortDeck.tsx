@@ -9,6 +9,7 @@
 // Loaded on its own (`next/dynamic` in TappedFor), so the evaluator and the
 // cast reach the browser only for somebody who tapped this padlock.
 
+import { Stage } from '@/components/membership/Stage'
 import { Board, Felt, Holding, TalkLine, cardKey } from '@/components/drills/felt'
 import { rosterFor } from '@/config/cast'
 import { SHORT_DECK_TABLES } from '@/config/venues'
@@ -36,11 +37,8 @@ export function TappedShortDeck() {
         : `${opponent.name} takes it with ${them.phrase}.`
 
   return (
-    <figure className="mt-5 rounded-xl border border-foreground/10 bg-background/60 py-4">
-      <figcaption className="px-4 text-sm text-muted-foreground">
-        One showdown at Short Deck.
-      </figcaption>
-      <div className="mt-3 flex flex-col">
+    <Stage className="py-5">
+      <div className="flex flex-col">
         <Felt
           across={
             <Holding
@@ -55,7 +53,7 @@ export function TappedShortDeck() {
             <>
               <Board size="felt" cards={board} glow={ringed(winning.plays)} />
               <TalkLine>
-                {`In Hold’em, ${them.phrase} takes this pot. Here a suit has nine cards, not thirteen, so ${hero.phrase} is the rarer hand and outranks it. ${outcome}`}
+                {`In Hold’em ${them.phrase} takes this. Here ${hero.phrase} beats it. ${outcome}`}
               </TalkLine>
             </>
           }
@@ -70,9 +68,6 @@ export function TappedShortDeck() {
           }
         />
       </div>
-      <p className="mt-3 px-4 text-sm text-muted-foreground">
-        Ringed: the five cards that play on each side.
-      </p>
-    </figure>
+    </Stage>
   )
 }

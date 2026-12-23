@@ -32,86 +32,93 @@ const POINTS = [
   { icon: Ticket, title: 'Friends join free' },
 ] as const
 
-export function MultiplayerSpotlight({ feature }: { feature: MembershipFeature }) {
+/** The lobby a host sees: the table, who is in, and the code. */
+export function RoomPicture() {
   const faces = CAST.slice(0, CHAIRS.length)
   return (
-    <div className="grid items-center gap-6 md:grid-cols-[1.1fr_1fr] md:gap-10">
-      <div
-        data-mirror="skip"
-        aria-hidden
-        className="relative mx-auto aspect-[16/11] w-full max-w-xl"
-      >
-        {/* The oval, lit in the brand colour like a table finish. */}
-        <div className="absolute inset-[12%_10%] rounded-[50%] bg-[color-mix(in_oklab,var(--color-pip)_22%,var(--color-table-cloth))] shadow-[inset_0_2px_30px_var(--color-table-shade),0_20px_60px_-20px_var(--color-table-shade)] ring-[6px] ring-[color-mix(in_oklab,var(--color-table-shade)_80%,transparent)]" />
-        <div className="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1">
-          <span className="text-3xs uppercase tracking-[0.25em] text-muted-foreground md:text-2xs">
-            Room code
-          </span>
-          <span className="font-mono text-xl font-semibold tracking-[0.3em] md:text-3xl">
-            4YDW82
-          </span>
-        </div>
-        {CHAIRS.map((chair, i) => {
-          const face = faces[i]
-          if (!face) return null
-          return (
-            <motion.div
-              key={face.id}
-              initial={{ opacity: 0, scale: 0.6 }}
-              whileInView={{ opacity: 1, scale: 1 }}
-              viewport={{ once: true }}
-              transition={{ type: 'spring', stiffness: 360, damping: 22, delay: 0.08 * i }}
-              className="absolute -translate-x-1/2 -translate-y-1/2"
-              style={{ left: `${chair.left}%`, top: `${chair.top}%` }}
+    <div data-mirror="skip" aria-hidden className="relative mx-auto aspect-[16/11] w-full max-w-xl">
+      {/* The oval, lit in the brand colour like a table finish. */}
+      <div className="absolute inset-[12%_10%] rounded-[50%] bg-[color-mix(in_oklab,var(--color-pip)_22%,var(--color-table-cloth))] shadow-[inset_0_2px_30px_var(--color-table-shade),0_20px_60px_-20px_var(--color-table-shade)] ring-[6px] ring-[color-mix(in_oklab,var(--color-table-shade)_80%,transparent)]" />
+      <div className="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1">
+        <span className="text-3xs uppercase tracking-[0.25em] text-muted-foreground md:text-2xs">
+          Room code
+        </span>
+        <span className="font-mono text-xl font-semibold tracking-[0.3em] md:text-3xl">4YDW82</span>
+      </div>
+      {CHAIRS.map((chair, i) => {
+        const face = faces[i]
+        if (!face) return null
+        return (
+          <motion.div
+            key={face.id}
+            initial={{ opacity: 0, scale: 0.6 }}
+            whileInView={{ opacity: 1, scale: 1 }}
+            viewport={{ once: true }}
+            transition={{ type: 'spring', stiffness: 360, damping: 22, delay: 0.08 * i }}
+            className="absolute -translate-x-1/2 -translate-y-1/2"
+            style={{ left: `${chair.left}%`, top: `${chair.top}%` }}
+          >
+            <div
+              className={cn(
+                'relative rounded-full shadow-lg shadow-table-shade/70 ring-2',
+                chair.talking ? 'ring-primary/80' : 'ring-table-shade',
+              )}
             >
-              <div
-                className={cn(
-                  'relative rounded-full shadow-lg shadow-table-shade/70 ring-2',
-                  chair.talking ? 'ring-primary/80' : 'ring-table-shade',
-                )}
-              >
-                <PlayerAvatar spec={face.avatar} size={chair.live ? 64 : 52} />
-                {chair.live && (
-                  <span className="absolute -bottom-0.5 -right-0.5 grid size-5 place-items-center rounded-full bg-primary text-primary-foreground shadow-md">
-                    <Video className="size-3" />
-                  </span>
-                )}
-              </div>
-              {chair.talking && (
-                <span className="absolute -right-6 top-1 flex items-end gap-0.5" aria-hidden>
-                  {[6, 10, 7].map((h, k) => (
-                    <motion.span
-                      key={k}
-                      className="w-0.5 rounded-full bg-primary/80"
-                      animate={{ height: [h * 0.5, h, h * 0.5] }}
-                      transition={{
-                        duration: 0.9,
-                        repeat: Number.POSITIVE_INFINITY,
-                        delay: k * 0.15,
-                      }}
-                      style={{ height: h }}
-                    />
-                  ))}
+              <PlayerAvatar spec={face.avatar} size={chair.live ? 64 : 52} />
+              {chair.live && (
+                <span className="absolute -bottom-0.5 -right-0.5 grid size-5 place-items-center rounded-full bg-primary text-primary-foreground shadow-md">
+                  <Video className="size-3" />
                 </span>
               )}
-            </motion.div>
-          )
-        })}
-      </div>
+            </div>
+            {chair.talking && (
+              <span className="absolute -right-6 top-1 flex items-end gap-0.5" aria-hidden>
+                {[6, 10, 7].map((h, k) => (
+                  <motion.span
+                    key={k}
+                    className="w-0.5 rounded-full bg-primary/80"
+                    animate={{ height: [h * 0.5, h, h * 0.5] }}
+                    transition={{
+                      duration: 0.9,
+                      repeat: Number.POSITIVE_INFINITY,
+                      delay: k * 0.15,
+                    }}
+                    style={{ height: h }}
+                  />
+                ))}
+              </span>
+            )}
+          </motion.div>
+        )
+      })}
+    </div>
+  )
+}
+
+export function RoomPoints() {
+  return (
+    <ul className="mt-4 flex flex-wrap gap-2">
+      {POINTS.map(({ icon: Icon, title }) => (
+        <li
+          key={title}
+          className="inline-flex items-center gap-2 rounded-full bg-foreground/[0.06] px-3.5 py-2 text-sm font-medium"
+        >
+          <Icon aria-hidden className="size-4 text-pip" />
+          {title}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+export function MultiplayerSpotlight({ feature }: { feature: MembershipFeature }) {
+  return (
+    <div className="grid items-center gap-6 md:grid-cols-[1.1fr_1fr] md:gap-10">
+      <RoomPicture />
 
       <div>
         <p className="text-muted-foreground md:text-lg">{feature.line}</p>
-        <ul className="mt-4 flex flex-wrap gap-2">
-          {POINTS.map(({ icon: Icon, title }) => (
-            <li
-              key={title}
-              className="inline-flex items-center gap-2 rounded-full bg-foreground/[0.06] px-3.5 py-2 text-sm font-medium"
-            >
-              <Icon aria-hidden className="size-4 text-pip" />
-              {title}
-            </li>
-          ))}
-        </ul>
+        <RoomPoints />
         {feature.place && (
           <Link
             href={feature.place.href}
