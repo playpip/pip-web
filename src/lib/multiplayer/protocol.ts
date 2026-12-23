@@ -60,6 +60,8 @@ export type ClientMessage =
   /** Block a person: no camera or voice between you, now or in your rooms. */
   | { t: 'block'; id: string }
   | { t: 'leave' }
+  /** The host closes the room for everybody, before the deal. */
+  | { t: 'close' }
   | { t: 'media'; media: MediaState }
   /** A WebRTC offer, answer or candidate for one other seat. Passed on untouched. */
   | { t: 'signal'; to: string; data: unknown }
@@ -285,6 +287,7 @@ export function parseClientMessage(raw: unknown): ClientMessage | null {
     }
     case 'start':
     case 'leave':
+    case 'close':
     case 'seen':
     case 'ping':
       return { t: m.t }

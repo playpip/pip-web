@@ -23,6 +23,7 @@ import {
   AWAY_AFTER_TIMEOUTS,
   block,
   blockedBetween,
+  closeRoom,
   configure,
   DEFAULT_SETTINGS,
   createRoom,
@@ -588,6 +589,12 @@ export class PokerRoom extends DurableObject<Env> {
         ws.serializeAttachment({ ...a, media: OFF } satisfies Attachment)
         ws.close(1000, 'left')
         return
+      }
+      case 'close': {
+        // Saving a closed room closes every socket at it, and takes it off everybody's lists.
+        const result = closeRoom(room, userId)
+        if (!result.ok) return this.fail(ws, result.error)
+        return this.save(result.state)
       }
       case 'media': {
         // Camera and mic are for friends who invited each other (a private

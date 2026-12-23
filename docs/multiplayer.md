@@ -56,7 +56,8 @@ whether the table is open to anyone or for friends with the code.
 
 - **Back keeps the room open** for its host until the deal (`RoomScreen` `waitingHost`). **Leave
   this room** (the door in the bar) gives the seat up: the room passes to whoever has been there
-  longest, or closes if nobody is. A guest's Back still gives up their seat.
+  longest, or closes if nobody is. With somebody else seated it asks first: **Close for
+  everyone** (`closeRoom`, host only, before the deal) or **Just leave**. A guest's Back still gives up their seat.
 - **It waits in Your games**, on Home and the hub, for the host only: the room sends their index a
   card marked `live` (`indexHost` in `rooms/src/room.ts`, `liveCardHolder`) until it is dealt or
   closed. It never counts as a slow game.

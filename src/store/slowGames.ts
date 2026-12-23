@@ -22,6 +22,8 @@ interface SlowGamesStore {
   fresh: boolean
   refresh: () => Promise<void>
   dismiss: (code: string) => void
+  /** Off the list on this device only: the room is telling the server itself. */
+  drop: (code: string) => void
   /** Signed out: nothing to show. */
   clear: () => void
 }
@@ -78,10 +80,13 @@ export const useSlowGames = create<SlowGamesStore>((set, get) => ({
       })
     return inflight
   },
-  dismiss: (code) => {
+  drop: (code) => {
     const games = get().games.filter((g) => g.code !== code)
     write(games)
     set({ games })
+  },
+  dismiss: (code) => {
+    get().drop(code)
     void dismissSlowGame(code)
   },
   clear: () => {

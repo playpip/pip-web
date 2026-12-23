@@ -544,6 +544,13 @@ export function leave(state: RoomState, userId: string, now: number): RoomState 
   return state.phase === 'playing' ? retime(next, now) : bump(next)
 }
 
+/** The host closes the room for everybody. Only before the deal: after it, there is a game to finish. */
+export function closeRoom(state: RoomState, userId: string): Result {
+  if (!hosted(state) || state.hostUserId !== userId) return fail('not-host')
+  if (state.phase !== 'lobby') return fail('started')
+  return ok(schedule({ ...state, phase: 'closed' }, null, null))
+}
+
 /**
  * The host removes somebody. Before the deal the seat is freed; once it is
  * dealt they are folded through the hand in progress and then out, exactly as

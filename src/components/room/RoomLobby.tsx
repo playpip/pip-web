@@ -13,6 +13,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { Check, Copy, LogOut, Plus, Share2, Users, X } from 'lucide-react'
 import { AppBar, AppBarAction } from '@/components/AppBar'
 import { InviteFriendsDialog } from '@/components/social/InviteFriendsDialog'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { TableStyleContext } from '@/components/table/parts'
 import { TableFelt, TableRoom } from '@/components/table/surface'
 import { avatarRingById, dealerButtonById } from '@/config/cosmetics'
@@ -47,6 +48,7 @@ export function RoomLobby({
   live,
   onLeave,
   onLeaveGame,
+  onClose,
 }: {
   view: RoomView
   live: boolean
@@ -54,6 +56,8 @@ export function RoomLobby({
   onLeave: () => void
   /** Where Back keeps your seat: give it up on purpose. */
   onLeaveGame?: () => void
+  /** The host: close the room for everybody. */
+  onClose: () => void
 }) {
   const money = useMoney()
   const isMobile = useIsMobile()
@@ -127,6 +131,10 @@ export function RoomLobby({
   // Friends on Pip get a push and a Join; the link is for everybody else.
   const hasFriendsList = useSocial((s) => Boolean(s.me))
   const [inviting, setInviting] = useState(false)
+  // Leaving with people seated: close it for them, or pass it on.
+  const [asking, setAsking] = useState(false)
+  // Who the room passes to: whoever has been here longest (`leave` in lib/multiplayer/room).
+  const heir = view.isHost ? others.find((p) => !p.bot) : undefined
 
   const link = inviteLink(view.code)
   const share = async () => {
@@ -169,7 +177,8 @@ export function RoomLobby({
                   label={slow ? 'Leave this game' : 'Leave this room'}
                   onClick={() => {
                     sound.play('tap')
-                    onLeaveGame()
+                    if (heir) setAsking(true)
+                    else onLeaveGame()
                   }}
                 >
                   <LogOut className="size-4" />
@@ -420,6 +429,36 @@ export function RoomLobby({
             </p>
           )}
         </div>
+        <Dialog open={asking && heir !== undefined} onOpenChange={setAsking}>
+          <DialogContent className="sm:max-w-sm">
+            <DialogHeader>
+              <DialogTitle>{slow ? 'Close this game?' : 'Close this room?'}</DialogTitle>
+            </DialogHeader>
+            <p className="text-sm text-muted-foreground">
+              Close it for everyone, or leave and {heir?.name} becomes the host.
+            </p>
+            <div className="mt-2 flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  sound.play('tap')
+                  onClose()
+                }}
+                className="rounded-2xl bg-primary py-3 font-semibold text-primary-foreground transition hover:bg-primary/90"
+              >
+                Close for everyone
+              </button>
+              <button
+                onClick={() => {
+                  sound.play('tap')
+                  onLeaveGame?.()
+                }}
+                className="rounded-2xl bg-foreground/[0.08] py-3 font-semibold transition hover:bg-foreground/[0.14]"
+              >
+                Just leave
+              </button>
+            </div>
+          </DialogContent>
+        </Dialog>
         <InviteFriendsDialog
           open={inviting}
           onOpenChange={setInviting}

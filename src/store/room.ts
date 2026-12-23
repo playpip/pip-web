@@ -53,6 +53,8 @@ interface RoomStore {
   enter: (code: string) => void
   /** Stand up: the seat is freed before the deal, folded for after it. */
   leave: () => void
+  /** The host, before the deal: close the room for everybody at it. */
+  closeRoom: () => void
   /**
    * Close the table without standing up. A slow game's seat is yours whether
    * the screen is open or not, and so is a live room you opened until it is
@@ -355,6 +357,11 @@ export const useRoom = create<RoomStore>((set, get) => {
       if (code) closeRoomReview(code)
       teardown()
       set({ code: null, connection: 'idle', view: null, media: {}, error: null })
+    },
+
+    closeRoom: () => {
+      send({ t: 'close' })
+      get().exit()
     },
 
     exit: () => {

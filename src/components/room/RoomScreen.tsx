@@ -137,6 +137,16 @@ export function RoomScreen() {
     router.push(slow ? '/game' : '/game/multiplayer')
   }
 
+  /** The host's, before the deal: nobody keeps a seat and the code stops working. */
+  const closeForAll = () => {
+    if (!code) return
+    setLeaving(true)
+    useMedia.getState().stop()
+    useSlowGames.getState().drop(code)
+    useRoom.getState().closeRoom()
+    router.push(slow ? '/game' : '/game/multiplayer')
+  }
+
   /**
    * To this game's session review. From the end screen a slow game keeps your
    * seat, as Back does, and a fast one is over for you, so the seat goes. From
@@ -182,6 +192,7 @@ export function RoomScreen() {
           live={live || (canShow && view.isHost)}
           onLeave={goBack}
           onLeaveGame={leaveGame}
+          onClose={closeForAll}
         />
       ) : view.hand ? (
         <RoomTable

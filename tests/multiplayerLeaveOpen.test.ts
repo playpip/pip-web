@@ -2,7 +2,9 @@ import test from 'ava'
 import { VENUES } from '@/config/venues'
 import { mulberry32 } from '@/lib/poker/cards'
 import { joinedPush } from '@/lib/multiplayer/nudges'
+import { parseClientMessage } from '@/lib/multiplayer/protocol'
 import {
+  closeRoom,
   createRoom,
   disconnect,
   IDLE_EXPIRE_MS,
@@ -80,4 +82,19 @@ test('what the host is told when somebody joins', (t) => {
   t.is(joinedPush({ ...news, name: '' }), null)
   t.is(joinedPush({ ...news, code: 'nope' }), null)
   t.is(joinedPush(null), null)
+})
+
+test('the host can close the room for everybody, before the deal only', (t) => {
+  t.deepEqual(parseClientMessage(JSON.stringify({ t: 'close' })), { t: 'close' })
+  for (const kind of ['private', 'slow'] as const) {
+    const s = must(join(open(kind), person(1), 0))
+    t.deepEqual(closeRoom(s, 'user-1'), { ok: false, error: 'not-host' })
+    const closed = must(closeRoom(s, 'user-0'))
+    t.is(closed.phase, 'closed')
+    t.is(closed.dueAt, null)
+    t.is(liveCardHolder(closed), null)
+    t.false(join(closed, person(2), 0).ok)
+    const dealt = must(start(s, 'user-0', 0, mulberry32(1)))
+    t.deepEqual(closeRoom(dealt, 'user-0'), { ok: false, error: 'started' })
+  }
 })
