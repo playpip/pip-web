@@ -16,14 +16,14 @@
 //   lands in your quiet hours is dropped (the table is gone by morning); the
 //   rest wait them out.
 // - **Somebody joining a table you opened** while you are not at it (Will,
-//   2026-12-23). Under the Friends switch, once per person per table, with the
-//   same quiet hours rule as a challenge: a live table's is dropped, a slow
-//   game's waits.
+//   2026-12-23). Under the Friends switch, once per person per table, and a
+//   live table's goes even in your quiet hours (Will, 2026-12-23): you opened
+//   it within the last two hours and are waiting. A slow game's waits.
 // - **Open tables** (Will, 2026-11-23): somebody opened a table to anyone.
 //   A friend's comes under the Friends switch, at most one an hour; anybody
 //   else's only with Open tables switched on, at most one every three hours.
 //   Dropped in your quiet hours: an open table fills or goes.
-// - Every one of them waits out your quiet hours, like a slow game's.
+// - Everything else waits out your quiet hours, like a slow game's.
 
 import { daysBetween, streakAtRisk, type PlayStreak } from '@/lib/streak'
 import { venueById } from '@/config/venues'
@@ -141,6 +141,8 @@ export interface SocialPush {
   tag: string
   /** A live table: worth nothing once it has gone, so never held for later. */
   live: boolean
+  /** Sent in the quiet hours too: they are waiting for it. */
+  always?: boolean
 }
 
 /**
@@ -223,6 +225,7 @@ export function joinedPush(v: unknown): SocialPush | null {
     // One each: a browser swaps a notification for one with the same tag in silence.
     tag: `joined-${code}-${seated}`,
     live: !slow,
+    always: !slow,
   }
 }
 

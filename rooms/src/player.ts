@@ -326,14 +326,15 @@ export class Player extends DurableObject<Env> {
 
   /**
    * A push under the Friends switch: now, or in the quiet hours held until they
-   * end. One about a live table is dropped instead: it is gone by morning.
+   * end. One about a live table is dropped instead: it is gone by morning. Unless
+   * it is their own, with somebody joining it: that always goes.
    */
   private async social(push: SocialPush | null): Promise<void> {
     const prefs = await this.prefs()
     const devices = await this.devices()
     if (!push || !prefs.push || !prefs.friends || devices.length === 0) return
     const now = Date.now()
-    const at = awake(now, prefs)
+    const at = push.always ? now : awake(now, prefs)
     if (at === now) {
       const left = await this.pushTo(devices, push.copy, push.url, push.tag)
       await this.ctx.storage.put('devices', left)

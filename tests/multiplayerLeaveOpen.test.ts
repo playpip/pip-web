@@ -68,10 +68,13 @@ test('what the host is told when somebody joins', (t) => {
   t.is(live.copy.body, '2 of 4 seated. Deal when you’re ready.')
   t.is(live.url, '/game/room?code=ABCDEF')
   t.true(live.live)
+  // They are waiting for it, so quiet hours do not stop it. A slow game's can wait.
+  t.true(live.always)
   const slow = joinedPush({ ...news, slow: true, dealt: true })!
   t.is(slow.copy.title, 'Sam joined your slow game')
   t.is(slow.copy.body, 'Every seat is taken, so the game has started.')
   t.false(slow.live)
+  t.false(slow.always)
   // Two people joining are two notifications.
   t.not(joinedPush({ ...news, seated: 3 })!.tag, live.tag)
   t.is(joinedPush({ ...news, name: '' }), null)

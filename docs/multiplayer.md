@@ -61,8 +61,9 @@ whether the table is open to anyone or for friends with the code.
   card marked `live` (`indexHost` in `rooms/src/room.ts`, `liveCardHolder`) until it is dealt or
   closed. It never counts as a slow game.
 - **The host is pushed when somebody joins** and they are not at the table, live or slow
-  (`tellHost`, `joinedPush`): under the Friends switch, once per person per table. In quiet hours
-  a live table's is dropped and a slow game's waits. A socket silent for 20 seconds (a locked
+  (`tellHost`, `joinedPush`): under the Friends switch, once per person per table. A live
+  table's goes even in quiet hours (Will, 2026-12-23: they opened it minutes ago and are
+  waiting); a slow game's waits for them to end. A socket silent for 20 seconds (a locked
   phone) counts as away.
 - The clocks are unchanged: an undealt live room closes 2 hours after it was opened, a slow one
   after 3 days. Only the host can deal a live room.
@@ -113,7 +114,8 @@ The rules are `src/lib/multiplayer/notices.ts`; `Player` keeps the prefs, device
 - **Email** (Resend), off until the player turns it on, if the move is still waiting a quarter of the way through the clock, or after
   5 minutes with no device. One email lists every game waiting on you, at most one every 12 hours,
   with a signed one-click off link (`/notify/off`).
-- **Nothing in quiet hours** (it waits for them to end), and nothing while the table is open.
+- **Nothing in quiet hours** (it waits for them to end; the one exception is somebody joining a
+  live table you opened), and nothing while the table is open.
 - A finished game is a push, never an email.
 - **Settings → Notifications:** Push notifications (the main switch; turning it on asks this
   device and registers it), and under it Friends, Slow games, Leaderboard and Streak; then Slow

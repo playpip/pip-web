@@ -350,7 +350,7 @@ export default function PrivacyPage() {
             challenge, an invite or a table they open, and anyone joining a table you opened), any
             table opened to anyone (off until you turn it on), your move in a slow game, someone
             passing you on the Pip Rating board, and your streak about to end. Nothing is sent in
-            your quiet hours.
+            your quiet hours, except when someone joins a live table you opened.
           </p>
           <p>
             To do that our room server keeps, with your account’s id: the address of each device you

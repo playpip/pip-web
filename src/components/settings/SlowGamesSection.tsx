@@ -151,7 +151,7 @@ function RoomSwitches({ emails }: { emails: boolean }) {
         icon={Moon}
         tint="pip"
         label="Quiet hours"
-        hint="Slow game clocks stop and nothing is sent."
+        hint="Slow game clocks stop and nothing is sent, unless someone joins a live table you opened."
       >
         <div className="mt-3 flex flex-wrap items-center gap-2 text-sm @[16rem]:pl-11">
           <input
