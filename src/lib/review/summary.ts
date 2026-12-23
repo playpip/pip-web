@@ -103,7 +103,7 @@ export function headlineOf(counts: MoveCounts, owner?: string): string {
 /** "Knocked out 4th of 6", "Stood up +1,240", "Still at the table". */
 export function outcomeLine(session: ReviewSession, money: (n: number) => string): string {
   const outcome = session.outcome
-  if (!outcome) return 'Still at the table'
+  if (!outcome) return session.endedAt === null ? 'Still at the table' : 'Left before the end'
   if (outcome.kind === 'won') {
     return session.owner ? `${session.owner.name} took it down` : 'You took it down'
   }

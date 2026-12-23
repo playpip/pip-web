@@ -34,10 +34,8 @@ import { useRouter } from 'next/navigation'
 import { ChevronRight } from 'lucide-react'
 import type { Recap } from '@/lib/recap'
 import { deepRead } from '@/lib/deepCoach'
-import { countMoves } from '@/lib/review/heroMove'
-import { gradedMoves, MoveTiles } from '@/components/review/GradeChip'
+import { LastSessionOffer } from '@/components/review/ReviewOffer'
 import { Pop, TallyCount, useEntrance } from '@/components/review/Tally'
-import { loadReview } from '@/lib/review/session'
 import { heldBack, reportTeaser } from '@/lib/review/teaser'
 import { FREE_REPORT_COPY, freeReportState } from '@/lib/membership/freeReport'
 import { dailyDateKey } from '@/lib/daily'
@@ -79,7 +77,11 @@ export function RunRecap({
         ))}
       </div>
       {recap.rating && <RatingLine from={recap.rating.from} to={recap.rating.to} />}
-      {onReview && <GameReview onReview={onReview} />}
+      {onReview && (
+        <div className="mt-4 border-t border-white/10 pt-4">
+          <LastSessionOffer onReview={onReview} />
+        </div>
+      )}
       {recap.lines.length > 0 && (
         <div className="mt-4 flex flex-col gap-2 border-t border-white/10 pt-4">
           {recap.lines.map((line) => (
@@ -92,33 +94,6 @@ export function RunRecap({
       {!member && <ReportLine />}
       {member && <MemberReportLine />}
       {accountOffer && <AccountOffer variant="overlay" />}
-    </div>
-  )
-}
-
-/**
- * How you played it, as three counts, and the way into the review.
- *
- * The counts are the review's own (`countMoves` over the session the store
- * kept), so the card and the screen it opens cannot disagree. Graded on the
- * cards the player could see, never on how a hand turned out.
- */
-function GameReview({ onReview }: { onReview: () => void }) {
-  const counts = useMemo(() => {
-    const session = loadReview()
-    return session ? countMoves(session) : null
-  }, [])
-  return (
-    <div className="mt-4 border-t border-white/10 pt-4">
-      {counts && gradedMoves(counts) > 0 && <MoveTiles counts={counts} className="mb-3" />}
-      <button
-        type="button"
-        onClick={onReview}
-        className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-primary py-3 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 active:scale-[0.98]"
-      >
-        Game review
-        <ChevronRight className="size-4" />
-      </button>
     </div>
   )
 }

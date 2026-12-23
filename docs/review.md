@@ -13,8 +13,10 @@ report was written in words only a poker player knows. Four changes, each descri
 lives below:
 
 1. **The end of a game shows the count and the button, to everybody.** Good moves, mistakes
-   and blunders, and *Game review* (`RunRecap.tsx`). The leave dialog and a room's end screen
-   offer it too.
+   and blunders, and *Game review* (`ReviewOffer.tsx`, on the single-player end card and a
+   multiplayer room's alike). So do a cash table's "Out of chips" card and both leave
+   dialogs, single-player and multiplayer (`LeaveReview.tsx`), since 2026-12-23.
+   `tests/reviewOffers.test.ts` holds every one of them to it.
 2. **One full review a day is free** (`lib/membership/freeReview`); the summary of every game
    is free. Members review every game.
 3. **Your own moves are graded on what you could see, and the best move is named**
@@ -335,7 +337,7 @@ Fast and slow multiplayer games have a session review too
   not at all, is still all there.
 - **One review per room on the device**, the last `MAX_ROOM_REVIEWS` rooms, in
   `localStorage` `pip.roomReviews`. Not added to the career report.
-- **Where it is offered:** the end card at the table (members), a finished
+- **Where it is offered:** the end card and the leave dialog at the table (everybody, with the counts), a finished
   game's card in "Your games" (tap → *Session review*), a small button on a game
   in play, and links on the stats page. The page does the member check.
 

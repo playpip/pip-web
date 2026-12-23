@@ -26,7 +26,7 @@ import { haptics } from '@/lib/haptics'
 import { legalActions, type HandState } from '@/lib/poker/engine'
 import { type Cue, sound } from '@/lib/sound'
 import { DEFAULT_QUIET, type PreKind, type Quiet } from '@/lib/multiplayer/slow'
-import { captureRoomView } from '@/lib/multiplayer/review'
+import { captureRoomView, closeRoomReview } from '@/lib/multiplayer/review'
 import { noteHandThisWeek } from '@/lib/lastWeek'
 import { notePlayedThisWeek, roomHandToCount } from '@/lib/returning'
 import { readRatingSoon } from '@/lib/rating/rate'
@@ -350,6 +350,8 @@ export const useRoom = create<RoomStore>((set, get) => {
 
     leave: () => {
       send({ t: 'leave' })
+      const { code } = get()
+      if (code) closeRoomReview(code)
       teardown()
       set({ code: null, connection: 'idle', view: null, media: {}, error: null })
     },

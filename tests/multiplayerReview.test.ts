@@ -13,9 +13,15 @@ import {
   type RoomState,
 } from '@/lib/multiplayer/room'
 import { viewFor } from '@/lib/multiplayer/view'
-import { captureRoomView, loadRoomReview, roomHandRecord } from '@/lib/multiplayer/review'
+import {
+  captureRoomView,
+  closeRoomReview,
+  loadRoomReview,
+  roomHandRecord,
+} from '@/lib/multiplayer/review'
 import { HERO_ID, handStateAt } from '@/lib/review/handState'
 import { gradeMove } from '@/lib/review/moveGrade'
+import { outcomeLine } from '@/lib/review/summary'
 
 // A stand-in for the browser's storage, so the keeping can be tested too.
 const mem = new Map<string, string>()
@@ -194,4 +200,19 @@ test('a fast room is kept from the hand on the table, as each one finishes', (t)
   t.is(review.room.kind, 'private')
   t.is(review.hands.length, finished)
   t.true(finished >= 8)
+})
+
+test('a room you left is closed without a result, and coming back can still finish it', (t) => {
+  mem.clear()
+  const s = play(9, 3, (s) => captureRoomView(viewFor(s, 'user-0')))
+  const money = (n: number) => String(n)
+  t.is(outcomeLine(loadRoomReview('REVIEW')!, money), 'Still at the table')
+  closeRoomReview('REVIEW')
+  const left = loadRoomReview('REVIEW')!
+  t.not(left.endedAt, null)
+  t.is(outcomeLine(left, money), 'Left before the end')
+
+  const players = s.players.map((p) => ({ ...p, place: p.userId === 'user-0' ? 2 : 1 }))
+  captureRoomView(viewFor({ ...s, phase: 'finished', players }, 'user-0'))
+  t.is(loadRoomReview('REVIEW')!.outcome?.kind, 'busted')
 })
