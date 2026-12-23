@@ -558,7 +558,7 @@ export function RoomTable({
           />
           <HandsHelpDialog open={helpOpen} onOpenChange={setHelpOpen} />
           <Dialog open={leaveOpen} onOpenChange={setLeaveOpen}>
-            <DialogContent className="sm:max-w-sm">
+            <DialogContent className={onLeaveAndReview ? 'sm:max-w-md' : 'sm:max-w-sm'}>
               <DialogHeader>
                 <DialogTitle>{slow ? 'Leave this game?' : 'Leave the table?'}</DialogTitle>
               </DialogHeader>

@@ -65,7 +65,8 @@ export function LeaveDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-xs">
+      {/* Wider with the review's card in it: four tiles do not fit the small one. */}
+      <DialogContent className={onReview ? 'sm:max-w-md' : 'sm:max-w-xs'}>
         <DialogHeader>
           <DialogTitle>
             {score ? 'Leave the round?' : cash ? 'Stand up?' : 'Leave the table?'}

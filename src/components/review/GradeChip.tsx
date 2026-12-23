@@ -81,6 +81,10 @@ export function MoveBadge({ verdict, className }: { verdict: MoveVerdict; classN
  * session is summed up, so they cannot drift apart. Brilliant only shows when
  * there was one. The badges pop in left to right and each number counts up
  * (`Tally`).
+ *
+ * A long cash session counts into three figures, so the badge sits beside the
+ * number only where the row is wide enough for that, and above it otherwise.
+ * Measured on the row, not the screen: the dialogs are narrow on a desktop too.
  */
 export function MoveTiles({
   counts,
@@ -110,16 +114,21 @@ export function MoveTiles({
   return (
     <div
       ref={box}
-      className={cn('grid gap-2', tiles.length === 4 ? 'grid-cols-4' : 'grid-cols-3', className)}
+      className={cn(
+        '@container grid gap-2',
+        tiles.length === 4 ? 'grid-cols-4' : 'grid-cols-3',
+        className,
+      )}
     >
       {tiles.map((t, i) => (
         <div
           key={t.verdict}
-          className="flex flex-col items-center rounded-xl bg-foreground/[0.06] px-1.5 py-3"
+          className="flex flex-col items-center rounded-xl bg-foreground/[0.06] px-1 py-3"
         >
           <div
             className={cn(
-              'flex items-center justify-center gap-2 text-2xl font-semibold tabular-nums',
+              'flex flex-col items-center justify-center gap-1.5 text-2xl font-semibold tabular-nums',
+              tiles.length === 4 ? '@sm:flex-row' : '@2xs:flex-row',
               MOVE_INKS[t.verdict],
             )}
           >
