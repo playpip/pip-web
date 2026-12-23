@@ -211,6 +211,9 @@ those fields existed shows what it has (`tests/replay.test.ts`).
 opened from the controls or the AppBar. The felt is the screen; a scoreboard
 over it is a second screen fighting the first.
 
+**A read too long for its two lines ends in "See more…"** (`ReadLine`, Will, 2026-12-23), which
+opens all of it in a sheet. The box under the board never grows: that moved the whole table.
+
 Keys: `←`/`→` step, `↑`/`↓` (or `j`/`k`) change hand, `Home`/`End` jump to the
 ends of the hand, space steps forward.
 
