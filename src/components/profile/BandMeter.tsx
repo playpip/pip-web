@@ -43,11 +43,14 @@ export function BandMeter({
   metric,
   className,
   bandName = 'typical',
+  labelClassName,
 }: {
   metric: LeakMetric
   className?: string
   /** What the grey range is: "Grey is typical". */
   bandName?: string
+  /** For a layout that prints the label itself, beside the meter. */
+  labelClassName?: string
 }) {
   const [min, max] = metric.scale
   const span = max - min || 1
@@ -59,13 +62,13 @@ export function BandMeter({
 
   return (
     <div className={className}>
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-xs text-muted-foreground">{metric.label}</span>
-        <span className="flex items-baseline gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-3">
+        <span className={cn('text-xs text-muted-foreground', labelClassName)}>{metric.label}</span>
+        <span className="ml-auto flex items-baseline gap-2">
           <span className="text-lg font-semibold tabular-nums">{show(metric.value)}</span>
           <span
             className={cn(
-              'rounded-full px-2 py-0.5 text-2xs font-semibold',
+              'rounded-full px-2 py-0.5 text-2xs font-semibold whitespace-nowrap',
               state === 'in'
                 ? 'bg-emerald-500/15 text-emerald-500'
                 : 'bg-suit-red/15 text-suit-red',

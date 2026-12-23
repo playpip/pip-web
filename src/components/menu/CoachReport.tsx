@@ -399,18 +399,35 @@ function StrongCard() {
     <Card>
       <CardLabel>You and a strong player</CardLabel>
       <p className="mt-2 text-lg font-semibold">{strongSummary(rows)}</p>
-      <ul className="mt-5 grid gap-x-8 gap-y-6 lg:grid-cols-3">
+      {/* A row each, not a column each: a fix, a wait and a bare meter are three
+          different heights, and side by side they left holes. With room, the
+          words sit left and the meters line up right; without it, they stack. */}
+      <ul className="@container mt-3 divide-y divide-foreground/10">
         {rows.map((r) => (
-          <li key={r.id}>
+          <li
+            key={r.id}
+            className="flex flex-col gap-3 py-5 last:pb-0 @2xl:grid @2xl:grid-cols-2 @2xl:items-center @2xl:gap-12"
+          >
             {r.metric ? (
-              <BandMeter metric={r.metric} bandName="a strong player" />
+              <>
+                <div className={cn('order-last @2xl:order-none', !r.fix && 'hidden @2xl:block')}>
+                  <p className="hidden text-sm font-semibold @2xl:block">{strongLabel(r.id)}</p>
+                  {r.fix && <p className="text-sm @2xl:mt-1 @2xl:text-muted-foreground">{r.fix}</p>}
+                </div>
+                <BandMeter
+                  metric={r.metric}
+                  bandName="a strong player"
+                  labelClassName="@2xl:hidden"
+                />
+              </>
             ) : (
               <>
-                <p className="text-xs text-muted-foreground">{strongLabel(r.id)}</p>
-                <p className="mt-1.5 text-sm">{r.waiting}</p>
+                <p className="text-xs text-muted-foreground @2xl:text-sm @2xl:font-semibold @2xl:text-foreground">
+                  {strongLabel(r.id)}
+                </p>
+                <p className="-mt-1.5 text-sm @2xl:mt-0 @2xl:text-muted-foreground">{r.waiting}</p>
               </>
             )}
-            {r.fix && <p className="mt-3 text-sm">{r.fix}</p>}
           </li>
         ))}
       </ul>
