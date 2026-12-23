@@ -11,7 +11,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
-import { HelpCircle, History, LogOut, WifiOff } from 'lucide-react'
+import { HelpCircle, LogOut, WifiOff } from 'lucide-react'
 import { AppBar, AppBarAction } from '@/components/AppBar'
 import { ActionBar } from '@/components/table/ActionBar'
 import { ActionRow } from '@/components/table/ActionRow'
@@ -27,6 +27,7 @@ import { avatarRingById, dealerButtonById } from '@/config/cosmetics'
 import { tableFinishById } from '@/config/shop'
 import { venueById } from '@/config/venues'
 import { heroEquity } from '@/lib/poker/heroEquity'
+import { captureRoomView, loadRoomReview } from '@/lib/multiplayer/review'
 import type { RoomView } from '@/lib/multiplayer/view'
 import { ordinal } from '@/lib/recap'
 import { sound } from '@/lib/sound'
@@ -47,6 +48,8 @@ import {
   SeatFace,
   TableAudio,
 } from './live'
+import { LeaveReview } from '@/components/review/LeaveReview'
+import { ReviewOffer } from '@/components/review/ReviewOffer'
 import { HostOwnCard } from '@/components/membership/HostOwnCard'
 import { PlayerSheet } from './PlayerSheet'
 import { PreActions } from './PreActions'
@@ -63,6 +66,7 @@ export function RoomTable({
   onLeave,
   onLeaveGame,
   onReview,
+  onLeaveAndReview,
   onHostOwn,
 }: {
   view: RoomView
@@ -72,8 +76,10 @@ export function RoomTable({
   onLeave: () => void
   /** A slow game: stand up on purpose. */
   onLeaveGame?: () => void
-  /** The session review of this game, offered once it is over for you. Members only. */
+  /** The session review of this game, offered once it is over for you. */
   onReview?: () => void
+  /** Stand up mid-game and go to its review, from the leave dialog. */
+  onLeaveAndReview?: () => void
   /**
    * A guest without the membership at a friend's private room: the end screen
    * tells them they could host their own, and this leaves for where they tap.
@@ -509,6 +515,7 @@ export function RoomTable({
             {showEnd && me && (
               <EndCard
                 key="end"
+                view={view}
                 won={me.place === 1}
                 place={me.place}
                 prize={
@@ -578,6 +585,13 @@ export function RoomTable({
                   Leave
                 </button>
               </div>
+              {onLeaveAndReview && (
+                <LeaveReview
+                  load={() => loadRoomReview(view.code)}
+                  label="Leave and review the session"
+                  onReview={onLeaveAndReview}
+                />
+              )}
             </DialogContent>
           </Dialog>
         </div>
@@ -610,6 +624,7 @@ function describe(hand: RoomView['hand'], view: RoomView): string | null {
 }
 
 function EndCard({
+  view,
   won,
   place,
   prize,
@@ -619,6 +634,7 @@ function EndCard({
   onReview,
   onHostOwn,
 }: {
+  view: RoomView
   won: boolean
   place: number | null
   prize: number
@@ -629,6 +645,12 @@ function EndCard({
   onHostOwn?: (href: string) => void
 }) {
   const money = useMoney()
+  // The store keeps each hand a tick after its view lands, and this card can be
+  // up before that. Keeping it here first (idempotent) counts the last hand too.
+  const [session] = useState(() => {
+    captureRoomView(view)
+    return loadRoomReview(view.code)
+  })
   return (
     <motion.div
       initial={{ opacity: 0 }}
@@ -662,17 +684,13 @@ function EndCard({
                 ? `You finished ${ordinal(place)}`
                 : 'Out of the game'}
           </p>
-          {/* The same button the single-player end screen has. */}
-          {onReview && (
-            <button
-              onClick={onReview}
-              className="mt-5 inline-flex items-center gap-2 rounded-full border border-white/20 px-5 py-2.5 text-sm font-medium text-white/85 transition hover:bg-white/10 active:scale-[0.98]"
-            >
-              <History className="size-4" />
-              Review the session
-            </button>
-          )}
         </motion.div>
+        {/* The counts and the button the single-player end card has. */}
+        {onReview && (
+          <div className="w-full max-w-sm rounded-3xl bg-white/5 p-5">
+            <ReviewOffer session={session} onReview={onReview} />
+          </div>
+        )}
         <div className="flex flex-col items-center gap-3">
           <button
             onClick={onLeave}

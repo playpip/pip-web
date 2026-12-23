@@ -23,8 +23,7 @@ import { HandsHelpDialog } from './HandsHelpDialog'
 import { LeaveDialog } from './LeaveDialog'
 import { PlayerDialog } from './PlayerDialog'
 import { RunRecap } from './RunRecap'
-import { loadReview } from '@/lib/review/session'
-import { countMoves } from '@/lib/review/heroMove'
+import { LastSessionOffer } from '@/components/review/ReviewOffer'
 import { useGame } from '@/store/game'
 import { useProfile } from '@/store/profile'
 import { useSync } from '@/store/sync'
@@ -263,13 +262,6 @@ export function Table() {
   // the membership gets; nothing here looks up entitlement and nothing about
   // buying reaches the game loop (tests/membershipSurfaces.test.ts).
   const canReview = reviewableVenue(venue)
-  // The session so far, for the review's card on the leave dialog. Only read
-  // while the dialog is open, and not a hook: this sits below the early return.
-  const leaveSession = (() => {
-    const kept = leaveOpen && canReview ? loadReview() : null
-    if (!kept) return null
-    return { hands: kept.hands.length, counts: countMoves(kept) }
-  })()
   const goReview = () => {
     sound.play('tap')
     leave()
@@ -618,7 +610,6 @@ export function Table() {
             score={venue.scoreHands !== undefined}
             onConfirm={cashOutAndLeave}
             onReview={canReview ? cashOutAndReview : undefined}
-            session={leaveSession}
           />
           <PlayerDialog
             hole={spectatorHole}
@@ -679,8 +670,13 @@ export function Table() {
                   key="bust-cash"
                   title="Out of chips"
                   subtitle="The table’s still running — buy back in, or call it a session."
-                  secondaryLabel={canReview ? 'Game review' : undefined}
-                  onSecondary={canReview ? goReview : undefined}
+                  detail={
+                    canReview && (
+                      <div className="mt-6 rounded-3xl bg-white/5 p-5">
+                        <LastSessionOffer onReview={goReview} />
+                      </div>
+                    )
+                  }
                   onPeek={peek}
                   onHome={goHome}
                   primaryLabel={

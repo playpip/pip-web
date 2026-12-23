@@ -1,7 +1,7 @@
 'use client'
 
-import { gradedMoves, MoveTiles } from '@/components/review/GradeChip'
-import type { MoveCounts } from '@/lib/review/heroMove'
+import { LeaveReview } from '@/components/review/LeaveReview'
+import { loadReview } from '@/lib/review/session'
 import {
   Dialog,
   DialogContent,
@@ -36,7 +36,6 @@ export function LeaveDialog({
   score = false,
   onConfirm,
   onReview,
-  session,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -53,8 +52,6 @@ export function LeaveDialog({
   onConfirm: () => void
   /** Leave, and open the session review. Absent where there is no review. */
   onReview?: () => void
-  /** The session so far, for the review's card: its own numbers, counted. */
-  session?: { hands: number; counts: MoveCounts } | null
 }) {
   const money = useMoney()
   // Both deal the house's chips: no P/L to show, nothing to cash out.
@@ -123,39 +120,20 @@ export function LeaveDialog({
 
         {/* Standing up is the moment the session becomes a thing you can look
             back at, so the offer belongs here rather than on a screen the
-            player has to find afterwards. It was one underlined line under the
-            buttons, which nobody read as the review (Will, 2026-12-20): now it
-            is a card with the session's own numbers and a button of its own,
-            the way a chess site offers the review when a game ends. Still
-            below the two answers to the question the dialog asks. For everybody
-            since 2026-12-21: the summary is free and one full review a day is
-            (lib/membership/freeReview), and the review's own page says which. */}
+            player has to find afterwards. Below the two answers to the
+            question the dialog asks. */}
         {onReview && (
-          <div className="mt-2 rounded-2xl border border-foreground/10 bg-foreground/[0.03] p-3">
-            {session && session.hands > 0 && (
-              <>
-                <p className="px-1 pb-2.5 text-sm text-muted-foreground">
-                  How you played{' '}
-                  <span className="font-medium text-foreground">
-                    {session.hands} {session.hands === 1 ? 'hand' : 'hands'}
-                  </span>
-                </p>
-                {gradedMoves(session.counts) > 0 && (
-                  <MoveTiles counts={session.counts} className="mb-3" />
-                )}
-              </>
-            )}
-            <button
-              onClick={onReview}
-              className="flex min-h-11 w-full items-center justify-center rounded-xl bg-foreground/[0.08] py-2.5 text-sm font-semibold transition hover:bg-foreground/[0.14] active:scale-[0.98]"
-            >
-              {cash
+          <LeaveReview
+            load={loadReview}
+            onReview={onReview}
+            label={
+              cash
                 ? 'Stand up and review the session'
                 : free
                   ? 'Leave and review the session'
-                  : 'Cash out and review the session'}
-            </button>
-          </div>
+                  : 'Cash out and review the session'
+            }
+          />
         )}
       </DialogContent>
     </Dialog>

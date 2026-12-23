@@ -114,17 +114,19 @@ export function RoomScreen() {
   }
 
   /**
-   * To this game's session review. A slow game keeps your seat, as Back does; a
-   * fast one is over for you by now, so the seat goes. The hands are already
+   * To this game's session review. From the end screen a slow game keeps your
+   * seat, as Back does, and a fast one is over for you, so the seat goes. From
+   * the leave dialog (`standUp`) the seat goes at both. The hands are already
    * kept on this device (lib/multiplayer/review).
    */
-  const review = () => {
+  const review = (standUp = false) => {
     if (!code) return
     sound.play('tap')
     setLeaving(true)
     useMedia.getState().stop()
-    if (slow) exit()
+    if (slow && !standUp) exit()
     else leave()
+    if (slow) void useSlowGames.getState().refresh()
     router.push(`/game/review?room=${code}`)
   }
 
@@ -164,7 +166,8 @@ export function RoomScreen() {
           onLeave={goBack}
           onLeaveGame={leaveGame}
           // For everybody (2026-12-21): the review's page says what is free.
-          onReview={review}
+          onReview={() => review()}
+          onLeaveAndReview={() => review(true)}
           onHostOwn={notMember && view.kind === 'private' && !view.isHost ? leaveTo : undefined}
         />
       ) : (
