@@ -126,18 +126,16 @@ against each other. The full list, including which parts are real, is at
 [/membership](https://playpip.io/membership) — that page is generated from the same data
 this paragraph is written from, and a test stops it advertising anything unbuilt.
 
-**Member rooms count toward your rank, and you should know that without having to work it
-out.** Rank comes from the highest Roll you have ever reached, so a member with more tables
-to win at reaches a rank sooner. We thought hard about whether that makes "no pay-to-win"
-false and decided it does not: pay-to-win means buying an advantage over another player, and
-the Roll has no leaderboard and nobody to overtake. There is no contest to buy your way to
-the front of (the one public leaderboard, the Pip Rating, measures how well you decide, which
-nothing you can buy changes: [docs/rating.md](docs/rating.md)), and if somebody wants to farm chips all evening, that is their
-evening. **The promise that holds absolutely, in every case, is that nothing you can buy
+**Nothing you buy raises your rank.** Your rank is your Pip Rating's band, which measures how
+well you decide ([docs/rating.md](docs/rating.md)). Until 23 December 2026 it came from the
+highest Roll you had ever reached, so a member with more tables to win at could reach a rank
+sooner, and this section explained why we did not think that was pay-to-win. Now there is
+nothing to explain. Winning at a member room still pays onto your Roll, the Roll has no
+leaderboard, and if somebody wants to farm chips all evening, that is their evening. **The promise that holds absolutely, in every case, is that nothing you can buy
 changes a hand** — not the cards, the odds, what you are shown, or a rebuy.
 
 **We made that argument again when multiplayer shipped** (2026-10-11), because now there is
-somebody to play against. Nobody at a table can see anybody else's Roll or rank, everyone sits
+somebody to play against. Nobody at a table can see anybody else's Roll, everyone sits
 with the same stack and the same clock, and the membership changes nothing once the cards are
 dealt.
 

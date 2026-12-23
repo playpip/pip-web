@@ -16,7 +16,7 @@ enough to afford higher buy-ins.
 
 ### `profile` (persisted — localStorage)
 Key: `pip.profile`, versioned (`PERSIST_VERSION`, currently **18**) with a `migrate` hook.
-- `created`, `name`, `avatar`, `roll` (bankroll), **`peakRoll`** (drives rank title),
+- `created`, `name`, `avatar`, `roll` (bankroll), **`peakRoll`** (the Roll's milestone chips),
   `stats` (hands, showdowns, tournaments, biggest pot), **`rollHistory`** (Roll
   sampled at tournament results/cash-outs, capped ring buffer — feeds the stats
   graph), **`venueRecords`** (per-venue entries/wins/best finish/fastest win),
@@ -139,10 +139,11 @@ Three rules hold it in shape:
   format any amount for display; never hardcode `.toLocaleString()` for money.
 - **Venues** unlock by affordability: playable when `roll >= venue.buyIn`. The Garage
   (buy-in 100) is the entry rung. Higher venues = higher buy-ins, blinds and prizes.
-- **Ranks** (`RANKS` in `config/ranks.ts`) are a title derived from `peakRoll`:
-  Amateur → Regular → Shark → Pro → Legend (shown under your name).
+- **Rank is the Pip Rating's band** (Novice to Master, `RATING_BANDS` in `lib/rating`) and
+  nothing else (Will, 2026-12-23). The Roll had titles of its own, from `peakRoll`; what is
+  left of them is four milestone chips ([awards.md](./awards.md)).
 - **Award chips** — collectible "special chips" earned at milestones (venue wins,
-  showdown hand highs, comebacks, ranks). Detection runs in `finishHand()` via the
+  showdown hand highs, comebacks, Roll milestones). Detection runs in `finishHand()` via the
   pure `detectAwards` helper; see [awards.md](./awards.md).
 - **Leaving early:** the buy-in left the Roll at sit-down, so the stack comes back at
   cash-out, converted at the rate you bought in (`cashOutValue` in `config/venues.ts`). At
@@ -236,14 +237,31 @@ anyone can read `lib/daily.ts` + the engine and verify the deal. The honest
 claim (and the copy) is **"same cards, same opponents — your play makes the
 difference"**: AI responses diverge once your actions diverge, and we say so.
 
-**Tiers** (Will, 2026-10-07): the regulars' skill and the prizes are set by the
-player's rank (`dailyFor(peakRoll)` in `config/venues.ts`, one tier per rank,
-Amateur to Legend). Everyone at a tier plays the identical Daily; the tier is
-stored on the day's record and printed in the share line.
+**Tiers** (Will, 2026-10-07; by rating since 2026-12-23): the regulars' skill and the
+prizes are set by the player's rating band (`dailyOn` in `config/venues.ts`). Everyone at
+a tier plays the identical Daily; the tier is stored on the day's record and printed in the
+share line.
+
+| Band | Borrows the profile of | 1st | 2nd |
+|---|---|---:|---:|
+| Novice, and anyone provisional | Friends' Garage | 1,000 | 250 |
+| Steady | The Pool Hall | 1,250 | 312 |
+| Solid | Downtown Casino | 1,500 | 375 |
+| Strong | The Penthouse | 2,000 | 500 |
+| Expert | Vegas Championship | 2,500 | 625 |
+| Master | The Main Event | 3,000 | 750 |
+
+- **The profile, not the whole table.** The Daily keeps the AI it shipped with at every tier
+  (`lib/poker/ai/tableAi.ts`), so from the Solid tier up its regulars play without the
+  ranged reads those tables have, and are somewhat softer than them.
+- **The tier is fixed when you sit down.** The rating moves hand by hand, so a refresh reads
+  the tier off the day's record instead of working it out again.
+- **The prize grows three times from bottom to top.** By the Roll's rank it ran from 500 to
+  400,000, which paid for having chips rather than for playing well.
 
 - **Venue**: `THE_DAILY` in `config/venues.ts` (`daily: true`) — **free to
-  enter** (2026-10-07): `buyIn: 0`, a fixed 500 `startingStack`, 5 seats. 1st
-  pays 2,000 and 2nd pays 500 (`runnerUpPrize`, read through `prizeFor`). The
+  enter** (2026-10-07): `buyIn: 0`, a fixed 500 `startingStack`, 5 seats. The
+  prizes are the tier's; 2nd pays a quarter of 1st (`runnerUpPrize`, read through `prizeFor`). The
   stack is the house's (`houseStack`), so leaving cashes out nothing. The
   Daily used to cost 500 and lock when you were short; it was made free
   because it is the return ritual and a lock shut out the players it is for.
@@ -298,7 +316,8 @@ profile required — the route is standalone and shareable.
 | Pacing (AI think time) | constants in `store/game.ts` |
 | Venue buy-ins / blinds / prizes / AI | `config/venues.ts` |
 | Blind escalation speed / curve | `config/blinds.ts` (+ tests) |
-| Ranks | `config/ranks.ts` |
+| Rank (the rating's bands) | `RATING_BANDS` in `lib/rating/index.ts` |
+| The Daily's difficulty and prizes | `DAILY_TIERS` in `config/venues.ts` |
 | What the end-of-run recap says | `lib/recap.ts` (+ tests) |
 | Persisted profile shape | `store/profile.ts` (bump `PERSIST_VERSION`, add migration) |
 | How a hand looks on screen | `components/table/` |

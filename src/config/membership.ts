@@ -335,7 +335,7 @@ export const MEMBERSHIP_FEATURES: readonly MembershipFeature[] = [
     title: 'Deep Stack, at five prices',
     line: 'Three times the chips and a slow clock.',
     blurb:
-      'Three times the usual chips and a slow clock, from 750 up to 40,000. Post-flop poker where the stacks are deep enough to actually play it. Ordinary tables in every other way: they count towards your rank like any other.',
+      'Three times the usual chips and a slow clock, from 750 up to 40,000. Post-flop poker where the stacks are deep enough to actually play it. Ordinary tables in every other way: a win pays onto your Roll like any other.',
     shipped: true,
     place: { href: '/game/side', name: 'the side tables' },
   },

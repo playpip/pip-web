@@ -68,7 +68,7 @@ a retention feature, and the one place Pip hands out chips for turning up.
 - **Backgrounds** are paintings to put behind a profile (`config/backdrops.ts`, drawn by
   `scripts/art/scenes/backdrops.ts`). An earned one is `backdrop-<id>` in `owned`; the profile's
   Background picker shows the rest with their day and lets them be looked at, not saved.
-- **A gift, not winnings:** the Roll goes up and the peak (rank) does not.
+- **A gift, not winnings:** the Roll goes up and the peak does not.
 
 ## Where it shows
 

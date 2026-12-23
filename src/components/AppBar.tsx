@@ -13,10 +13,10 @@ import { SocialBell } from '@/components/social/SocialBell'
 import { useProfile } from '@/store/profile'
 import { useOpenOwnProfile } from '@/components/social/useOpenOwnProfile'
 import { avatarRingById } from '@/config/cosmetics'
-import { rankFor } from '@/config/ranks'
 import { ratingOf } from '@/lib/rating'
 import { ratingEnabled } from '@/lib/rating/local'
 import { sound } from '@/lib/sound'
+import { formatChips } from '@/lib/useMoney'
 import { cn } from '@/lib/utils'
 
 type Leading = 'profile' | 'back' | 'none'
@@ -82,11 +82,11 @@ export function AppBar({
   className?: string
 }) {
   const router = useRouter()
-  const { name, avatar, peakRoll, avatarRing, rating, flair } = useProfile()
-  // Under the name: the Pip Rating, as in the sidebar. The Roll's rank only in
-  // a build without the rating.
+  const { name, avatar, roll, avatarRing, rating, flair } = useProfile()
+  // Under the name: the Pip Rating, as in the sidebar. The Roll only in a
+  // build without the rating.
   const under = !ratingEnabled()
-    ? rankFor(peakRoll).name
+    ? `${formatChips(roll)} chips`
     : rating.core.decisions === 0
       ? 'Unrated'
       : `Rating ${ratingOf(rating.core).toLocaleString('en-GB')}`

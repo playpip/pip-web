@@ -42,7 +42,6 @@ import { AccountDialog } from '@/components/settings/AccountDialog'
 import { StyleDialog } from '@/components/settings/StyleDialog'
 import { useTeam } from '@/lib/admin/api'
 import { avatarRingById } from '@/config/cosmetics'
-import { rankFor } from '@/config/ranks'
 import { tablePagePath, THE_DAILY } from '@/config/venues'
 import { roomsConfigured } from '@/lib/multiplayer/client'
 import { bandFor, isProvisional, ratingOf } from '@/lib/rating'
@@ -55,6 +54,7 @@ import { Flair } from '@/components/Flair'
 import { useHydrated } from '@/lib/useHydrated'
 import { shortChips } from '@/lib/useMoney'
 import { useEntitlement } from '@/store/entitlement'
+import { formatChips } from '@/lib/useMoney'
 import { useProfile } from '@/store/profile'
 import { useSocial } from '@/store/social'
 import { useSync } from '@/store/sync'
@@ -72,13 +72,11 @@ interface Item {
 
 /**
  * Your face and name, and your Pip Rating with its band at the end of the row,
- * the way a chess site carries your rating beside your name. The Roll's rank is
- * not here: it measures something else, and next to an unlabelled number it
- * read as the rating's band (Will, 2026-12-05). It is on Stats and your
- * profile. Tapping the row opens your profile (`useOpenOwnProfile`).
+ * the way a chess site carries your rating beside your name. The band is the only
+ * rank there is: the Roll's own titles went on 2026-12-23. Tapping the row opens your profile (`useOpenOwnProfile`).
  */
 function Who({ onOpen }: { onOpen: () => void }) {
-  const { name, avatar, peakRoll, avatarRing, rating, flair } = useProfile()
+  const { name, avatar, roll, avatarRing, rating, flair } = useProfile()
   const handle = useSocial((s) => s.me?.handle)
   const rated = ratingEnabled()
   const value = ratingOf(rating.core)
@@ -120,7 +118,7 @@ function Who({ onOpen }: { onOpen: () => void }) {
           </span>
         ) : (
           <span className="block truncate text-xs text-muted-foreground">
-            {handle ? `@${handle}` : rankFor(peakRoll).name}
+            {handle ? `@${handle}` : `${formatChips(roll)} chips`}
           </span>
         )}
       </span>

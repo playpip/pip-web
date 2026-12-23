@@ -71,7 +71,7 @@ why this needed no apology to anybody.
 The Roll had no sink — past the Main Event, chips pile up with nothing to want.
 The shop gives winnings purpose, and creates the most interesting decision a
 bankroll game can offer: **style costs progression.** Spending never moves
-`peakRoll` (rank is about winnings, not thrift).
+`peakRoll` (it is about winnings, not thrift).
 
 ## The name & the keeper
 

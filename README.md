@@ -71,7 +71,7 @@ only, no pop-ups, no fake felt.
   play at. Take one on, or fill a table. Six are free; members get the rest, and set the
   stacks, blinds and bounties.
 - **Yours, locally, and on every device if you want** — your profile, Roll (bankroll),
-  rank, collection, and style live in localStorage (versioned, exportable), and play
+  rating, collection, and style live in localStorage (versioned, exportable), and play
   needs no account at all. A free account is an email and a password with nothing to
   confirm, and it carries all of it to every device you sign in on (see
   [sync](docs/sync.md)).
@@ -153,7 +153,7 @@ Full documentation lives in [`docs/`](docs/README.md):
 |-----|--------------|
 | [architecture.md](docs/architecture.md) | Stack, layout, data flow, design decisions |
 | [poker-engine.md](docs/poker-engine.md) | The pure engine: rules, evaluation, equity, AI |
-| [game-flow.md](docs/game-flow.md) | The tournament loop, economy, ranks, the freeroll, the Daily Deal |
+| [game-flow.md](docs/game-flow.md) | The tournament loop, economy, the freeroll, the Daily Deal |
 | [cast.md](docs/cast.md) | The cast — Pip's troupe of opponents, career reads, table talk |
 | [venues.md](docs/venues.md) | The venue ladder and venue art |
 | [awards.md](docs/awards.md) | Collectible "special chips" — the set, triggers, visuals |

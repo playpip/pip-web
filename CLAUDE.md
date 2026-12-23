@@ -50,8 +50,8 @@ Rules change → engine (+ tests). Pacing/money → game store. Looks → compon
   `src/store/profile.ts`.
 - **`set-state-in-effect`** (React 19 rule, enforced by convention) — use the patterns in
   docs/development.md (`useHydrated`, mount-form-while-open), not `setState` in `useEffect`.
-- **The Pip Rating is public; the Roll is not.** Nobody sees anybody else's Roll or Roll
-  title, unless that player chose to show it on their public profile (Will, 2026-11-22,
+- **The Pip Rating is public; the Roll is not.** Nobody sees anybody else's Roll,
+  unless that player chose to show it on their public profile (Will, 2026-11-22,
   docs/social.md). Never at a table. The Pip Rating (decision quality, docs/rating.md) is public with a leaderboard, by
   Will's decision of 2026-11-04, behind `NEXT_PUBLIC_RATING` until the backend is live.
 - **Releases are automatic.** Pushing to `main` deploys *and* cuts a release: the version

@@ -687,15 +687,15 @@ function Questions({ coming }: { coming: MembershipFeature[] }) {
           <p>
             The member tables are ordinary tables: same engine, same shuffle, same opponents, same
             prize-to-buy-in ratio. Winning at them moves your Roll like winning anywhere else does.
-            Your rank comes from your Roll, so a member reaches a rank sooner for having more tables
-            to win at.
+            Your rank does not come from your Roll. It is your Pip Rating’s band, which grades how
+            well you decide, so more tables or more chips cannot raise it.
           </p>
           <p>
             We do not think that is pay-to-win, and here is the reasoning so you can disagree with
             it. Pay-to-win means buying an advantage over another player.{' '}
             {ratingEnabled()
-              ? 'Nobody can see anybody else’s Roll or rank. The leaderboard is by Pip Rating, which comes from how well you decide, so more tables or chips cannot raise it.'
-              : 'There is no leaderboard, and at a multiplayer table nobody can see anybody else’s Roll or rank, so there is nobody to overtake.'}{' '}
+              ? 'The leaderboard is by Pip Rating too, and nobody can see anybody else’s Roll unless they choose to show it.'
+              : 'There is no leaderboard, and at a multiplayer table nobody can see anybody else’s Roll, so there is nobody to overtake.'}{' '}
             Everyone at a table sits with the same stack, sees the same things and has the same
             clock; the membership does not change any of it. What we will not do, at any price, is
             sell you something that changes a hand. The{' '}

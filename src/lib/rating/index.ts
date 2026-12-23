@@ -41,8 +41,10 @@ export function ratedStake(d: Pick<GradedDecision, 'pot' | 'toCall'>, bigBlind: 
 /**
  * The band a rating sits in, named plainly. Not venue names: the calibration
  * (docs/rating.md) found the ladder's regulars do not rate in ladder order, so
- * "plays like the Penthouse" would be a claim the numbers do not back. Nor the
- * Roll's titles in config/ranks.ts, which measure something else.
+ * "plays like the Penthouse" would be a claim the numbers do not back.
+ *
+ * This is a player's one rank, everywhere Pip shows one (Will, 2026-12-23). The
+ * Roll used to have titles of its own; what is left of them is four award chips.
  */
 export const RATING_BANDS = [
   { name: 'Novice', min: 0 },
@@ -52,6 +54,8 @@ export const RATING_BANDS = [
   { name: 'Expert', min: 2000 },
   { name: 'Master', min: 2500 },
 ] as const
+
+export type BandName = (typeof RATING_BANDS)[number]['name']
 
 /** The band a rating is in, the next one up, and how far through this band it is. */
 export function bandProgress(rating: number): {

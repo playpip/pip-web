@@ -4,7 +4,6 @@
 // been earned; nothing here touches React or storage.
 
 import { VENUES, type Venue } from '@/config/venues'
-import { RANKS } from '@/config/ranks'
 import { NICKNAMES, nicknameKeyFor } from '@/config/handNames'
 import { CHALLENGEABLE_CAST, isChallengeTable } from '@/lib/challenge'
 import type { Card } from '@/lib/poker/cards'
@@ -248,7 +247,18 @@ const SCALP_RUNGS: readonly { id: string; at: number }[] = [
   { id: 'journey-scalps-all', at: CHALLENGEABLE_CAST.length },
 ]
 
-const rankMin = (name: string) => RANKS.find((r) => r.name === name)!.min
+/**
+ * The Roll's four milestones, by the highest Roll ever reached. They were the
+ * Roll's rank titles until 2026-12-23, when the rating's band became the only
+ * rank. The chips stay, named by amount, and so do their ids, because people have
+ * earned them.
+ */
+export const ROLL_MILESTONES: readonly { id: string; at: number }[] = [
+  { id: 'journey-regular', at: 1_000 },
+  { id: 'journey-shark', at: 10_000 },
+  { id: 'journey-pro', at: 100_000 },
+  { id: 'journey-legend', at: 1_000_000 },
+]
 
 /** Journey chips — the story of the grind. */
 const journeyChips: AwardDef[] = [
@@ -271,32 +281,32 @@ const journeyChips: AwardDef[] = [
   {
     id: 'journey-regular',
     kind: 'journey',
-    name: 'Regular',
-    how: 'Reach the Regular rank',
+    name: '1K Roll',
+    how: 'Reach a Roll of 1,000 chips',
     color: PIP,
     glyph: '1K',
   },
   {
     id: 'journey-shark',
     kind: 'journey',
-    name: 'Shark',
-    how: 'Reach the Shark rank',
+    name: '10K Roll',
+    how: 'Reach a Roll of 10,000 chips',
     color: PIP,
     glyph: '10K',
   },
   {
     id: 'journey-pro',
     kind: 'journey',
-    name: 'Pro',
-    how: 'Reach the Pro rank',
+    name: '100K Roll',
+    how: 'Reach a Roll of 100,000 chips',
     color: PIP,
     glyph: '.1M',
   },
   {
     id: 'journey-legend',
     kind: 'journey',
-    name: 'Legend',
-    how: 'Reach the Legend rank',
+    name: '1M Roll',
+    how: 'Reach a Roll of 1,000,000 chips',
     color: PIP,
     glyph: '1M',
   },
@@ -459,12 +469,9 @@ export function detectAwards(ctx: AwardContext, owned: Record<string, number>): 
     }
   }
 
-  // The journey: first pot, then rank chips from the (already updated) peak Roll.
+  // The journey: first pot, then the Roll's milestones, from the (already updated) peak.
   if (ctx.heroWon) add('journey-first')
-  if (ctx.peakRoll >= rankMin('Regular')) add('journey-regular')
-  if (ctx.peakRoll >= rankMin('Shark')) add('journey-shark')
-  if (ctx.peakRoll >= rankMin('Pro')) add('journey-pro')
-  if (ctx.peakRoll >= rankMin('Legend')) add('journey-legend')
+  for (const m of ROLL_MILESTONES) if (ctx.peakRoll >= m.at) add(m.id)
 
   return earned
 }

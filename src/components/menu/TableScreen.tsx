@@ -31,7 +31,7 @@ import { HANDS_PER_LEVEL } from '@/config/blinds'
 import {
   SIDE_SHELF,
   VENUES,
-  dailyFor,
+  dailyOn,
   houseName,
   membershipForFamily,
   membershipForVenue,
@@ -77,7 +77,7 @@ function formatNote(venue: Venue): string | null {
   if (venue.cash)
     return 'Cash game. No prize and no clock. Sit down with a stack, play as many hands as you like, and stand up whenever with what is in front of you. Bust and you can rebuy or walk.'
   if (venue.daily)
-    return `One tournament a day, free to enter, with the same cards for everyone. You play at the ${venue.dailyTier ?? 'Amateur'} tier: the higher your rank, the harder the regulars play and the more it pays. You get one go, and leaving early still counts.`
+    return `One tournament a day, free to enter, with the same cards for everyone. ${venue.dailyTier ? `You play at the ${venue.dailyTier} tier. ` : ''}The tier is your Pip Rating’s band, and the easiest one until you are rated: the higher it is, the harder the regulars play and the more it pays. You get one go, and leaving early still counts.`
   switch (venue.format) {
     case 'turbo':
       return `Blinds rise every ${venue.handsPerLevel} hands instead of ${HANDS_PER_LEVEL}.`
@@ -443,7 +443,7 @@ function VenueScreenBody({ id }: { id: string }) {
   const member = useEntitlement()
   const roll = useProfile((s) => s.roll)
   const escrow = useProfile((s) => s.escrow)
-  const peakRoll = useProfile((s) => s.peakRoll)
+  const ratingCore = useProfile((s) => s.rating.core)
   const venueRecords = useProfile((s) => s.venueRecords)
   const challengeWins = useProfile((s) => s.challengeWins)
   const challengesPlayed = useProfile((s) => s.challengesPlayed)
@@ -454,7 +454,7 @@ function VenueScreenBody({ id }: { id: string }) {
   const base = venueById(id)
   if (!base) return <Splash />
   // The Daily at this player's tier, the one the route will seat them at.
-  const venue = base.daily ? dailyFor(peakRoll) : base
+  const venue = base.daily ? dailyOn(dailyDateKey(), ratingCore, daily) : base
   const table = withSeats(venue, seats)
 
   const input = { roll, escrow, venueRecords, challengeWins, challengesPlayed, owned }

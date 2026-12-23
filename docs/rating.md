@@ -11,7 +11,7 @@ leaderboard. The number is free for everyone; members also get the breakdown.
 ## Public, by decision
 
 Pip's old rule was that nobody sees anybody else's rank. **The Pip Rating is public by Will's
-decision of 2026-11-04.** The Roll (your chip balance) and the Roll titles stay private. A
+decision of 2026-11-04.** The Roll (your chip balance) stays private. A
 player can hide themselves from the leaderboard from the rating sheet at any time.
 
 It is not pay-to-win (docs/membership.md rule 3): the rating measures the quality of each
@@ -242,7 +242,7 @@ regulars from 710 to 950 at the bottom three rungs up to 1300 to 1400 at the Riv
 table above: value bets were not yet graded and the tables played the older AI.
 
 **Bands** (`RATING_BANDS`): Novice (under 600; "Learning" until 2026-12-06, which was too long for the ladder), Steady (600), Solid (1000), Strong (1500),
-Expert (2000), Master (2500). None reuses a Roll title from `config/ranks.ts`. The edges are the
+Expert (2000), Master (2500). The band is a player's one rank, everywhere (Will, 2026-12-23); the Roll's own titles were removed that day. The edges are the
 chess ladder Will asked for on 2026-12-21 (under 1000 beginner or amateur, 1000 to 1500
 intermediate, 1500 to 2000 strong intermediate, 2000 very strong, 2500 the best); Novice and
 Steady split the first of those so the ladder keeps six steps. On the second scale they were
@@ -426,7 +426,7 @@ shrinks each time you sit down, and the rating is only earned.
 **Tapping the big number swaps it with the Roll** (Will, 2026-11-30), with a short slide, and
 the choice is kept on the device (`lib/homeNumber`, `pip.homeNumber`). Whichever is not big
 sits in the quiet row beside the streak, with its own "today". Both faces are stacked in one grid cell
-and cross-fade, so a swap never moves what is below. The big Roll has its title and peak under
+and cross-fade, so a swap never moves what is below. The big Roll has its peak under
 it, the way the rating has its band and peak. The sparkline is short (10rem, last 30 points).
 
 - No decisions yet: **Unrated**, "Rated after 50 more hands".
@@ -459,6 +459,10 @@ things to make people look at it and covet it. Like chess.com").
 - **End of a tournament** (`table/RunRecap` → `RatingLine`): the rating now and the run's
   move, "▲12". The game store notes the rating as the run starts (`RunTally.ratingAtStart`)
   and the line shows only when the run had a rated decision.
+- **Stats** (`profile/StatsPage`, 2026-12-23): the page leads with the number, its peak, the
+  band ladder and the points to the next band, with ways to the rating sheet and the
+  leaderboard. Members see the rating by day. The Roll is a card further down.
+- **The Daily's tier** is the band ([game-flow.md](./game-flow.md)).
 - **Leaderboard**: "Your Pip Rating" card with your place, band, points to the next band and
   the ladder; "How it's graded" opens the rating sheet.
 

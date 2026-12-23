@@ -42,9 +42,8 @@ that lets us grow (paid cosmetics, multiplayer) without becoming the thing we re
    **What "pay-to-win" means here, since the membership made it a live question**
    (Will, 2026-09-16): buying an advantage *over another player*. The Roll has no
    leaderboard and nobody to overtake on it — so there is no contest a
-   member can buy their way to the front of. Member rooms are ranked and a member does
-   reach a rank sooner for having more tables to win at, but that is pace through
-   single-player content, which is what every game with paid content sells. If somebody
+   member can buy their way to the front of. A player's rank is their Pip Rating's band
+   (2026-12-23; it came from the Roll before), so more tables to win at do not raise it. If somebody
    wants to farm chips, that is their evening.
 
    **The line doing the real work underneath it is narrower and absolute: nothing you can
@@ -52,8 +51,7 @@ that lets us grow (paid cosmetics, multiplayer) without becoming the thing we re
    That one holds in every case, including the one below.
 
    **Made again for multiplayer (2026-10-11)**, because now there is somebody to play
-   against. Nobody at a table can see anybody else's Roll or rank, so rank is still private
-   pace; everyone at a table sits with the same stack, sees the same things and has the
+   against. Nobody at a table can see anybody else's Roll; everyone at a table sits with the same stack, sees the same things and has the
    same clock; and the membership changes nothing once the cards are dealt. See
    [multiplayer.md](./multiplayer.md) and `docs/membership.md` rule 3.
 

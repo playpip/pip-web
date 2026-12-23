@@ -5,7 +5,7 @@
 // which happened to be the game's progression and four of which were detours,
 // with nothing to tell them apart. A player opening the app had to evaluate all
 // five before they could sit anywhere, and the app never said where they were —
-// `peakRoll` drives a rank title in the AppBar and nothing else reaches the
+// `peakRoll` drove a rank title in the AppBar and nothing else reached the
 // screen (Will, 2026-09-20).
 //
 // So the lobby asks three questions here instead of listing doors:

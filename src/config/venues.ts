@@ -4,9 +4,16 @@
 // winner takes the prize. Bust and you're out.
 
 import { type MembersOnly, featureForFamily, membershipFor } from '@/config/membership'
-import { rankFor, rankIndex } from '@/config/ranks'
 import type { AiProfile } from '@/lib/poker/ai/policy'
 import type { Variant } from '@/lib/poker/handEval'
+import {
+  type BandName,
+  RATING_BANDS,
+  type RatingCore,
+  bandProgress,
+  isProvisional,
+  ratingOf,
+} from '@/lib/rating'
 
 /** Format tag shown on the venue card (side tables). */
 export type VenueFormat = 'turbo' | 'hyper' | 'deep' | 'duel' | 'bounty'
@@ -96,8 +103,8 @@ export interface Venue extends MembersOnly {
   streakUnlock?: string
   /** The Welcome Table: a new player's first game, played once (onboarding). */
   welcome?: boolean
-  /** The Daily's tier, named after the rank that plays it (`dailyFor`). */
-  dailyTier?: string
+  /** The Daily's tier: the rating band that plays it (`dailyFor`). */
+  dailyTier?: BandName
   /**
    * Cash / ring table: fixed blinds, no prize, no elimination. Opponents rebuy
    * to the table stack so the table stays full, and you stand up with your
@@ -1123,50 +1130,80 @@ export const WELCOME_TABLE: Venue = {
   ai: { tightness: 0.55, aggression: 0.15, bluff: 0.03, iterations: 80, skill: 0.3 },
 }
 
-// The Daily's tiers (Will, 2026-10-07): the better you are, the harder it gets.
-// One tier per rank, chosen by your peak Roll. Everyone at a tier plays the
-// identical Daily (same shuffle, same four regulars, same skill), so a result
-// line still means the same thing to anybody at your tier. The regulars play
-// about as hard as the ladder table for that rank, and a harder tier pays more.
-// Free to enter at every tier; only a finish pays.
-const DAILY_TIERS: readonly Pick<Venue, 'ai' | 'prize' | 'runnerUpPrize'>[] = [
-  // Amateur: the Pub's regulars.
-  {
-    ai: { tightness: 0.22, aggression: 0.32, bluff: 0.06, iterations: 400, skill: 0.36 },
-    prize: 500,
-    runnerUpPrize: 125,
+// The Daily's tiers (Will, 2026-10-07; by Pip Rating since 2026-12-23): the
+// better you decide, the harder it gets. One tier per rating band, in the order
+// of RATING_BANDS. Everyone at a tier plays the identical Daily (same shuffle,
+// same four regulars, same skill), so a result line still means the same thing
+// to anybody at your tier. Each tier borrows a ladder table's profile, without
+// the ranged reads the top tables add (lib/poker/ai/tableAi).
+//
+// The prize grows by three times from bottom to top and no more. It is free to
+// enter, a rating can go down as well as up, and a steep prize would make the
+// band worth more than playing well.
+const DAILY_TIERS: Record<BandName, Pick<Venue, 'ai' | 'prize' | 'runnerUpPrize'>> = {
+  // The Friends' Garage's profile.
+  Novice: {
+    ai: { tightness: 0.15, aggression: 0.25, bluff: 0.05, iterations: 300, skill: 0.28 },
+    prize: 1_000,
+    runnerUpPrize: 250,
   },
-  // Regular: the Downtown Casino's.
-  {
-    ai: { tightness: 0.38, aggression: 0.5, bluff: 0.11, iterations: 750, skill: 0.54 },
+  // The Pool Hall's.
+  Steady: {
+    ai: { tightness: 0.28, aggression: 0.4, bluff: 0.08, iterations: 550, skill: 0.44 },
+    prize: 1_250,
+    runnerUpPrize: 312,
+  },
+  // The Downtown Casino's.
+  Solid: {
+    ai: { tightness: 0.45, aggression: 0.58, bluff: 0.14, iterations: 950, skill: 0.64 },
+    prize: 1_500,
+    runnerUpPrize: 375,
+  },
+  // The Penthouse's.
+  Strong: {
+    ai: { tightness: 0.52, aggression: 0.66, bluff: 0.16, iterations: 1_300, skill: 0.84 },
     prize: 2_000,
     runnerUpPrize: 500,
   },
-  // Shark: the Penthouse's.
-  {
-    ai: { tightness: 0.5, aggression: 0.62, bluff: 0.15, iterations: 1_100, skill: 0.74 },
-    prize: 10_000,
-    runnerUpPrize: 2_500,
-  },
-  // Pro: Vegas's.
-  {
+  // Vegas's.
+  Expert: {
     ai: { tightness: 0.58, aggression: 0.72, bluff: 0.18, iterations: 1_650, skill: 0.95 },
-    prize: 75_000,
-    runnerUpPrize: 18_750,
+    prize: 2_500,
+    runnerUpPrize: 625,
   },
-  // Legend: the Main Event's.
-  {
+  // The Main Event's.
+  Master: {
     ai: { tightness: 0.6, aggression: 0.75, bluff: 0.2, iterations: 1_800, skill: 1 },
-    prize: 400_000,
-    runnerUpPrize: 100_000,
+    prize: 3_000,
+    runnerUpPrize: 750,
   },
-]
+}
 
-/** Today's Daily as this player plays it: the tier their peak Roll's rank puts them at. */
-export function dailyFor(peakRoll: number): Venue {
-  const index = rankIndex(peakRoll)
-  const tier = DAILY_TIERS[Math.min(index, DAILY_TIERS.length - 1)]
-  return { ...THE_DAILY, ...tier, dailyTier: rankFor(peakRoll).name }
+/** The Daily at one tier. */
+export function dailyFor(tier: BandName): Venue {
+  return { ...THE_DAILY, ...DAILY_TIERS[tier], dailyTier: tier }
+}
+
+/**
+ * The Daily this player plays on `date`.
+ *
+ * A Daily already started that day keeps the tier it was sat down at: the
+ * rating moves hand by hand, and a refresh must not change the opponents or
+ * the prize halfway through. Otherwise it is the band they are in now, or the
+ * easiest tier while the rating is provisional (everyone starts at 1000, which
+ * is already the third band).
+ */
+export function dailyOn(
+  date: string,
+  core: RatingCore,
+  record: { date: string; tier?: string } | null,
+): Venue {
+  const started = record?.date === date ? record.tier : undefined
+  const kept = RATING_BANDS.find((b) => b.name === started)
+  if (kept) return dailyFor(kept.name)
+  return dailyFor(
+    isProvisional(core.decisions) ? RATING_BANDS[0].name : bandProgress(ratingOf(core)).band.name,
+  )
 }
 
 /**

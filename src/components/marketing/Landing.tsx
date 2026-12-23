@@ -283,7 +283,7 @@ const TRUST: { icon: React.ComponentType<{ className?: string }>; title: string;
       // to overtake, so there is no contest for a member to win. The Pip Rating's
       // leaderboard (2026-11-04) rates decisions, which nothing bought changes. Made again for
       // multiplayer (2026-10-11, docs/membership.md rule 3): nobody at a table
-      // sees anybody's Roll or rank, everyone sits with the same stack, and the
+      // sees anybody's Roll, everyone sits with the same stack, and the
       // membership changes nothing once the cards are dealt.
       body: 'No forced pop-ups, no pay-to-win, no nagging. Ever.',
     },
@@ -584,7 +584,7 @@ function Features() {
           <FeatureCard
             icon={CalendarDays}
             title="The Daily Deal"
-            body="One tournament a day. Everyone gets the same cards, and the regulars play harder the higher your rank."
+            body="One tournament a day. Everyone gets the same cards, and the regulars play harder the higher your rating."
           >
             <DailyShareMock />
           </FeatureCard>

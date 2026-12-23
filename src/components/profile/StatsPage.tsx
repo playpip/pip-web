@@ -5,16 +5,18 @@ import { motion } from 'framer-motion'
 import { PlayerAvatar } from '@/components/PlayerAvatar'
 import { PageShell } from '@/components/PageShell'
 import { Reveal } from '@/components/Reveal'
-import { RollGraph } from '@/components/RollGraph'
+import { LineGraph, RollGraph } from '@/components/RollGraph'
 import { CountUp } from '@/components/CountUp'
 import Link from 'next/link'
 import { ChevronRight } from 'lucide-react'
+import { AwardChip } from '@/components/AwardChip'
+import { BandLadder } from '@/components/rating/BandLadder'
+import { RatingSheet } from '@/components/rating/RatingSheet'
 import { RatingGraph } from './DrillRating'
 import { PlayStyleChart } from './PlayStyleChart'
 import { Card, CardLabel, Mini, Stat } from './bento'
 import { RangePicker } from './RangePicker'
 import { ROLL_RANGES, type RollRange, pointsInRange } from '@/lib/rollRange'
-import { RankLadder } from './RankLadder'
 import { useProfile } from '@/store/profile'
 import { avatarRingById } from '@/config/cosmetics'
 import { VENUES, SIDE_TABLES, KITCHEN_TABLE } from '@/config/venues'
@@ -22,17 +24,30 @@ import { DRILL_KINDS } from '@/config/drills'
 import type { DrillKindId } from '@/lib/drills/types'
 import { drillAccuracy, standingLine } from '@/lib/drills/standing'
 import { shapeBreakdown } from '@/lib/drills/shapes'
-import { rankFor } from '@/config/ranks'
 import { derivePlayStyle } from '@/lib/playStyle'
 import { accentFromSwatch } from '@/lib/avatar'
 import { useMoney } from '@/lib/useMoney'
 import { drillHref } from '@/components/drills/exit'
+import { AWARDS, ROLL_MILESTONES } from '@/lib/awards'
+import { PROVISIONAL_DECISIONS, bandProgress, isProvisional, ratingOf } from '@/lib/rating'
+import { ratingEnabled } from '@/lib/rating/local'
+import { devMember } from '@/lib/multiplayer/client'
+import { sound } from '@/lib/sound'
+import { useEntitlement } from '@/store/entitlement'
 import { useHydrated } from '@/lib/useHydrated'
 import { listRoomReviews } from '@/lib/multiplayer/review'
+import { cn } from '@/lib/utils'
+
+/** The Roll's milestones as chips: the token of a big Roll, and never a rank. */
+const MILESTONE_CHIPS = AWARDS.filter((a) => ROLL_MILESTONES.some((m) => m.id === a.id))
 
 const ALL_VENUES = [...VENUES, ...SIDE_TABLES, KITCHEN_TABLE]
 
-/** Lifetime stats — a full-page bento, the play-style quadrant at its centre. */
+/**
+ * Lifetime stats: the Pip Rating and its bands first, because that is the only
+ * rank there is (docs/rating.md), then a bento with the play-style quadrant at
+ * its centre. The Roll is one card in it, with its peak and its milestone chips.
+ */
 export function StatsPage() {
   const {
     name,
@@ -45,6 +60,8 @@ export function StatsPage() {
     tendencies,
     drills,
     avatarRing,
+    awards,
+    rating,
   } = useProfile()
   const ring = avatarRingById(avatarRing)
   const money = useMoney()
@@ -53,7 +70,11 @@ export function StatsPage() {
   const roomReviews = useMemo(() => (hydrated ? listRoomReviews().slice(0, 4) : []), [hydrated])
 
   const style = derivePlayStyle(tendencies)
-  const rank = rankFor(peakRoll)
+  const rated = ratingEnabled()
+  const value = ratingOf(rating.core)
+  const decisions = rating.core.decisions
+  const provisional = isProvisional(decisions)
+  const { band } = bandProgress(value)
   // The charts glow in the player's own colour — a darker take on their avatar swatch.
   const accent = avatar ? accentFromSwatch(avatar.backgroundColor) : 'var(--color-pip)'
 
@@ -87,7 +108,7 @@ export function StatsPage() {
 
   return (
     <PageShell leading="back">
-      {/* masthead — identity on the left, peak on the right */}
+      {/* masthead — identity on the left, the rating on the right */}
       <motion.header
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
@@ -100,34 +121,45 @@ export function StatsPage() {
               The story so far
             </p>
             <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">{name}</h1>
-            <p className="text-sm text-muted-foreground">{rank.name}</p>
+            {rated && (
+              <p className="text-sm text-muted-foreground">
+                {decisions === 0 ? 'Unrated' : provisional ? 'Provisional' : band.name}
+              </p>
+            )}
           </div>
         </div>
         <div className="text-right">
-          <p className="text-2xs uppercase tracking-[0.2em] text-muted-foreground">Peak Roll</p>
-          <CountUp
-            value={peakRoll}
-            format={money}
-            className="text-3xl font-semibold tracking-tight tabular-nums md:text-4xl"
-          />
+          <p className="text-2xs uppercase tracking-[0.2em] text-muted-foreground">
+            {rated ? 'Pip Rating' : 'Peak Roll'}
+          </p>
+          {rated && decisions === 0 ? (
+            <p className="text-3xl font-semibold tracking-tight text-muted-foreground md:text-4xl">
+              Unrated
+            </p>
+          ) : (
+            <CountUp
+              value={rated ? value : peakRoll}
+              format={rated ? points : money}
+              className="text-3xl font-semibold tracking-tight tabular-nums md:text-4xl"
+            />
+          )}
+          {rated && !provisional && rating.peak !== null && rating.peak > value && (
+            <p className="text-sm text-muted-foreground tabular-nums">Peak {points(rating.peak)}</p>
+          )}
         </div>
       </motion.header>
 
-      {/* the ladder — reads straight on from the Peak Roll above it */}
-      <motion.section
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.03, duration: 0.4, ease: 'easeOut' }}
-        className="mb-4"
-      >
-        <Card>
-          <div className="mb-4 flex items-baseline justify-between gap-4">
-            <CardLabel>Rank</CardLabel>
-            <p className="text-xs text-muted-foreground/70">Earned on your peak Roll</p>
-          </div>
-          <RankLadder peakRoll={peakRoll} accent={accent} format={money} />
-        </Card>
-      </motion.section>
+      {/* the bands: reads straight on from the rating above it */}
+      {rated && (
+        <motion.section
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.03, duration: 0.4, ease: 'easeOut' }}
+          className="mb-4"
+        >
+          <RankCard accent={accent} />
+        </motion.section>
+      )}
 
       {/* bento */}
       <motion.div
@@ -211,7 +243,10 @@ export function StatsPage() {
           <Card>
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
               <CardLabel>Your Roll</CardLabel>
-              <p className="text-2xl font-semibold tabular-nums">{money(roll)}</p>
+              <div className="text-right">
+                <p className="text-2xl font-semibold tabular-nums">{money(roll)}</p>
+                <p className="text-xs tabular-nums text-muted-foreground">Peak {money(peakRoll)}</p>
+              </div>
             </div>
             {rollHistory.length >= 2 ? (
               <>
@@ -252,6 +287,26 @@ export function StatsPage() {
                 </p>
               </div>
             )}
+            {/* The Roll's milestones, as the award chips they are. */}
+            <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2" aria-label="Roll milestones">
+              {MILESTONE_CHIPS.map((chip) => {
+                const earned = awards[chip.id] !== undefined
+                return (
+                  <li key={chip.id} title={chip.how} className="flex items-center gap-2">
+                    <AwardChip award={chip} earned={earned} size={26} />
+                    <span
+                      className={cn(
+                        'text-xs',
+                        earned ? 'text-foreground' : 'text-muted-foreground/60',
+                      )}
+                    >
+                      {chip.name}
+                      <span className="sr-only">{earned ? ', earned' : `, ${chip.how}`}</span>
+                    </span>
+                  </li>
+                )
+              })}
+            </ul>
           </Card>
 
           {/* Columns by the room in rem rather than the viewport, so the
@@ -275,7 +330,11 @@ export function StatsPage() {
                 value={stats.tournamentsWon.toLocaleString()}
                 detail={tourneyRate !== null ? `${tourneyRate}%` : undefined}
               />
-              <Stat label="Best rank" value={rank.name} />
+              <Stat
+                label="Best rating"
+                value={rating.peak === null ? '–' : points(rating.peak)}
+                detail={rating.peak === null ? undefined : bandProgress(rating.peak).band.name}
+              />
             </div>
           </div>
         </div>
@@ -354,6 +413,85 @@ export function StatsPage() {
         </Card>
       </Reveal>
     </PageShell>
+  )
+}
+
+/** A rating, written the way the rest of the app writes one. */
+const points = (n: number) => Math.round(n).toLocaleString('en-GB')
+
+/** "4 Nov" from a UTC day key. */
+const dayLabel = (key: string) =>
+  new Date(`${key}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+
+/**
+ * Where you stand: the six bands, how far the next one is, and the ways on.
+ * The rating by day is the member's half, as in the rating sheet; a free player
+ * gets no locked picture of it here, because the sheet already says so once.
+ */
+function RankCard({ accent }: { accent: string }) {
+  const rating = useProfile((s) => s.rating)
+  const member = useEntitlement() || devMember()
+  const [sheet, setSheet] = useState(false)
+
+  const value = ratingOf(rating.core)
+  const decisions = rating.core.decisions
+  const provisional = isProvisional(decisions)
+  const { band, next, toNext } = bandProgress(value)
+  const left = PROVISIONAL_DECISIONS - decisions
+  const link =
+    'text-sm text-muted-foreground underline underline-offset-4 transition hover:text-foreground'
+
+  return (
+    <Card>
+      <div className="mb-4 flex items-baseline justify-between gap-4">
+        <CardLabel>Rank</CardLabel>
+        <p className="text-right text-xs text-muted-foreground/70">
+          Earned on your decisions, not your chips
+        </p>
+      </div>
+      <BandLadder rating={value} provisional={provisional} />
+      <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+        <p className="text-sm text-muted-foreground tabular-nums">
+          {provisional ? (
+            `Ranked after ${left} more ${left === 1 ? 'hand' : 'hands'}.`
+          ) : (
+            <>
+              <span className="font-medium text-foreground">{band.name}</span>
+              {next ? ` · ${points(toNext)} to ${next.name}` : ' · the top band'}
+            </>
+          )}
+        </p>
+        <div className="flex flex-wrap gap-x-5 gap-y-2">
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            onClick={() => {
+              sound.play('tap')
+              setSheet(true)
+            }}
+            className={link}
+          >
+            How it’s graded
+          </button>
+          <Link href="/game/leaderboard" className={link}>
+            Leaderboard
+          </Link>
+        </div>
+      </div>
+      {member && !provisional && rating.history.length >= 2 && (
+        <LineGraph
+          points={rating.history.map((p) => ({
+            x: Date.parse(`${p.date}T12:00:00Z`),
+            y: p.rating,
+          }))}
+          caption={(i) => dayLabel(rating.history[i].date)}
+          minSpan={100}
+          accent={accent}
+          className="mt-4 h-32 w-full"
+        />
+      )}
+      <RatingSheet open={sheet} onOpenChange={setSheet} />
+    </Card>
   )
 }
 

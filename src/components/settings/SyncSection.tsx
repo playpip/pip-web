@@ -23,7 +23,9 @@ import { TransferRow } from '@/components/settings/sections'
 import { PlayerAvatar } from '@/components/PlayerAvatar'
 import { ProfileDialog } from '@/components/profile/ProfileDialog'
 import { avatarRingById } from '@/config/cosmetics'
-import { rankFor } from '@/config/ranks'
+import { bandFor, isProvisional, ratingOf } from '@/lib/rating'
+import { ratingEnabled } from '@/lib/rating/local'
+import { formatChips } from '@/lib/useMoney'
 import { useProfile } from '@/store/profile'
 import { useSync } from '@/store/sync'
 import { sound } from '@/lib/sound'
@@ -50,7 +52,15 @@ export function AccountGroup() {
   const email = useSync((s) => s.email)
   const dirty = useSync((s) => s.dirty)
   const error = useSync((s) => s.error)
-  const { name, avatar, peakRoll, avatarRing } = useProfile()
+  const { name, avatar, roll, rating, avatarRing } = useProfile()
+  // The rating's band is the only rank there is (docs/rating.md).
+  const standing = !ratingEnabled()
+    ? `${formatChips(roll)} chips`
+    : rating.core.decisions === 0
+      ? 'Unrated'
+      : `${ratingOf(rating.core).toLocaleString('en-GB')} · ${
+          isProvisional(rating.core.decisions) ? 'Provisional' : bandFor(ratingOf(rating.core))
+        }`
   const hydrated = useHydrated()
   const [dialog, setDialog] = useState<AccountMode | null>(null)
   const [profileOpen, setProfileOpen] = useState(false)
@@ -80,11 +90,7 @@ export function AccountGroup() {
           <div className="min-w-0 flex-1">
             <p className="truncate text-base font-semibold">{hydrated ? name : ''}</p>
             <p className="truncate text-xs text-muted-foreground">
-              {!hydrated
-                ? ''
-                : signedIn
-                  ? `${email}${dirty ? ' · saving' : ''}`
-                  : rankFor(peakRoll).name}
+              {!hydrated ? '' : signedIn ? `${email}${dirty ? ' · saving' : ''}` : standing}
             </p>
           </div>
           <ChevronRight className="size-4 shrink-0 text-muted-foreground" />

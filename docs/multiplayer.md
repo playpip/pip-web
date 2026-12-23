@@ -29,7 +29,7 @@ Both are the same sit-and-go as the ladder:
 - the last player with chips wins buy-in × seats, bots included.
 
 The buy-in comes out of the Roll and the prize goes into it (ruled 2026-10-06). Nobody at a
-table ever sees another player's Roll or rank.
+table ever sees another player's Roll. (Their Pip Rating shows if their profile shows it.)
 
 ## Rulings (Will)
 
@@ -44,7 +44,7 @@ table ever sees another player's Roll or rank.
 | Free tables | **A room or slow game hosted without the membership has at most 4 seats and no camera or voice.** Members host up to 8, with both. Decided when the room opens (`freeHost`); rooms opened before the rule keep what they had. | 2026-11-02 |
 | Empty tables | **A live table nobody has open stops dealing** at the next hand and closes after ten minutes (`EMPTY_HOLD_MS`) unless somebody comes back. Slow games are exempt. | 2026-10-25 |
 | Format | **Sit-and-go**, at ladder venue stakes. | 2026-10-11 |
-| Chips | **The Roll**, and nobody sees anybody else's Roll or rank. | 2026-10-06 |
+| Chips | **The Roll**, and nobody sees anybody else's Roll. | 2026-10-06 |
 | Bots | **A host may add the cast to a live room**, an open table included. (Quick match filled with AI strangers after about 30 seconds.) | 2026-10-11 |
 | Where | **A separate Worker**, so the Pages deploy is untouched. | 2026-10-11 |
 | Menu | **A fifth tile** under "Other ways to play", first in the row and full width on a phone. | 2026-10-11 |

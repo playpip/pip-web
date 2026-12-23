@@ -99,7 +99,7 @@ one card that asks how deep you want to play for. **The lobby does not grow a ti
 feature.**
 
 Both are ordinary tables in every way that touches a hand: same engine, same shuffle, same
-AI policy, `prize = buyIn × seats` exactly as on the ladder. They are **ranked**, and that
+AI policy, `prize = buyIn × seats` exactly as on the ladder. A win pays onto the **Roll** like any other, and that
 is not pay-to-win — see [membership.md](./membership.md).
 
 ### Deep Stack
@@ -196,7 +196,7 @@ deliberately a speed bump, not a wall — a decent player wins it more often tha
 There is no free top-up, and the table stack is the house's — **leaving a freeroll
 cashes out nothing**; only the winner's prize pays.
 
-See [game-flow.md](./game-flow.md) for the economy, ranks, and blind escalation.
+See [game-flow.md](./game-flow.md) for the economy and blind escalation.
 
 ## Challenge tables
 

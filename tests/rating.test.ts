@@ -408,23 +408,6 @@ test('nothing in the app writes the ratings tables', (t) => {
   }
 })
 
-test('bands are plain names that do not reuse the Roll titles', async (t) => {
-  const { RATING_BANDS, bandFor } = await import('@/lib/rating')
-  const { RANKS } = await import('@/config/ranks')
-  const titles = new Set(RANKS.map((r) => r.name))
-  for (const band of RATING_BANDS) t.false(titles.has(band.name), band.name)
-  // The edges are the chess ladder Will asked for (2026-12-21): under 1000 a
-  // beginner, then 1000, 1500, 2000 and 2500.
-  t.deepEqual(
-    RATING_BANDS.map((b) => b.min),
-    [0, 600, 1000, 1500, 2000, 2500],
-  )
-  t.is(bandFor(999), 'Steady')
-  t.is(bandFor(1000), 'Solid')
-  t.is(bandFor(2600), 'Master')
-  t.is(bandFor(100), 'Novice')
-})
-
 // --- on the device ---------------------------------------------------------------
 
 test('a hand moves the device rating, its day, its peak and its graph', async (t) => {

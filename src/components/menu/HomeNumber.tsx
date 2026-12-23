@@ -11,7 +11,6 @@ import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import { CountUp } from '@/components/CountUp'
 import { StreakBadge } from '@/components/StreakBadge'
-import { rankFor } from '@/config/ranks'
 import { RatingSheet } from '@/components/rating/RatingSheet'
 import { dailyDateKey } from '@/lib/daily'
 import { type HomeNumber as Shown, readHomeNumber, saveHomeNumber } from '@/lib/homeNumber'
@@ -183,10 +182,9 @@ export function HomeNumber({ accent }: { accent: string }) {
                 )}
               </button>
             ) : (
-              // The Roll's own title and best, the way the rating has its band and peak.
+              // The Roll's best. It has no title: the band is the only rank.
               <p className="mt-0.5 text-sm text-muted-foreground">
-                <span className="font-medium text-foreground">{rankFor(peakRoll).name}</span>
-                {peakRoll > roll && <span className="tabular-nums"> · Peak {money(peakRoll)}</span>}
+                <span className="tabular-nums">Peak {money(peakRoll)}</span>
               </p>
             )}
 

@@ -70,7 +70,6 @@ src/
     cardBacks.ts            # card-back colours + patterns
     drills.ts               # the drill kinds: one screen each under /game/drills, one entry each here
     handNames.ts            # display names for made hands
-    ranks.ts                # rank titles (by peak Roll)
     shop.ts                 # the Chip Shop catalogue (earned cosmetic unlocks)
 
   store/

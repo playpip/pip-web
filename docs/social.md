@@ -18,7 +18,7 @@ bio and picks what their profile shows.
   Anyone can change it in Your profile.
 - **A profile shows only what its owner switched on.** A new profile shows the Pip Rating,
   which is already public on the leaderboard, and its Games (since 2026-11-27), and nothing else. A player hidden from the
-  leaderboard starts hidden here too: out of search and showing nothing. **The Roll and its rank are
+  leaderboard starts hidden here too: out of search and showing nothing. **The Roll is
   private unless the player chooses to show them here** (this overrides the old rule, for
   profiles only; nobody at a table sees them). **Games** is on the same list: the profile's
 list of games, each one open to go through (docs/games.md). On by default. Only the shown values leave the device
@@ -111,8 +111,8 @@ and Invite friends in a room's lobby.
 - **Friends:** a strip of faces to challenge in one tap, then requests, friends, sent, and
   blocked (folded away). On a wide screen (1280px and up) the friend you pick stands on the
   right.
-- **A profile** (`PlayerView`): the venue that matches their rank behind them, only when
-  they show their rank (otherwise the multiplayer table, which says nothing). One main
+- **A profile** (`PlayerView`): the venue that matches their rating band behind them, only when
+  they show their rating and it is past provisional (otherwise the multiplayer table, which says nothing). One main
   button; Remove, Block and Report wait behind "…".
 - **Inbox:** games first, as cards with the room's venue (challenges and invites carry
   `venue` in their payload), then friend requests still waiting on you, then the rest.
@@ -151,8 +151,8 @@ the top of your profile as others will see it.
 - Stored as `player_profiles.backdrop`, a painting id or null, set by
   `set_profile_backdrop` and returned by `get_player`
   (`supabase/migrations/20261206150000_profile_backdrop.sql`).
-- **Automatic** (null) is the old rule: the venue that matches your rank when
-  you show your rank, the multiplayer table when you do not.
+- **Automatic** (null) is the old rule: the venue that matches your rating band when
+  you show your rating (your Roll's rank until 2026-12-23), the multiplayer table when you do not.
 - The app ignores an id it does not know, so a removed painting falls back to
   Automatic.
 

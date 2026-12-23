@@ -113,7 +113,7 @@ first challenge win reads as a broken shelf.
 |----|------|-----------|
 | `journey-first` | "First Pot" | Win your first pot |
 | `journey-kitchen` | "Back From Broke" | Win the Kitchen Table freeroll, then **win any ladder venue** before going broke again |
-| `journey-regular` / `journey-shark` / `journey-pro` / `journey-legend` | Rank chips | Reach that rank (`peakRoll`) |
+| `journey-regular` / `journey-shark` / `journey-pro` / `journey-legend` | Roll milestones | Reach a Roll of 1,000 / 10,000 / 100,000 / 1,000,000 chips (`peakRoll`, `ROLL_MILESTONES`). Named by amount since 2026-12-23, when they stopped being the Roll's rank titles; shown on the Stats page's Roll card |
 | `journey-scalps-5` / `journey-scalps-13` / `journey-scalps-all` | Scalp rungs | Beat 5, 13, and every challenger |
 
 The top scalp rung's threshold is the collection's *size*, not a literal 22, so a 23rd
@@ -130,7 +130,7 @@ All triggers are observable at two seams — no engine changes:
 
 - **`finishHand()`** in `store/game.ts` already knows: winners, `result.evaluations`
   (hand names), payouts, survivors, hero's hole cards, and the venue → hand chips +
-  venue chips + nickname chips + rank chips (from the just-updated `peakRoll`).
+  venue chips + nickname chips + Roll milestone chips (from the just-updated `peakRoll`).
 - "Back From Broke" uses one persisted flag (`cameFromFreeroll`): set on a Kitchen
   Table win, consumed when the comeback chip is earned, and cleared if you bust back
   below the Garage buy-in first.

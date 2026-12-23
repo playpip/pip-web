@@ -45,7 +45,7 @@ export interface Player extends PlayerRow {
   relation: Relation
   friendsSince: string | null
   searchable: boolean
-  /** The painting behind them (config/backdrops), or null for the one their rank gives. */
+  /** The painting behind them (config/backdrops), or null for the one their rating band gives. */
   backdrop: string | null
   /** The flair after their name (config/flairs), or null. */
   flair: string | null
@@ -149,7 +149,7 @@ export function setProfileFlair(id: string | null): Promise<Result<null>> {
   return rpc('set_profile_flair', { p_flair: id })
 }
 
-/** Choose the painting behind your profile; null goes back to the one your rank gives. */
+/** Choose the painting behind your profile; null goes back to the one your rating band gives. */
 export function setProfileBackdrop(id: string | null): Promise<Result<null>> {
   return rpc('set_profile_backdrop', { p_backdrop: id })
 }

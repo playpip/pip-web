@@ -4,8 +4,8 @@
 // choosing one says something about where you play. The places at the end are
 // not venues (scripts/art/scenes/backdrops.ts) and are earned by a streak
 // (`streakDay`, lib/dailyReward) or bought with chips (`price`, config/shop). A profile with none chosen keeps
-// the old rule: the venue that matches its rank when the rank is shown, the
-// multiplayer table when it is not.
+// the old rule: the venue that matches its rating band when the rating is
+// shown, the multiplayer table when it is not.
 //
 // The id is what `player_profiles.backdrop` stores, so an id is never renamed
 // or reused. A removed painting falls back to that old rule.

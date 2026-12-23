@@ -97,7 +97,6 @@ export function shownTiles(
         detail: isProvisional(rating.decisions) ? 'Provisional' : bandFor(rating.rating),
       })
     }
-    if (key === 'rank' && card.rank) tiles.push({ label: 'Rank', value: card.rank })
     if (key === 'roll' && card.roll !== undefined) {
       tiles.push({ label: 'Chips', value: formatChips(card.roll) })
     }

@@ -17,7 +17,7 @@ cosmetics, multiplayer); see [brand.md](./brand.md).
 |-----|--------------|
 | [architecture.md](./architecture.md) | Stack, directory layout, data-flow, key design decisions |
 | [poker-engine.md](./poker-engine.md) | The pure, tested poker engine (cards, hand eval, pots, betting, equity, AI) |
-| [game-flow.md](./game-flow.md) | Runtime orchestration: the game store, the tournament loop, the economy, ranks, the freeroll |
+| [game-flow.md](./game-flow.md) | Runtime orchestration: the game store, the tournament loop, the economy, the freeroll |
 | [brand.md](./brand.md) | The Pip brand — name, voice, positioning |
 | [cast.md](./cast.md) | The cast — Pip's troupe of opponents, career reads, table talk |
 | [awards.md](./awards.md) | Collectible "special chips" awards — the set, triggers, visuals |
@@ -54,7 +54,7 @@ If you change how it *looks*, you stay in components + theme tokens.
 ## Status & scope
 
 - **In scope / built:** onboarding, avatar creator (Shuffle for everyone; members build theirs feature by feature), the Roll + venue ladder,
-  full Hold'em vs AI, sit-and-go tournaments with a bankroll/rank economy + selectable currency, live equity, sound, motion, theming,
+  full Hold'em vs AI, sit-and-go tournaments with a bankroll economy + selectable currency, live equity, sound, motion, theming,
   card-back customization, an installable offline PWA, profile backup/transfer with no
   account (file / copyable code / scan-to-phone QR), an optional account for
   cross-device sync ([sync.md](./sync.md)), and multiplayer: private rooms with a code

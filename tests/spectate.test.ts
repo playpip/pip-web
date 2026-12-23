@@ -269,7 +269,7 @@ function heroGivesUp(): boolean {
 
 /** Sit at the Daily with one chip against `opponents`, and play until it is gone. */
 function bustAtTheDaily(opponents: readonly number[]): boolean {
-  const venue = dailyFor(0)
+  const venue = dailyFor('Steady')
   useGame.getState().sitDown(venue, MEMBER)
   const snapshot = loadTableSnapshot()
   if (!snapshot) return false
@@ -374,7 +374,7 @@ test.serial('one press watches the table down to one, and the player record stay
     t.deepEqual(playerRecord(), atBust)
 
     // And the next table is an ordinary one: dealt in, and snapshotted.
-    useGame.getState().sitDown(dailyFor(0), MEMBER)
+    useGame.getState().sitDown(dailyFor('Steady'), MEMBER)
     t.is(useGame.getState().status, 'playing')
     t.true(useGame.getState().hand?.players.some((p) => p.id === HERO))
     t.not(loadTableSnapshot(), null, 'the next table is not snapshotted')

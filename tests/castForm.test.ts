@@ -220,7 +220,7 @@ test.serial('the welcome table and a challenge play everybody as written', (t) =
 })
 
 test.serial('everyone at today’s Daily meets the same forms, off the day’s seed', (t) => {
-  const daily = dailyFor(0)
+  const daily = dailyFor('Steady')
   const first = seat(daily, 1).opponents
   const again = seat(daily, 2).opponents
   t.deepEqual(

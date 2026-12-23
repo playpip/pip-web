@@ -321,9 +321,9 @@ export default function PrivacyPage() {
             Multiplayer tables run on a small server of ours, on Cloudflare. While you are at a
             table it holds your account’s id (to know it is you), the name and avatar you play
             under, and the game: the cards, the chips and whose turn it is. The other players see
-            your name, your avatar and your chips, and never your Roll, your rank or your account. A
-            finished game is deleted within half an hour, and a room nobody started within two
-            hours.
+            your name, your avatar and your chips, and your Pip Rating if your profile shows it, and
+            never your Roll or your account. A finished game is deleted within half an hour, and a
+            room nobody started within two hours.
           </p>
           <p>
             A host can open their table to anyone. Until the cards are dealt it sits on the open

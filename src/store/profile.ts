@@ -153,7 +153,7 @@ export interface DailyRecord {
   place: number | null
   /** Hands the run lasted. */
   hands: number
-  /** The tier it was played at (config/venues `dailyFor`); absent before tiers. */
+  /** The tier it was played at (config/venues `dailyOn`); absent before tiers, and a Roll title before 2026-12-23. */
   tier?: string
 }
 
@@ -164,7 +164,7 @@ export interface ProfileState {
   avatar: AvatarSpec | null
   /** The Roll — your bankroll, and your table stack in the cash game. */
   roll: number
-  /** Highest Roll ever reached — drives your rank/title. */
+  /** Highest Roll ever reached: the Roll's milestone chips (lib/awards). */
   peakRoll: number
   stats: LifetimeStats
   /** The Roll sampled at tournament results and cash-outs (drives the stats graph). */
@@ -661,7 +661,7 @@ export const useProfile = create<ProfileState>()(
       setHaptics: (value) => set({ haptics: value }),
       buyItem: (id, price) =>
         set((s) => {
-          // Spending never moves peakRoll — rank is about winnings, not thrift.
+          // Spending never moves peakRoll: it is about winnings, not thrift.
           if (s.owned.includes(id) || s.roll < price) return s
           return {
             owned: [...s.owned, id],
@@ -831,7 +831,7 @@ export const useProfile = create<ProfileState>()(
         const gifts = [!lent ? reward.unlock?.id : undefined, reward.chipmas?.gift?.id].filter(
           (id): id is string => id !== undefined && !s.owned.includes(id),
         )
-        // A gift, not winnings: the Roll goes up and the peak (rank) does not.
+        // A gift, not winnings: the Roll goes up and the peak does not.
         set({
           dailyReward: { lastClaim: today },
           chipmas: recordChipmas(s.chipmas, today),

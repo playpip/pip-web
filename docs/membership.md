@@ -40,11 +40,10 @@ of the seven play, how many cards win it, what the pot is charging — is the me
    `tests/sitDown.test.ts` fails the build if one does.
 2. **Nothing you can buy changes a hand** — not the cards, the odds, what you are shown, or
    a rebuy. This one holds with no asterisk, in every case.
-3. **It is not pay-to-win**, which means buying an advantage over another player. There
-   is no leaderboard and nobody to overtake. Member rooms *are* ranked and a member does
-   reach a rank sooner for having more tables to win at — that is pace through
-   single-player content. **Made again for multiplayer (2026-10-11):** nobody at a table
-   can see anybody else's Roll or rank, so a member's rank is still private pace;
+3. **It is not pay-to-win**, which means buying an advantage over another player. The
+   Roll has no leaderboard and nobody to overtake, and a player's rank is their Pip Rating's
+   band (2026-12-23), which more tables or chips cannot raise. **Made again for multiplayer (2026-10-11):** nobody at a table
+   can see anybody else's Roll;
    everyone at a table sits with the same stack, sees the same things and has the same
    clock; and the membership changes nothing once the cards are dealt. A private room's
    host is the member only in that they could open it, and quick match is members against

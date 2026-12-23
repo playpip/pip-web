@@ -97,7 +97,6 @@ test('links are refused in a bio', (t) => {
 
 const source = (): CardSource => ({
   roll: 12_345.6,
-  peakRoll: 15_000,
   stats: { handsPlayed: 812, tournamentsWon: 9 },
   tendencies: { ...emptySeatStats(), handsDealt: 100, vpipHands: 20, raises: 30, calls: 10 },
   streak: { current: 2, best: 11, lastDate: '2026-11-21' },
@@ -107,7 +106,7 @@ const source = (): CardSource => ({
 test('only what is shown leaves the device', (t) => {
   t.deepEqual(cardOf(source(), []), {})
   t.deepEqual(cardOf(source(), ['rating']), {})
-  t.deepEqual(cardOf(source(), ['roll', 'rank']), { roll: 12_346, rank: 'Shark' })
+  t.deepEqual(cardOf(source(), ['roll']), { roll: 12_346 })
   t.deepEqual(cardOf(source(), ['style', 'hands', 'wins', 'streak', 'awards']), {
     style: 'shark',
     hands: 812,
@@ -123,10 +122,10 @@ test('no player type until there are enough hands to name one', (t) => {
 })
 
 test('a profile read back keeps only what Pip knows', (t) => {
-  t.deepEqual(parseShown(['roll', 'nonsense', 'rating']), ['rating', 'roll'])
+  // 'rank' was the Roll's title, dropped on 2026-12-23: an old profile may still list it.
+  t.deepEqual(parseShown(['roll', 'rank', 'nonsense', 'rating']), ['rating', 'roll'])
   t.deepEqual(parseShown('rating'), [])
   t.deepEqual(parseCard({ roll: -5, rank: 'Shark', style: 'wizard', hands: 3.4, extra: 1 }), {
-    rank: 'Shark',
     hands: 3,
   })
   t.deepEqual(parseCard(null), {})

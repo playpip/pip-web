@@ -4,8 +4,8 @@
 // handle and bio, one thing to do, and the numbers they chose to show. Used by
 // the profile page and by the Friends page's right-hand side on a wide screen.
 //
-// The picture is the venue that matches their rank, and only when they show
-// their rank: a hidden rank gets the multiplayer table, which says nothing.
+// The picture is the venue that matches their rating band, and only when they
+// show their rating: a hidden one gets the multiplayer table, which says nothing.
 // Removing, blocking and reporting wait behind "…", as they should.
 
 import { useCallback, useEffect, useState } from 'react'
@@ -27,7 +27,6 @@ import { CategoryArt } from '@/components/menu/CategoryArt'
 import { VenueArt } from '@/components/menu/VenueArt'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
-import { RANKS } from '@/config/ranks'
 import { VENUES } from '@/config/venues'
 import { backdropById } from '@/config/backdrops'
 import { BackdropDialog } from './BackdropDialog'
@@ -44,6 +43,7 @@ import {
   reportPlayer,
   requestFriend,
 } from '@/lib/social/api'
+import { type BandName, bandProgress, isProvisional } from '@/lib/rating'
 import { sound } from '@/lib/sound'
 import { cn } from '@/lib/utils'
 import { useSocial } from '@/store/social'
@@ -55,18 +55,19 @@ import { AWARDS } from '@/lib/awards'
 import { useProfile } from '@/store/profile'
 import { GameList, gamesHref } from '@/components/games/GameList'
 
-/** Each rank's table, climbing the ladder as the ranks do. */
-const RANK_VENUE: Record<string, string> = {
-  [RANKS[0].name]: 'garage',
-  [RANKS[1].name]: 'pub',
-  [RANKS[2].name]: 'cardroom',
-  [RANKS[3].name]: 'casino',
-  [RANKS[4].name]: 'montecarlo',
+/** Each band's table, climbing the ladder as the bands do: the same ones the Daily borrows. */
+const BAND_VENUE: Record<BandName, string> = {
+  Novice: 'garage',
+  Steady: 'poolhall',
+  Solid: 'casino',
+  Strong: 'penthouse',
+  Expert: 'vegas',
+  Master: 'mainevent',
 }
 
-/** The painting a profile wears with none chosen: its rank's venue, when the rank is shown. */
-function RankArt({ rank }: { rank: string | undefined }) {
-  const venue = rank ? VENUES.find((v) => v.id === RANK_VENUE[rank]) : undefined
+/** The painting a profile wears with none chosen: its band's venue, when the rating is shown. */
+function BandArt({ band }: { band: BandName | undefined }) {
+  const venue = band ? VENUES.find((v) => v.id === BAND_VENUE[band]) : undefined
   return venue ? (
     <VenueArt id={venue.id} accent={venue.accent} className="absolute inset-0 size-full" />
   ) : (
@@ -74,13 +75,13 @@ function RankArt({ rank }: { rank: string | undefined }) {
   )
 }
 
-/** The painting behind the player: the one they chose (config/backdrops), or their rank's. */
+/** The painting behind the player: the one they chose (config/backdrops), or their band's. */
 function Backdrop({
-  rank,
+  band,
   chosen,
   onChange,
 }: {
-  rank: string | undefined
+  band: BandName | undefined
   chosen: string | null
   /** Your own profile: opens the picker. */
   onChange?: () => void
@@ -91,7 +92,7 @@ function Backdrop({
       {painting ? (
         <img src={painting.src} alt="" className="absolute inset-0 size-full object-cover" />
       ) : (
-        <RankArt rank={rank} />
+        <BandArt band={band} />
       )}
       <div className="absolute inset-0 bg-gradient-to-b from-black/10 via-black/30 to-card" />
       {onChange && (
@@ -172,7 +173,11 @@ function Card({
   const ownAvatar = useProfile((s) => s.avatar)
   const ownRing = useProfile((s) => s.avatarRing)
   const self = player.relation === 'self'
-  const shownRank = player.shown.includes('rank') ? player.card.rank : undefined
+  // Only a rating they show, and only once it is settled.
+  const shownBand =
+    player.shown.includes('rating') && player.rating && !isProvisional(player.rating.decisions)
+      ? bandProgress(player.rating.rating).band.name
+      : undefined
   const tiles = shownTiles(player.shown, player.card, player.rating)
 
   const act = async (run: () => Promise<{ ok: boolean; problem?: string }>, cue: 'tap' | 'win') => {
@@ -222,7 +227,7 @@ function Card({
     // what they show, their chips and their games on the right.
     <article className="@container overflow-hidden rounded-[2rem] border border-foreground/10 bg-card shadow-2xl shadow-black/40">
       <Backdrop
-        rank={shownRank}
+        band={shownBand}
         chosen={player.backdrop}
         onChange={self ? () => setBackdropOpen(true) : undefined}
       />
@@ -440,7 +445,7 @@ function Card({
           open={backdropOpen}
           onOpenChange={setBackdropOpen}
           player={player}
-          fallback={<RankArt rank={shownRank} />}
+          fallback={<BandArt band={shownBand} />}
           onSaved={reload}
         />
       )}

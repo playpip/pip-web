@@ -8,7 +8,7 @@ import { ACCOUNT_OFFER } from '@/config/account'
 import { HANDS_PER_LEVEL } from '@/config/blinds'
 import { contentAlternates, contentSocial } from '@/config/site'
 import { THE_DAILY, dailyFor } from '@/config/venues'
-import { RANKS } from '@/config/ranks'
+import { PROVISIONAL_DECISIONS, RATING_BANDS } from '@/lib/rating'
 import { DAILY_EPOCH_UTC } from '@/lib/daily'
 
 // The Daily Deal's front door.
@@ -61,7 +61,7 @@ const RULES: { thing: string; detail: string }[] = [
   },
   {
     thing: 'Tier',
-    detail: `Set by your rank. The higher your rank, the harder the regulars play and the more the Daily pays. Everyone at your tier plays the identical game.`,
+    detail: `Set by your Pip Rating’s band when you sit down. The higher your band, the harder the regulars play and the more the Daily pays. Until you have ${PROVISIONAL_DECISIONS} rated decisions you play the ${RATING_BANDS[0].name} tier. Everyone at your tier plays the identical game.`,
   },
   {
     thing: 'Blinds',
@@ -69,7 +69,7 @@ const RULES: { thing: string; detail: string }[] = [
   },
   {
     thing: 'Prizes',
-    detail: `For 1st, by tier: ${RANKS.map((r) => `${r.name} ${chips(dailyFor(r.min).prize)}`).join(', ')}. 2nd gets a quarter of that. Paid onto your Roll.`,
+    detail: `For 1st, by tier: ${RATING_BANDS.map((b) => `${b.name} ${chips(dailyFor(b.name).prize)}`).join(', ')}. 2nd gets a quarter of that. Paid onto your Roll.`,
   },
   {
     thing: 'Plays per day',
@@ -107,7 +107,7 @@ const FAQ: { q: string; a: string[] }[] = [
   {
     q: 'Do the opponents play the same way for everyone?',
     a: [
-      'The same four regulars sit down for everyone, and they start from the same seed as the cards. How hard they play is set by your tier, so everyone at your rank faces the same opponents. What they do after that depends on what you do, so two players can finish the same deal very differently.',
+      'The same four regulars sit down for everyone, and they start from the same seed as the cards. How hard they play is set by your tier, so everyone in your rating band faces the same opponents. What they do after that depends on what you do, so two players can finish the same deal very differently.',
     ],
   },
   {

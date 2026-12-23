@@ -10,7 +10,7 @@
 import test from 'ava'
 import { RANGED_AI_FROM_SKILL } from '@/config/aiGates'
 import { ALL_VENUES, dailyFor, type Venue, venueById } from '@/config/venues'
-import { RANKS } from '@/config/ranks'
+import { RATING_BANDS } from '@/lib/rating'
 import type { AiProfile } from '@/lib/poker/ai/policy'
 import { RANGED_AI, tableAi } from '@/lib/poker/ai/tableAi'
 import { versionProfile } from '@/lib/poker/ai/versions'
@@ -29,7 +29,7 @@ const SHIPPED = 'b6e55ee'
 const RANGED = 'eeb0370b'
 
 const skillOf = (v: Venue) => v.ai.skill ?? 1
-const dailies = RANKS.map((r) => dailyFor(r.min))
+const dailies = RATING_BANDS.map((b) => dailyFor(b.name))
 const ranged = (v: Venue) => !v.daily && skillOf(v) >= RANGED_AI_FROM_SKILL
 const withRanged = (p: AiProfile): AiProfile => ({ ...p, experiment: RANGED_AI })
 

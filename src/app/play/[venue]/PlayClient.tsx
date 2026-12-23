@@ -6,7 +6,7 @@ import { Table } from '@/components/table/Table'
 import { Splash } from '@/components/Splash'
 import { useProfile } from '@/store/profile'
 import { useGame, loadTableSnapshot } from '@/store/game'
-import { THE_DAILY, dailyFor, membershipForVenue, venueById, withSeats } from '@/config/venues'
+import { THE_DAILY, dailyOn, membershipForVenue, venueById, withSeats } from '@/config/venues'
 import { membershipFor } from '@/config/membership'
 import { CUSTOM_VENUE_ID, customVenue, refuseCustomTable } from '@/config/customTable'
 import { BOTS_VENUE_ID, botsVenue, openBotTable, refuseBots } from '@/config/bots'
@@ -78,8 +78,10 @@ export function PlayClient() {
               ? botsVenue(profile.botTable)
               : undefined
           : venueId === THE_DAILY.id
-            ? // The Daily at this player's tier (config/venues `dailyFor`).
-              dailyFor(profile.peakRoll)
+            ? // The Daily at this player's tier, or the tier it was started at
+              // (config/venues `dailyOn`). A run resumed after midnight is
+              // still its own day's.
+              dailyOn(snapshot?.dailyDate ?? dailyDateKey(), profile.rating.core, profile.daily)
             : venueById(venueId)
 
     if (!venue || !profile.avatar) {

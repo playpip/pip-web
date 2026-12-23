@@ -159,13 +159,13 @@ test('the AI stream is not the deck stream, so opponents do not mirror the cards
 
 // --- tiers -------------------------------------------------------------------
 
-test('the Daily gets harder and pays more the higher your rank', async (t) => {
+test('the Daily gets harder and pays a little more the higher your band', async (t) => {
   const { dailyFor, THE_DAILY } = await import('@/config/venues')
-  const { RANKS } = await import('@/config/ranks')
-  const tiers = RANKS.map((r) => dailyFor(r.min))
+  const { RATING_BANDS } = await import('@/lib/rating')
+  const tiers = RATING_BANDS.map((b) => dailyFor(b.name))
   t.deepEqual(
     tiers.map((v) => v.dailyTier),
-    RANKS.map((r) => r.name),
+    RATING_BANDS.map((b) => b.name),
   )
   for (let i = 1; i < tiers.length; i++) {
     t.true(
@@ -174,24 +174,50 @@ test('the Daily gets harder and pays more the higher your rank', async (t) => {
     )
     t.true(tiers[i].prize > tiers[i - 1].prize, `${tiers[i].dailyTier} pays more`)
   }
+  t.is(tiers[tiers.length - 1].prize, tiers[0].prize * 3, 'top pays three times the bottom')
   for (const v of tiers) {
     t.is(v.id, THE_DAILY.id)
     t.is(v.buyIn, 0)
     t.is(v.startingStack, THE_DAILY.startingStack, 'same stack and blinds at every tier')
-    t.is(v.runnerUpPrize, v.prize / 4)
+    t.is(v.runnerUpPrize, Math.floor(v.prize / 4))
   }
 })
 
-test('a new player is at the easiest tier', async (t) => {
-  const { dailyFor, STARTING_ROLL } = await import('@/config/venues')
-  t.is(dailyFor(STARTING_ROLL).dailyTier, 'Amateur')
+test('your tier is your band, and the easiest one until you are rated', async (t) => {
+  const { dailyOn } = await import('@/config/venues')
+  const { PROVISIONAL_DECISIONS, emptyCore, lossForRating } = await import('@/lib/rating')
+  const day = '2026-12-23'
+  const rated = (rating: number, decisions: number) => ({
+    ...emptyCore(),
+    sum: lossForRating(rating) * 1_000,
+    weight: 1_000,
+    decisions,
+  })
+  const tier = (rating: number, decisions: number) =>
+    dailyOn(day, rated(rating, decisions), null).dailyTier
+  t.is(dailyOn(day, emptyCore(), null).dailyTier, 'Novice', 'a new player')
+  t.is(tier(1_200, PROVISIONAL_DECISIONS - 1), 'Novice', 'still provisional')
+  t.is(tier(1_200, PROVISIONAL_DECISIONS), 'Solid')
+  t.is(tier(700, 5_000), 'Steady')
+  t.is(tier(2_700, 5_000), 'Master')
+})
+
+test('a Daily already started keeps its tier, whatever the rating does', async (t) => {
+  const { dailyFor, dailyOn } = await import('@/config/venues')
+  const { emptyCore } = await import('@/lib/rating')
+  const started = { date: '2026-12-23', tier: 'Expert' }
+  t.deepEqual(dailyOn('2026-12-23', emptyCore(), started), dailyFor('Expert'))
+  // Yesterday's record says nothing about today's.
+  t.is(dailyOn('2026-12-24', emptyCore(), started).dailyTier, 'Novice')
+  // Nor does a tier from before the bands.
+  t.is(dailyOn('2026-12-23', emptyCore(), { ...started, tier: 'Shark' }).dailyTier, 'Novice')
 })
 
 test('the share line names the tier when there is one', async (t) => {
   const { dailyShareText } = await import('@/lib/daily')
   t.is(
-    dailyShareText(142, 2, 5, 34, 0, 'Shark'),
-    'pip daily #142 · Shark · 2nd of 5 · 34 hands · playpip.io/daily',
+    dailyShareText(142, 2, 5, 34, 0, 'Strong'),
+    'pip daily #142 · Strong · 2nd of 5 · 34 hands · playpip.io/daily',
   )
   t.is(dailyShareText(142, 2, 5, 34), 'pip daily #142 · 2nd of 5 · 34 hands · playpip.io/daily')
 })

@@ -17,8 +17,8 @@ import { cn } from '@/lib/utils'
  *
  * Ten rungs is the game's progression and it used to be a 16:10 card called
  * "Venues", the same size as the three detours beside it and indistinguishable
- * from them. Nothing on any screen said "you are on rung 4 of 10" — the rank
- * title in the AppBar comes off `peakRoll`, which is a different fact.
+ * from them. Nothing on any screen said "you are on rung 4 of 10" — a
+ * rank says how well you decide, which is a different fact.
  *
  * Drawn as a strip because that is the shape of the thing: ordered, finite, and
  * answering "how far am I" in one glance without opening anything. The full
