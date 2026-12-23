@@ -21,6 +21,19 @@ on:
       - 'src/config/cast.ts'
       - 'src/config/venues.ts'
       - 'src/config/blinds.ts'
+      # The server rates every room hand itself (docs/rating.md), so a change
+      # to the grading has to reach it, or a room and a solo table disagree.
+      - 'src/lib/rating/**'
+      - 'src/lib/coach.ts'
+      - 'src/lib/review/grade.ts'
+      - 'src/lib/review/handState.ts'
+      - 'src/lib/review/heroMove.ts'
+      - 'src/lib/drills/shoveChart.ts'
+      - 'src/lib/drills/shoveRange.ts'
+      - 'src/config/aiGates.ts'
+      - 'src/config/handNames.ts'
+      - 'src/config/positions.ts'
+      - 'src/config/startingHands.ts'
   workflow_dispatch:
 
 concurrency:
