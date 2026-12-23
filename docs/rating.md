@@ -433,6 +433,9 @@ it, the way the rating has its band and peak. The sparkline is short (10rem, las
 - Provisional: the number, a Provisional pill, "Rated after N more hands".
 - Established: the number, "▲18 today", the band, the peak when it is above the number,
   and a sparkline of the rating by day.
+- "Today" is measured from the rating before the UTC day's first rated decision. For hands the
+  server rated (multiplayer), that is the number this device last had (`adoptServer`), so a
+  device that has been away counts what it missed. It is hidden when nothing has moved.
 
 The rating sheet opens from the band line under the big rating, or from the rating in the
 quiet row when the Roll is big. A build without `NEXT_PUBLIC_RATING` has only the Roll.

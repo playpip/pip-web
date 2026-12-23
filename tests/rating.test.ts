@@ -684,3 +684,24 @@ test('the device times kept stop at what the server remembers', (t) => {
   }
   t.is(state.sent.length, REMEMBERED_HANDS)
 })
+
+test('today › hands the server rated count, from the number the device last had', async (t) => {
+  const { adoptServer, emptyRating, ratingToday, recordRatedHand } = await import(
+    '@/lib/rating/local'
+  )
+  const hands = (n: number, loss: number) =>
+    Array.from({ length: n }, () => ({ kind: 'flop-call' as const, loss, stake: 10 }))
+  const yesterday = recordRatedHand(emptyRating(), hands(100, 0.2), '2026-12-22')
+  const played = recordRatedHand(yesterday, hands(20, 0), '2026-12-23')
+  const server = { core: played.core, peak: null, hidden: false }
+  const gain = ratingOf(played.core) - ratingOf(yesterday.core)
+  t.true(gain > 0)
+
+  const adopted = adoptServer(yesterday, server, '2026-12-23')
+  t.is(ratingToday(adopted, '2026-12-23'), gain)
+  // A later read keeps the day's start, and one with nothing new does not make one.
+  t.is(ratingToday(adoptServer(adopted, server, '2026-12-23'), '2026-12-23'), gain)
+  t.is(adoptServer(adopted, server, '2026-12-24').dayStart?.date, '2026-12-23')
+  // A new device's first read is not a gain of the whole rating.
+  t.is(ratingToday(adoptServer(emptyRating(), server, '2026-12-23'), '2026-12-23'), 0)
+})

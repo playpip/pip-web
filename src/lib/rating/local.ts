@@ -35,7 +35,7 @@ export interface PipRating {
   peak: number | null
   /** One point per UTC day played, oldest first, at most `HISTORY_DAYS`. */
   history: RatingPoint[]
-  /** The rating when today's first rated decision came in, for "▲18 today". */
+  /** The rating before today's first rated decision, for "▲18 today". */
   dayStart: RatingPoint | null
   /** "Hide me from the leaderboard". Sent with every submission. */
   hidden: boolean
@@ -81,6 +81,10 @@ export function recordRatedHand(
  * shown. `pending` is the hands still waiting to go up (a guest's backlog
  * part sent, a hand finished while the request was out): they are played on
  * top, so the number does not fall back to before them and climb again.
+ *
+ * Multiplayer hands are only ever rated on the server, so this is where their
+ * day starts: from the number this device last had. A device with no rating
+ * yet has nothing to measure from, and its first read is not a day's gain.
  */
 export function adoptServer(
   rating: PipRating,
@@ -91,9 +95,14 @@ export function adoptServer(
   let core = parseCore(server.core)
   for (const hand of pending)
     for (const d of hand.decisions) core = applyDecision(core, d.kind, d.loss, d.stake)
+  const startsDay =
+    rating.dayStart?.date !== today &&
+    rating.core.decisions > 0 &&
+    core.decisions > rating.core.decisions
   return {
     ...rating,
     core,
+    dayStart: startsDay ? { date: today, rating: ratingOf(rating.core) } : rating.dayStart,
     // A provisional rating has no peak, whatever the row's column holds.
     peak: isProvisional(core.decisions) ? null : (server.peak ?? peakOf(core, rating.peak)),
     hidden: server.hidden,
