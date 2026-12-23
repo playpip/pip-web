@@ -51,8 +51,8 @@
 // full report of your own is free (lib/membership/freeReport).
 //
 // A tap on hosting lists the rules a host sets (`TappedMultiplayer`), from the
-// lists the room itself is opened with, and a tap on the table builder lists
-// what a built table lets you pick (`TappedCustomTable`), from the builder's.
+// lists the room itself is opened with, and a tap on a locked bot
+// lists who there is and what you can set (`TappedBots`), from the roster's.
 //
 // A tap on Blackjack lists its three houses and their edges (`TappedBlackjack`),
 // from the rules the table is dealt by.
@@ -104,10 +104,9 @@ const TappedMultiplayer = dynamic(
   { ssr: false },
 )
 
-const TappedCustomTable = dynamic(
-  () => import('./TappedCustomTable').then((m) => m.TappedCustomTable),
-  { ssr: false },
-)
+const TappedBots = dynamic(() => import('./TappedBots').then((m) => m.TappedBots), {
+  ssr: false,
+})
 
 const TappedBlackjack = dynamic(() => import('./TappedBlackjack').then((m) => m.TappedBlackjack), {
   ssr: false,
@@ -168,7 +167,7 @@ export function TappedFor({ price }: { price: ShownPrice }) {
           <p className="mt-3 font-medium text-foreground">{FREE_REPORT_COPY.offer}</p>
         )}
         {feature.id === 'multiplayer' && <TappedMultiplayer />}
-        {feature.id === 'custom-tables' && <TappedCustomTable />}
+        {feature.id === 'bots' && <TappedBots />}
         {feature.id === 'blackjack' && <TappedBlackjack />}
         <p className="mt-4 text-sm text-muted-foreground">
           It comes with everything else on this page, for{' '}

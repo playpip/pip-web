@@ -356,8 +356,6 @@ export interface ProfileState {
   grantAwards: (ids: string[]) => void
   setCameFromFreeroll: (value: boolean) => void
   dismissGettingStarted: () => void
-  /** Remember the table they just built. */
-  setCustomTable: (spec: CustomTableSpec) => void
   /** Remember the bots they just sat down with. */
   setBotTable: (spec: BotTableSpec) => void
   setBlackjack: (session: BlackjackSession | null) => void
@@ -493,7 +491,7 @@ export function plainWhere(s: Worn, gone: (id: string) => boolean): Partial<Worn
   }
 }
 
-export const PERSIST_VERSION = 41
+export const PERSIST_VERSION = 42
 const PERSIST_KEY = 'pip.profile'
 
 /** A kind you have never answered a spot from. */
@@ -593,7 +591,6 @@ export const useProfile = create<ProfileState>()(
         }),
       setCameFromFreeroll: (value) => set({ cameFromFreeroll: value }),
       dismissGettingStarted: () => set({ gettingStartedDismissed: true }),
-      setCustomTable: (spec) => set({ customTable: spec }),
       setBotTable: (spec) => set({ botTable: spec }),
       setBlackjack: (session) => set({ blackjack: session }),
       mergeCastStats: (deltas) =>
@@ -1139,6 +1136,24 @@ export function migrateProfile(persisted: unknown, fromVersion: number): Profile
   }
   // v40 → v41: Play bots remembers who you picked. Nobody has picked anybody yet.
   if (fromVersion < 41) s.botTable = null
+  // v41 → v42: the table builder became the table settings at Play bots. The last
+  // table built, if somebody was invited to it, is carried over as the last picks.
+  // Its price is offered again only if those bots play for it (`stakeFor`).
+  if (fromVersion < 42 && !s.botTable && s.customTable?.castIds?.length) {
+    const { castIds, buyIn, depth, handsPerLevel, bounty } = s.customTable
+    s.botTable = {
+      botIds: castIds,
+      friendly: false,
+      buyIn,
+      rules: {
+        depth,
+        // The builder's middle speed is the standard one here, whatever the price.
+        handsPerLevel: handsPerLevel === 9 ? 0 : handsPerLevel,
+        // It offered a quarter of the buy-in or half of that, rounded down.
+        bounty: bounty === 0 ? 0 : bounty * 5 > buyIn ? 1 / 4 : 1 / 8,
+      },
+    }
+  }
   // v39 → v40: raises before the flop, counted once a hand (lib/reads), for the
   // report's comparison with a strong player. Nothing counted so far says which
   // hands were raised, so both counters start at zero.

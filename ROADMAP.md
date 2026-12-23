@@ -28,9 +28,9 @@ and dates aren't listed on purpose. If something here matters to you,
 - **Short Deck, Omaha Hi-Lo, Five-Card Draw and blackjack** — the other games at the side tables
 - **Lessons with Webb** — five levels of interactive lessons on the real felt, each with a
   practice pack; Level 1 free
-- **Build your own table** — seats, stakes, depth, speed, bounty and who sits down. Invite
-  the high rollers to a cheap table and they bring their own game with them; the prize is
-  the same, and nobody you invite can build you an easier one
+- **Play bots** — forty opponents from beginner to advanced, each showing the rating they play
+  at. Pick one or fill a table, for chips or for nothing; members also set the stacks, the
+  blinds and the bounties
 - **Deep Stack** — three times the chips and a slow clock, at five prices, with three
   regulars you only meet there
 - **Bigger tables** — six, seven or eight seats from The Riverboat up, and a choice of how
@@ -101,8 +101,8 @@ not Hold'em (Pot-Limit Omaha, Short Deck, Omaha Hi-Lo, Five-Card Draw, blackjack
 "Which five play?", "Count your outs", "Pot odds" and "Who gets there?" plus the play-it-out
 mode; the practice packs "Calling the river", "Open or fold", "Bet or check" and "Shove or
 fold"; the interactive lessons with
-Webb from Level 2 up; Deep Stack at five prices, with three regulars of its own; build-your-own-table;
-most of the forty opponents at Play bots (six are free, some at every level);
+Webb from Level 2 up; Deep Stack at five prices, with three regulars of its own; most of
+the forty opponents at Play bots (six are free, some at every level) and its table settings;
 a report that reads your play across every hand you have ever played; watching a
 tournament out after you bust; the game review past one a day (one full review a day
 and the summary of every game are free); the breakdown of your Pip Rating (the

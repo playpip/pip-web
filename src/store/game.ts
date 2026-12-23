@@ -304,6 +304,8 @@ export interface TableSnapshot {
   cashInvested?: number
   /** Which day's Daily this table is — keeps the seed stable across midnight. */
   dailyDate?: string
+  /** The settings a Play bots table was dealt under (config/bots `openBotTable`). */
+  rules?: Venue['rules']
   /**
    * The run's recap tally so far. Optional: a snapshot written by an older
    * build has none, and a run resumed from one simply gets a recap built from
@@ -632,6 +634,7 @@ export const useGame = create<GameState>((set, get) => {
     if (status === 'watching') return
     saveTableSnapshot({
       venueId: venue.id,
+      rules: venue.rules,
       seats,
       buttonSeatId,
       // The between-hands fallback: `handIndex` counts the hand just dealt, so
@@ -1051,6 +1054,7 @@ export const useGame = create<GameState>((set, get) => {
     // A refresh during the handover resumes with the next hand, chips intact.
     saveTableSnapshot({
       venueId: venue.id,
+      rules: venue.rules,
       seats: nextSeats,
       buttonSeatId: nextButtonSeatId(
         nextSeats,
@@ -1151,6 +1155,7 @@ export const useGame = create<GameState>((set, get) => {
     heroLowTide = Math.min(heroLowTide, stackById.get(HUMAN_ID) ?? 0)
     saveTableSnapshot({
       venueId: venue.id,
+      rules: venue.rules,
       seats: rebought,
       buttonSeatId: nextButtonSeatId(
         rebought,

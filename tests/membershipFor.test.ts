@@ -284,7 +284,7 @@ test('a table maps to the entry that names it, not just its shelf', (t) => {
   if (study) t.is(featureForVenue(study), 'side-tables')
   const custom = venueById('custom')
   t.truthy(custom)
-  if (custom) t.is(featureForVenue(custom), 'custom-tables')
+  if (custom) t.is(featureForVenue(custom), 'bots')
   for (const family of SIDE_SHELF.filter((f) => f.section === 'games' && f.membersOnly)) {
     for (const room of family.rooms) t.is(featureForVenue(room), family.id, room.id)
   }
@@ -386,4 +386,8 @@ test('checkout hands the tap back, and only a feature id’s shape', (t) => {
     checkout,
     /success_url: `\$\{SITE_URL\}\/membership\?joined=1\$\{tapped \? `&for=\$\{tapped\}` : ''\}#plans`/,
   )
+})
+
+test('a link to the old table builder lands on Play bots, where it went', (t) => {
+  t.is(tappedFeature('?for=custom-tables')?.id, 'bots')
 })

@@ -68,10 +68,8 @@ only, no pop-ups, no fake felt.
 - **More than Hold'em** (membership) — Pot-Limit Omaha, Short Deck, Omaha Hi-Lo,
   Five-Card Draw and blackjack. Same engine, genuinely different games.
 - **Play bots** — forty opponents from beginner to advanced, each showing the rating they
-  play at. Take one on, or fill a table. Six are free.
-- **Build your own table** — seats, stakes, stack depth, blind speed, bounty, and
-  which regulars sit down. The opposition still comes from the buy-in, so you
-  can't build yourself an easy game.
+  play at. Take one on, or fill a table. Six are free; members get the rest, and set the
+  stacks, blinds and bounties.
 - **Yours, locally, and on every device if you want** — your profile, Roll (bankroll),
   rank, collection, and style live in localStorage (versioned, exportable), and play
   needs no account at all. A free account is an email and a password with nothing to
@@ -101,7 +99,7 @@ lessons, every written guide, the odds calculator, and the read on every hand yo
 None of it is ever metered.
 
 There is also an optional **membership** (£5.99/mo or £49/yr) that adds more to
-play: every side table and member room, the games that aren't Hold'em, build-your-own-table,
+play: every side table and member room, the games that aren't Hold'em, every bot,
 the rest of the drills and practice packs, Lessons with Webb from Level 2, a report on
 your own play across every hand, the game review past one free a day, and spectating after you bust. It's a real fence and we'd
 rather call it one than pretend otherwise. One member game a day is free without joining:

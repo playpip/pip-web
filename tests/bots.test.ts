@@ -1,6 +1,9 @@
 import test from 'ava'
 import {
+  BOT_BOUNTIES,
+  BOT_DEPTHS,
   BOT_LEVELS,
+  BOT_SPEEDS,
   BOTS,
   botById,
   botLocked,
@@ -12,13 +15,16 @@ import {
   MAX_BOTS,
   refuseBots,
   stakeFor,
+  STANDARD_RULES,
   stakesFor,
 } from '@/config/bots'
+import { HANDS_PER_LEVEL } from '@/config/blinds'
 import { CAST, characterById, draftCast, profileFor } from '@/config/cast'
 import { MEMBERSHIP_FEATURES } from '@/config/membership'
 import { cashOutValue, featureForVenue, houseStack, ratedVenue, VENUES } from '@/config/venues'
 import { CHALLENGEABLE_CAST } from '@/lib/challenge'
 import { tableAi } from '@/lib/poker/ai/tableAi'
+import { migrateProfile } from '@/store/profile'
 
 const friendly = (...botIds: string[]) => ({ botIds, friendly: true, buyIn: 0 })
 const chips = (buyIn: number, ...botIds: string[]) => ({ botIds, friendly: false, buyIn })
@@ -161,4 +167,74 @@ test('an unfinished game is finished for what was paid into it', (t) => {
   t.deepEqual(openBotTable({ seats, cashInvested: 0 }), botsVenue(friendly('webb', 'ingrid')))
   t.deepEqual(openBotTable({ seats, cashInvested: 100 }), botsVenue(chips(100, 'webb', 'ingrid')))
   t.is(openBotTable({ seats: [{ isHuman: true }], cashInvested: 0 }), undefined)
+})
+
+// --- table settings: what is left of the table builder --------------------------
+
+const everyRules = BOT_DEPTHS.flatMap((depth) =>
+  BOT_SPEEDS.flatMap(({ hands }) =>
+    BOT_BOUNTIES.map((bounty) => ({ depth, handsPerLevel: hands, bounty })),
+  ),
+)
+
+test('no setting changes how a bot plays, or pays out more than was paid in', (t) => {
+  for (const { buyIn } of VENUES) {
+    const plain = botsVenue(chips(buyIn, 'webb', 'ingrid', 'kenji'))
+    for (const rules of everyRules) {
+      const venue = botsVenue({ ...chips(buyIn, 'webb', 'ingrid', 'kenji'), rules })
+      t.deepEqual(venue.seatAi, plain.seatAi)
+      t.is(venue.prize + (venue.bounty ?? 0) * 3, buyIn * 4)
+      t.true(venue.prize > buyIn, `${buyIn}: winning is not worth it`)
+      // Three times the stack is still one buy-in when you stand up.
+      t.is(cashOutValue(venue, venue.startingStack ?? 0), buyIn)
+    }
+  }
+})
+
+test('a standard table is its price’s own, and settings are the membership’s', (t) => {
+  for (const rung of VENUES) {
+    const venue = botsVenue(chips(rung.buyIn, 'webb'))
+    t.deepEqual(venue, botsVenue({ ...chips(rung.buyIn, 'webb'), rules: STANDARD_RULES }))
+    t.is(venue.startingStack, rung.buyIn)
+    t.is(venue.handsPerLevel, rung.handsPerLevel ?? HANDS_PER_LEVEL)
+  }
+  t.falsy(botsVenue({ ...friendly('ted'), rules: STANDARD_RULES }).membersOnly)
+  t.true(botsVenue({ ...friendly('ted'), rules: { ...STANDARD_RULES, depth: 2 } }).membersOnly)
+})
+
+test('a bounty needs a prize and somebody else left to play', (t) => {
+  const rules = { ...STANDARD_RULES, bounty: 1 / 4 }
+  t.is(botsVenue({ ...friendly('ted', 'gus'), rules }).bounty, undefined)
+  t.is(botsVenue({ ...chips(100, 'ted'), rules }).bounty, undefined)
+  t.is(botsVenue({ ...chips(100, 'ted', 'gus'), rules }).bounty, 25)
+})
+
+test('settings are re-checked, and an open game keeps the ones it was dealt', (t) => {
+  const rules = { depth: 3, handsPerLevel: 14, bounty: 1 / 8 }
+  t.is(refuseBots({ ...friendly('ted'), rules }), null)
+  t.truthy(refuseBots({ ...friendly('ted'), rules: { ...rules, depth: 50 } }))
+  t.truthy(refuseBots({ ...friendly('ted'), rules: { ...rules, handsPerLevel: 1 } }))
+  t.truthy(refuseBots({ ...chips(100, 'ted'), rules: { ...rules, bounty: 9 } }))
+  const seats = ['ted', 'gus'].map((characterId) => ({ isHuman: false, characterId }))
+  const spec = { ...chips(100, 'ted', 'gus'), rules }
+  t.deepEqual(openBotTable({ seats, cashInvested: 100, rules }), botsVenue(spec))
+})
+
+test('a table built before v42 comes over as the last picks', (t) => {
+  const customTable = {
+    seats: 6,
+    buyIn: 2_000,
+    depth: 2,
+    handsPerLevel: 9,
+    bounty: 250,
+    castIds: ['webb', 'gus'],
+  }
+  const p = migrateProfile({ customTable, botTable: null }, 41)
+  t.deepEqual(p.botTable, {
+    botIds: ['webb', 'gus'],
+    friendly: false,
+    buyIn: 2_000,
+    rules: { depth: 2, handsPerLevel: 0, bounty: 1 / 8 },
+  })
+  t.is(migrateProfile({ customTable: { ...customTable, castIds: [] } }, 41).botTable ?? null, null)
 })

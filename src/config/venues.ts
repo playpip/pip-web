@@ -45,6 +45,19 @@ export function venueTag(venue: Venue): string | null {
   return venue.format ? FORMAT_LABELS[venue.format] : null
 }
 
+/**
+ * How a table at Play bots differs from its price's own (config/bots.ts). Kept on
+ * the venue so an unfinished game can be put back exactly as it was dealt.
+ */
+export interface TableRules {
+  /** Starting stack, as a multiple of the usual one. */
+  depth: number
+  /** Hands per blind level, or 0 for the price's own pace. */
+  handsPerLevel: number
+  /** What a knockout pays, as a share of the buy-in. Funded out of the prize. */
+  bounty: number
+}
+
 export interface Venue extends MembersOnly {
   id: string
   name: string
@@ -129,6 +142,8 @@ export interface Venue extends MembersOnly {
    * carries a rating and has to be the player the rating was measured on.
    */
   seatAi?: Readonly<Record<string, AiProfile>>
+  /** The rules those bots were picked to play under. */
+  rules?: TableRules
   /** Nothing in, nothing out: the stacks are the house's and no prize is paid. */
   friendly?: boolean
   /**
@@ -1372,8 +1387,7 @@ export const SIDE_SHELF: readonly TableFamily[] = [
  */
 export function featureForVenue(venue: Venue): string | null {
   if (!venue.membersOnly) return null
-  if (venue.id === CUSTOM_TABLE_ROUTE.id) return 'custom-tables'
-  if (venue.id === BOTS_ROUTE.id) return 'bots'
+  if (venue.id === CUSTOM_TABLE_ROUTE.id || venue.id === BOTS_ROUTE.id) return 'bots'
   if (DEEP_STACK_TABLES.some((room) => room.id === venue.id)) return 'rooms'
   const family = SIDE_SHELF.find((f) => f.rooms.some((room) => room.id === venue.id))
   return family ? featureForFamily(family) : null

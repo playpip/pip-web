@@ -4,21 +4,17 @@ import {
   CUSTOM_BUY_INS,
   CUSTOM_DEPTHS,
   CUSTOM_SEATS,
-  CUSTOM_SPEED_WORDS,
   CUSTOM_SPEEDS,
   CUSTOM_VENUE_ID,
   DEFAULT_CUSTOM,
   type CustomTableSpec,
   customPrize,
   customVenue,
-  invitableCast,
   maxBounty,
-  raisesTable,
   refuseCustomTable,
   rungFor,
-  standardFor,
 } from '@/config/customTable'
-import { draftCast, homeRungFor, profileFor } from '@/config/cast'
+import { CAST, draftCast, homeRungFor, profileFor } from '@/config/cast'
 import { mulberry32 } from '@/lib/poker/cards'
 import { ALL_VENUES, VENUES, venueById } from '@/config/venues'
 import { PERSIST_VERSION } from '@/store/profile'
@@ -160,7 +156,7 @@ test('the people you invite are the people who sit down', (t) => {
 // it softer, because the prize is fixed at buy-in × seats.
 test('a guest can only ever make the table harder', (t) => {
   for (const rung of VENUES) {
-    for (const ch of invitableCast()) {
+    for (const ch of CAST.filter((c) => !c.only)) {
       const built = customVenue(spec({ buyIn: rung.buyIn, castIds: [ch.id] }))
       const seat = profileFor(built, ch)
       t.true(
@@ -193,39 +189,6 @@ test('a table nobody was invited to is exactly its rung', (t) => {
         `${ch.name} was drafted to a ${rung.buyIn} table and did not play ${rung.name}`,
       )
     }
-  }
-})
-
-// What the screen says is what gets dealt. The receipt names a standard, and it
-// has to be the hardest person actually sitting there.
-test('the standard on the receipt is the hardest player at the table', (t) => {
-  t.is(standardFor(spec({ buyIn: 100 })).id, 'garage', 'an empty guest list is the rung')
-
-  const shark = invitableCast().find((ch) => ch.bands.includes('high'))
-  t.truthy(shark, 'nobody in the invitable cast plays the high tables')
-  if (!shark) return
-  const lifted = standardFor(spec({ buyIn: 100, castIds: [shark.id] }))
-  t.is(lifted.id, homeRungFor(shark).id)
-  t.true(lifted.buyIn > 100, 'a high roller at a 100 table did not raise the standard')
-  t.true(raisesTable(shark, 100))
-
-  // Downward is not a thing that can be expressed: invite the softest regular
-  // in the cast to the Main Event and the Main Event is what you get.
-  const local = invitableCast().find((ch) => ch.bands.length === 1 && ch.bands[0] === 'low')
-  t.truthy(local, 'nobody in the invitable cast is a low-stakes regular')
-  if (!local) return
-  const top = VENUES[VENUES.length - 1]
-  t.is(standardFor(spec({ buyIn: top.buyIn, castIds: [local.id] })).id, top.id)
-  t.false(raisesTable(local, top.buyIn))
-})
-
-// A pinned character belongs to their own venue and cannot be invited out of
-// it — Pearl keeps the shop, Sable keeps the Vault.
-test('you cannot invite somebody who belongs to another room', (t) => {
-  const invitable = invitableCast().map((ch) => ch.id)
-  t.true(invitable.length > 5)
-  for (const pinned of ['pearl', 'sable', 'bev', 'dez', 'winnie']) {
-    t.false(invitable.includes(pinned), `${pinned} is pinned and was offered as a guest`)
   }
 })
 
@@ -288,23 +251,4 @@ test('a full ring seats seven different regulars at every buy-in', (t) => {
       )
     }
   }
-})
-
-test('a tap on the builder lists its choices from the lists it is built with', (t) => {
-  const tapped = readFileSync('src/components/membership/TappedFor.tsx', 'utf8')
-  t.regex(tapped, /feature\.id === 'custom-tables' && <TappedCustomTable \/>/)
-  const sample = readFileSync('src/components/membership/TappedCustomTable.tsx', 'utf8')
-  for (const list of ['CUSTOM_BUY_INS', 'CUSTOM_SEATS', 'CUSTOM_DEPTHS', 'CUSTOM_SPEEDS']) {
-    t.regex(sample, new RegExp(`${list}\\.map`))
-  }
-  t.regex(sample, /invitableCast\(\)\.length/)
-})
-
-test('every speed the builder offers has a word', (t) => {
-  for (const speed of CUSTOM_SPEEDS) t.truthy(CUSTOM_SPEED_WORDS[speed], `${speed}`)
-})
-
-test('the bounty the tap describes is the cap the builder enforces', (t) => {
-  // TappedCustomTable says "Up to a quarter of the buy-in".
-  for (const buyIn of CUSTOM_BUY_INS) t.is(maxBounty(buyIn), Math.floor(buyIn / 4))
 })

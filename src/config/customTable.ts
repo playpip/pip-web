@@ -1,6 +1,10 @@
-import { CAST, type Character, characterById, homeRungFor } from '@/config/cast'
+import { CAST } from '@/config/cast'
 import { VENUES, type Venue } from '@/config/venues'
 
+// **Retired (2026-12-23).** The screen that built these is gone: who sits down and
+// the settings are at Play bots now (config/bots.ts), and nothing new is dealt from
+// here. It stays so a table left open before then can still be finished.
+//
 // Build your own table — the member feature, and the one rule that makes it
 // safe to ship.
 //
@@ -159,39 +163,6 @@ export function refuseCustomTable(spec: CustomTableSpec): string | null {
     if (!CAST.some((ch) => ch.id === id)) return 'One of those players is not in the cast.'
   }
   return null
-}
-
-/** The regulars a player may invite: anyone not pinned to a venue of their own. */
-export function invitableCast(): Character[] {
-  return CAST.filter((ch) => !ch.only)
-}
-
-/**
- * The standard this table actually plays at: the buy-in's rung, unless somebody
- * invited out-ranks it.
- *
- * **Rungs are compared by price rather than by profile** — the ladder climbs in
- * both at once, so the cheaper rung is always the softer one, and asking about
- * the money keeps this file unable to express an opinion about an AI profile at
- * all (`tests/customTable.test.ts` holds it to that, by reading the source).
- *
- * The screen says the answer out loud, because a table that is harder than its
- * price is the one fact about a built table a player must not discover at the
- * felt.
- */
-export function standardFor(spec: CustomTableSpec): Venue {
-  let hardest = rungFor(spec.buyIn)
-  for (const id of spec.castIds) {
-    const guest = characterById(id)
-    const home = guest && homeRungFor(guest)
-    if (home && home.buyIn > hardest.buyIn) hardest = home
-  }
-  return hardest
-}
-
-/** Does inviting this guest make the table harder than its price bought? */
-export function raisesTable(ch: Character, buyIn: number): boolean {
-  return homeRungFor(ch).buyIn > rungFor(buyIn).buyIn
 }
 
 /**

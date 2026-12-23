@@ -58,7 +58,8 @@ room their hardest band covers — whenever that is harder than the table's own.
 Never when it is softer: `profileFor` takes the harder of the two whole, so no
 blended profile exists and no invitation can discount a table.
 
-That is the whole of it, and it is what the builder is for: Celeste at a
+The screen that built those tables went on 2026-12-23 (Play bots replaced it, below), so this
+holds only for one left open since. It is what the builder was for: Celeste at a
 100-chip table is the Penthouse's game for a 600-chip prize. Anybody who was
 *drafted* rather than invited still plays the venue's own profile, so a built
 table nobody was invited to is its ladder rung to the object.

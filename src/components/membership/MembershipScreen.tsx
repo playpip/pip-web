@@ -51,7 +51,6 @@ import {
   TrendingUp,
 } from 'lucide-react'
 import { Reveal } from '@/components/Reveal'
-import { CategoryArt } from '@/components/menu/CategoryArt'
 import { VenueArt } from '@/components/menu/VenueArt'
 import { TappedFor } from '@/components/membership/TappedFor'
 import { MultiplayerSpotlight } from '@/components/membership/MultiplayerSpotlight'
@@ -95,7 +94,7 @@ import { cn } from '@/lib/utils'
 // --- how each feature looks -----------------------------------------------------
 
 /** A painting for the things you sit down at. The paintings are the venues' own. */
-const ART: Record<string, { art: string; accent: string; category?: boolean }> = {
+const ART: Record<string, { art: string; accent: string }> = {
   'side-tables': { art: 'redeye', accent: '#E06D8C' },
   rooms: { art: 'deepstack-750', accent: '#B5835A' },
   bots: { art: 'duel', accent: '#8F9DB8' },
@@ -103,7 +102,6 @@ const ART: Record<string, { art: string; accent: string; category?: boolean }> =
   shortdeck: { art: 'shortdeck-1000', accent: '#D95F43' },
   hilo: { art: 'hilo-2000', accent: '#4FB477' },
   blackjack: { art: 'casino', accent: '#C9873D' },
-  'custom-tables': { art: 'custom', accent: '#8A8F98', category: true },
 }
 
 /** An iOS settings-row icon for everything else. */
@@ -405,11 +403,7 @@ function Thumb({ id }: { id: string }) {
         aria-hidden
         className="relative size-11 shrink-0 overflow-hidden rounded-xl shadow-sm ring-1 ring-foreground/10"
       >
-        {art.category ? (
-          <CategoryArt id={art.art} accent={art.accent} className="absolute inset-0 size-full" />
-        ) : (
-          <VenueArt id={art.art} accent={art.accent} className="absolute inset-0 size-full" />
-        )}
+        <VenueArt id={art.art} accent={art.accent} className="absolute inset-0 size-full" />
       </span>
     )
   }

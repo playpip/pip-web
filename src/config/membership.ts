@@ -333,21 +333,13 @@ export const MEMBERSHIP_FEATURES: readonly MembershipFeature[] = [
     place: { href: '/game/side', name: 'the side tables' },
   },
   {
-    id: 'custom-tables',
-    title: 'Build your own table',
-    blurb:
-      'Pick the seats, the stakes, how deep you sit, how fast the blinds climb, whether heads are worth chips, and which of the regulars sit down with you. Invite anybody you like: a high roller at a cheap table brings their own game with them, so you can play the hardest company in the cast for a price you can afford to lose. The prize is the same either way, and nobody you invite can ever make a table softer than its price.',
-    shipped: true,
-    place: { href: '/game/custom', name: 'the table builder' },
-  },
-  {
     // Play bots (Will, 2026-12-23). Some of every level are free (`free` in
     // config/bots.ts), and so is the standing challenger. tests/bots.test.ts
     // holds the counts in the blurb to the roster.
     id: 'bots',
-    title: 'Every bot',
+    title: 'Every bot, at a table you set up',
     blurb:
-      'Forty players from beginner to advanced, each showing the Pip Rating they play at. Pick one and play them one-on-one, or fill a table with up to seven, for chips or for nothing. Six of them are free for everyone, with some at every level; the membership opens the rest.',
+      'Forty players from beginner to advanced, each showing the Pip Rating they play at. Pick one and play them one-on-one, or fill a table with up to seven, for chips or for nothing. Six of them are free for everyone, with some at every level; the membership opens the rest, and the table settings with them: deeper stacks, faster or slower blinds, and a bounty on every head.',
     shipped: true,
     place: { href: '/game/bots', name: 'the bots' },
   },
@@ -525,7 +517,7 @@ export const MEMBERSHIP_PROMISES = [
  *
  * The page, the README and the roadmap all say this, and they say it from here
  * or are pinned to it by `tests/membership.test.ts` and `tests/roadmapDrills.test.ts`.
- * Blackjack and the table builder are left out on purpose: neither is one game
+ * Blackjack and Play bots are left out on purpose: neither is one game
  * you sit down to and finish.
  */
 export const DAILY_FREE_GAME =
@@ -591,7 +583,9 @@ export function membershipFor(featureId: string): string {
 
 /** The shipped feature a `?for=` names, or null for anything else. */
 export function tappedFeature(search: string): MembershipFeature | null {
-  const id = new URLSearchParams(search).get('for')
+  const asked = new URLSearchParams(search).get('for')
+  // Links to the old table builder: it is part of Play bots now.
+  const id = asked === 'custom-tables' ? 'bots' : asked
   return sellableFeatures().find((feature) => feature.id === id) ?? null
 }
 

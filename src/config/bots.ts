@@ -5,7 +5,8 @@
 // Rating that game was measured at. Pure: no React, no store.
 
 import { type Character, characterById, characterProfile } from '@/config/cast'
-import { BOTS_ROUTE, VENUES, type Venue } from '@/config/venues'
+import { HANDS_PER_LEVEL } from '@/config/blinds'
+import { BOTS_ROUTE, type TableRules, VENUES, type Venue } from '@/config/venues'
 import type { AiProfile } from '@/lib/poker/ai/policy'
 import { ratingFromLoss } from '@/lib/rating/maths'
 
@@ -161,6 +162,54 @@ export interface BotTableSpec {
   friendly: boolean
   /** What everybody pays in. 0 at a friendly table. */
   buyIn: number
+  /** Table settings, the membership's. Absent is a standard table. */
+  rules?: TableRules
+}
+
+// --- table settings ------------------------------------------------------------------
+//
+// What is left of "Build your own table" (Will, 2026-12-23). That screen asked who
+// sits down and what shape the table is; Play bots asks the first question better,
+// so the second one moved in here and the screen went. None of these touches how
+// anybody plays, or pays out more than was paid in.
+
+export const STANDARD_RULES: TableRules = { depth: 1, handsPerLevel: 0, bounty: 0 }
+
+export const BOT_DEPTHS = [1, 2, 3] as const
+
+/** Fastest first. 0 is whatever the price's own table does. */
+export const BOT_SPEEDS = [
+  { hands: 2, word: 'Hyper' },
+  { hands: 5, word: 'Fast' },
+  { hands: 0, word: 'Standard' },
+  { hands: 14, word: 'Slow' },
+] as const
+
+/** Shares of the buy-in. A quarter is the most, so the prize stays worth winning. */
+export const BOT_BOUNTIES = [0, 1 / 8, 1 / 4] as const
+
+export const isStandard = (rules: TableRules): boolean =>
+  rules.depth === 1 && rules.handsPerLevel === 0 && rules.bounty === 0
+
+/** The ladder table at this price, whose blinds these are. None at a friendly one. */
+const rungAt = (spec: BotTableSpec): Venue | undefined =>
+  spec.friendly ? undefined : VENUES.find((v) => v.buyIn === spec.buyIn)
+
+/** Hands to a blind level at this table, the standard pace included. */
+export const paceOf = (spec: BotTableSpec, hands: number): number =>
+  hands || (rungAt(spec)?.handsPerLevel ?? HANDS_PER_LEVEL)
+
+/** A knockout only means something with a prize to take it from and two to knock out. */
+export const canBounty = (spec: BotTableSpec): boolean => !spec.friendly && spec.botIds.length > 1
+
+/** Chips a knockout pays at this table for a share of its buy-in. */
+export const bountyChips = (spec: BotTableSpec, share: number): number =>
+  canBounty(spec) ? Math.floor(spec.buyIn * share) : 0
+
+/** What the winner takes: every buy-in, less what the knockouts pay out. */
+export function botPrize(spec: BotTableSpec): number {
+  const bots = spec.botIds.length
+  return spec.buyIn * (bots + 1) - bountyChips(spec, spec.rules?.bounty ?? 0) * bots
 }
 
 /**
@@ -193,6 +242,13 @@ export function refuseBots(spec: BotTableSpec): string | null {
   if (new Set(botIds).size !== botIds.length) return 'Somebody is in two chairs.'
   if (botIds.some((id) => !botById(id))) return 'One of those players is not a bot.'
   if (!spec.friendly && !stakesFor(botIds).includes(spec.buyIn)) return 'They do not play for that.'
+  const { depth, handsPerLevel, bounty } = spec.rules ?? STANDARD_RULES
+  if (
+    !BOT_DEPTHS.some((n) => n === depth) ||
+    !BOT_SPEEDS.some((s) => s.hands === handsPerLevel) ||
+    !BOT_BOUNTIES.some((n) => n === bounty)
+  )
+    return 'Those are not settings a table can have.'
   return null
 }
 
@@ -205,12 +261,14 @@ export function refuseBots(spec: BotTableSpec): string | null {
 export function openBotTable(game: {
   seats: readonly { isHuman: boolean; characterId?: string }[]
   cashInvested?: number
+  rules?: TableRules
 }): Venue | undefined {
   const buyIn = game.cashInvested ?? 0
   const spec: BotTableSpec = {
     botIds: game.seats.flatMap((s) => (!s.isHuman && s.characterId ? [s.characterId] : [])),
     friendly: buyIn === 0,
     buyIn,
+    rules: game.rules,
   }
   const known = spec.botIds.length > 0 && spec.botIds.every((id) => botById(id))
   return known ? botsVenue(spec) : undefined
@@ -219,10 +277,12 @@ export function openBotTable(game: {
 /** The fixed id every table of bots plays under. */
 export const BOTS_VENUE_ID = BOTS_ROUTE.id
 
+const FRIENDLY_STACK = 1_500
+
 /** 75 big blinds of the house's chips, the depth the other one-on-one tables play at. */
 export const FRIENDLY_TABLE: Venue = {
   ...BOTS_ROUTE,
-  startingStack: 1_500,
+  startingStack: FRIENDLY_STACK,
   smallBlind: 10,
   bigBlind: 20,
 }
@@ -230,24 +290,26 @@ export const FRIENDLY_TABLE: Venue = {
 /** A spec as a `Venue`, which is all the rest of the app needs to play it. */
 export function botsVenue(spec: BotTableSpec): Venue {
   const bots = spec.botIds.flatMap((id) => botById(id) ?? [])
-  const rung = VENUES.find((v) => v.buyIn === spec.buyIn) ?? VENUES[0]
-  const seats = bots.length + 1
+  const rules = spec.rules ?? STANDARD_RULES
+  const rung = rungAt(spec) ?? VENUES[0]
   return {
     ...FRIENDLY_TABLE,
-    seats,
+    seats: bots.length + 1,
     guests: bots.map((bot) => bot.id),
     seatAi: Object.fromEntries(bots.map((bot) => [bot.id, botProfile(bot)])),
-    membersOnly: bots.some((bot) => !bot.free) || undefined,
+    rules,
+    membersOnly: bots.some((bot) => !bot.free) || !isStandard(rules) || undefined,
+    startingStack: (spec.friendly ? FRIENDLY_STACK : rung.buyIn) * rules.depth,
+    handsPerLevel: paceOf(spec, rules.handsPerLevel),
     ...(spec.friendly
       ? {}
       : {
           friendly: undefined,
           buyIn: rung.buyIn,
-          startingStack: undefined,
           smallBlind: rung.smallBlind,
           bigBlind: rung.bigBlind,
-          handsPerLevel: rung.handsPerLevel,
-          prize: rung.buyIn * seats,
+          bounty: bountyChips(spec, rules.bounty) || undefined,
+          prize: botPrize(spec),
         }),
   }
 }

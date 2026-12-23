@@ -14,7 +14,7 @@ import { useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Check, ChevronRight, Lock, Star, X } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight, Lock, Star, X } from 'lucide-react'
 import { SectionScreen } from './SectionScreen'
 import { useRequireProfile } from './useRequireProfile'
 import { PlayerAvatar } from '@/components/PlayerAvatar'
@@ -22,23 +22,32 @@ import { Splash } from '@/components/Splash'
 import { Segmented } from '@/components/ui/segmented'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
 import {
+  BOT_BOUNTIES,
+  BOT_DEPTHS,
   BOT_LEVELS,
+  BOT_SPEEDS,
   BOTS,
   type Bot,
   type BotTableSpec,
   botById,
+  bountyChips,
   botLocked,
+  botPrize,
   botRating,
   botsVenue,
+  canBounty,
+  isStandard,
   type LevelInfo,
   levelOf,
   MAX_BOTS,
+  paceOf,
+  STANDARD_RULES,
   stakeFor,
   stakesFor,
 } from '@/config/bots'
 import { type Character, characterById } from '@/config/cast'
 import { membershipFor } from '@/config/membership'
-import { tablePagePath } from '@/config/venues'
+import { type TableRules, tablePagePath } from '@/config/venues'
 import { avatarCutoutUri } from '@/lib/avatar'
 import { isProvisional, ratingOf } from '@/lib/rating'
 import { ratingEnabled } from '@/lib/rating/local'
@@ -70,6 +79,9 @@ interface Setup {
   setMode: (mode: number) => void
   setFriendly: (friendly: boolean) => void
   setBuyIn: (buyIn: number) => void
+  /** Table settings are the membership's: false shows them with a padlock. */
+  member: boolean
+  setRules: (rules: Partial<TableRules>) => void
   remove: (bot: Bot) => void
   clear: () => void
   play: () => void
@@ -90,6 +102,8 @@ export function PlayBots() {
   const [friendly, setFriendly] = useState(saved?.friendly ?? true)
   const [wantedBuyIn, setBuyIn] = useState<number | null>(saved?.buyIn || null)
 
+  const [wantedRules, setWantedRules] = useState(saved?.rules ?? STANDARD_RULES)
+
   if (!ready) return <Splash />
 
   // Derived, so a membership that lapses (or arrives) changes what is picked
@@ -103,6 +117,8 @@ export function PlayBots() {
     botIds,
     friendly,
     buyIn: friendly ? 0 : stakeFor(botIds, wantedBuyIn, spendable),
+    // Dropped rather than refused when a membership has lapsed.
+    rules: member ? wantedRules : STANDARD_RULES,
   }
 
   const tap = (bot: Bot) => {
@@ -132,6 +148,8 @@ export function PlayBots() {
     },
     setFriendly,
     setBuyIn,
+    member,
+    setRules: (rules) => setWantedRules((now) => ({ ...now, ...rules })),
     remove: (bot) => {
       sound.play('tap')
       setIds(botIds.filter((id) => id !== bot.id))
@@ -418,7 +436,7 @@ function Panel({ setup }: { setup: Setup }) {
   const { peek, picked, mode } = setup
   return (
     <aside className="hidden lg:sticky lg:top-6 lg:block lg:w-80 lg:shrink-0">
-      <div className="flex flex-col gap-5 rounded-3xl border border-foreground/10 bg-foreground/[0.03] p-5">
+      <div className="flex max-h-[calc(100dvh-3rem)] flex-col gap-5 overflow-y-auto overscroll-contain rounded-3xl border border-foreground/10 bg-foreground/[0.03] p-5">
         <ModePicker setup={setup} />
         {peek ? (
           <>
@@ -433,6 +451,7 @@ function Panel({ setup }: { setup: Setup }) {
           <>
             {mode === HEADS_UP ? <Profile bot={picked[0]} /> : <Seats setup={setup} />}
             <Stakes setup={setup} />
+            <TableSettings setup={setup} />
             <PlayButton setup={setup} />
           </>
         )}
@@ -514,6 +533,7 @@ function Stakes({ setup }: { setup: Setup }) {
   const money = useMoney()
   const spendable = useSpendableRoll()
   const { spec, picked } = setup
+  const heads = bountyChips(spec, spec.rules?.bounty ?? 0)
   const stakes = stakesFor(spec.botIds)
   // Said out loud, because one soft pick lowers the price for the whole table.
   const softest = picked.reduce((a, b) => (b.skill < a.skill ? b : a))
@@ -559,8 +579,127 @@ function Stakes({ setup }: { setup: Setup }) {
       <p className="text-sm tabular-nums text-muted-foreground">
         {spec.friendly
           ? 'Nothing to pay, nothing to win.'
-          : `Winner takes ${money(spec.buyIn * (picked.length + 1))}. ${limit}`}
+          : `Winner takes ${money(botPrize(spec))}${heads > 0 ? `, and each knockout pays ${money(heads)}` : ''}. ${limit}`}
       </p>
+    </div>
+  )
+}
+
+/**
+ * Table settings: stacks, blinds and bounties, folded away behind one row that
+ * says what they are set to. Most games are standard ones, so the row is all most
+ * people see. What is left of the table builder (config/bots.ts).
+ */
+function TableSettings({ setup }: { setup: Setup }) {
+  const money = useMoney()
+  const [open, setOpen] = useState(false)
+  const { spec, member } = setup
+  const rules = spec.rules ?? STANDARD_RULES
+  const row =
+    'flex min-h-12 w-full items-center gap-3 rounded-2xl bg-foreground/[0.04] px-4 text-left text-sm transition hover:bg-foreground/[0.07]'
+
+  if (!member) {
+    return (
+      <Link href={membershipFor('bots')} onClick={() => sound.play('tap')} className={row}>
+        <span className="flex-1 font-medium">Table settings</span>
+        <span className="text-muted-foreground">Members</span>
+        <Lock className="size-3.5 text-muted-foreground" aria-hidden />
+      </Link>
+    )
+  }
+
+  const speed = BOT_SPEEDS.find((s) => s.hands === rules.handsPerLevel)
+  const heads = bountyChips(spec, rules.bounty)
+  const changes = [
+    rules.depth > 1 && `${rules.depth}× stacks`,
+    rules.handsPerLevel > 0 && `${speed?.word.toLowerCase()} blinds`,
+    heads > 0 && `${money(heads)} bounty`,
+  ].filter(Boolean)
+  return (
+    <div>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => {
+          sound.play('tap')
+          setOpen(!open)
+        }}
+        className={row}
+      >
+        <span className="shrink-0 font-medium">Table settings</span>
+        <span className="min-w-0 flex-1 truncate text-right tabular-nums text-muted-foreground">
+          {!open && (changes.length > 0 ? changes.join(', ') : 'Standard')}
+        </span>
+        <ChevronDown
+          className={cn(
+            'size-4 shrink-0 text-muted-foreground transition-transform',
+            open && 'rotate-180',
+          )}
+          aria-hidden
+        />
+      </button>
+      {open && (
+        <div className="mt-4 flex flex-col gap-4">
+          <Setting label="Stacks">
+            <Segmented
+              options={BOT_DEPTHS.map((n) => ({ value: n, label: `${n}×` }))}
+              value={rules.depth}
+              onPick={(depth) => setup.setRules({ depth })}
+            />
+          </Setting>
+          <Setting label="Blinds go up" aside={`Every ${paceOf(spec, rules.handsPerLevel)} hands`}>
+            <Segmented
+              options={BOT_SPEEDS.map((s) => ({ value: s.hands, label: s.word }))}
+              value={rules.handsPerLevel}
+              onPick={(handsPerLevel) => setup.setRules({ handsPerLevel })}
+            />
+          </Setting>
+          {canBounty(spec) && (
+            <Setting label="Bounty" aside="Paid out of the prize">
+              <Segmented
+                options={BOT_BOUNTIES.map((share) => ({
+                  value: share,
+                  label: share === 0 ? 'None' : money(bountyChips(spec, share)),
+                }))}
+                value={rules.bounty}
+                onPick={(bounty) => setup.setRules({ bounty })}
+              />
+            </Setting>
+          )}
+          {!isStandard(rules) && (
+            <button
+              type="button"
+              onClick={() => {
+                sound.play('tap')
+                setup.setRules(STANDARD_RULES)
+              }}
+              className="min-h-11 self-center px-4 text-sm font-medium text-muted-foreground transition hover:text-foreground"
+            >
+              Back to standard
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function Setting({
+  label,
+  aside,
+  children,
+}: {
+  label: string
+  aside?: string
+  children: React.ReactNode
+}) {
+  return (
+    <div>
+      <div className="mb-1.5 flex items-baseline justify-between gap-3 px-1 text-sm">
+        <span className="font-medium">{label}</span>
+        {aside && <span className="tabular-nums text-muted-foreground">{aside}</span>}
+      </div>
+      {children}
     </div>
   )
 }
@@ -639,6 +778,7 @@ function SetupSheet({
             picked.length > 0 && (
               <>
                 <Stakes setup={setup} />
+                <TableSettings setup={setup} />
                 <PlayButton setup={setup} />
               </>
             )

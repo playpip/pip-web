@@ -58,13 +58,15 @@ export function PlayClient() {
     }
     const saved = loadTableSnapshot()
     const snapshot = saved?.venueId === venueId ? saved : null
-    // `/play/custom` is one generated route standing in for every table a
-    // player can build, so the real venue is resolved here from the spec on
-    // their profile. The spec is client-written and re-checked on the way in:
-    // a hand-edited blob is a trip back to the builder, not a 40-seat table.
+    // Play bots is one generated route standing in for every table a player can
+    // set up, so the real venue is resolved here from who is on their profile.
+    // That is client-written and re-checked on the way in: a hand-edited blob is
+    // a trip back to the roster, not a 40-seat table.
     const venue =
       venueId === CUSTOM_VENUE_ID
-        ? profile.customTable && !refuseCustomTable(profile.customTable)
+        ? // The old table builder. Nothing new is dealt at it, but a table left
+          // open there is finished, because its buy-in was paid.
+          snapshot && profile.customTable && !refuseCustomTable(profile.customTable)
           ? customVenue(profile.customTable)
           : undefined
         : venueId === BOTS_VENUE_ID
@@ -81,13 +83,7 @@ export function PlayClient() {
             : venueById(venueId)
 
     if (!venue || !profile.avatar) {
-      router.replace(
-        venueId === CUSTOM_VENUE_ID
-          ? '/game/custom'
-          : venueId === BOTS_VENUE_ID
-            ? '/game/bots'
-            : '/',
-      )
+      router.replace(venueId === CUSTOM_VENUE_ID || venueId === BOTS_VENUE_ID ? '/game/bots' : '/')
       return
     }
 

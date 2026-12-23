@@ -22,7 +22,7 @@ got?* and *Which hand wins?* — every written guide, the odds calculator, and s
 
 Behind the check: **every side table**, every game that is not Hold'em (Pot-Limit Omaha,
 Short Deck, Omaha Hi-Lo and blackjack; Five-Card Draw was one until it went free on
-2026-12-20), build-your-own-table, most of the roster at Play bots (below), eight more
+2026-12-20), most of the roster at Play bots and its table settings (below), eight more
 drill kinds (including the practice packs *Open or fold*, *Calling the river*, *Bet or check* and *Shove or fold*) plus the play-it-out mode, the across-sessions play report, the game review past one a day,
 spectating after you bust, **building your avatar feature by feature** (below), **Lessons with Webb** from Level 2 up (interactive lessons on the felt — see below), the members' shelf, and **multiplayer**: opening a private room for friends (camera and mic included) and quick match. Joining a member's room with a code needs only a free account (see below and [multiplayer.md](./multiplayer.md)).
 
@@ -61,29 +61,25 @@ of the seven play, how many cards win it, what the pot is charging — is the me
    "no sampling" outright, and in the first week on sale eleven tabs saw `/membership` and
    none opened checkout, because nothing paid could be tried before paying.
 
-### A built table can be made harder, and only harder (2026-09-22)
+### Setting up a table never makes an easier game for the money (2026-12-23)
 
-The builder's invite list used to be flavour: you picked faces, `customVenue` dropped them
-on the floor, and nobody you chose was at the table. It now seats them — and a guest whose
-home room is dearer than the table plays **their** rung, not its (`Venue.guests` →
-`profileFor`). That is the feature: the Penthouse's regulars, at a price you can afford to
-lose.
+"Build your own table" was the member screen that asked who sits down and what shape the
+table is. Play bots asks the first question better, so the second moved in there as **Table
+settings** and the screen went: stacks of 1x to 3x, how fast the blinds climb, and a bounty on
+each head. They are the membership's, as the builder was, at a free bot's table too.
 
-It is not a difficulty dial, because a dial turns both ways and this does not:
+It is not a difficulty dial:
 
-- **The prize is `buyIn × seats` whatever you build**, so a table full of players better
-  than its price pays exactly the same for a worse game. The failure the old rule guarded
-  against — the Garage's opponents at the Main Event's price — runs the other way, and
-  remains impossible: `profileFor` takes the *harder* of the two profiles and cannot return
-  the softer one.
-- **Nothing you can buy still changes a hand** (rule 2). Who sits down is not the cards, the
-  odds, or what you are shown — and choosing to play better opponents is the one purchase
-  that cannot be an advantage.
-- **Invite nobody and it is exactly its rung**, to the object. Drafted seats never bring
-  anything; only a name does.
+- **The weakest bot picked caps the buy-in** (`stakesFor`), so soft players cannot be played
+  for a dear prize. Better players at a cheap price are always allowed.
+- **The prize and the bounties together are the buy-ins, never more** (`botPrize`). Deeper
+  stacks cash out at the rate they were bought.
+- **No setting touches how a bot plays**, and nothing you can buy changes a hand (rule 2).
 
-`tests/customTable.test.ts` checks every rung against every invitable character in both
-directions, and that a guest's profile is a shipped rung's rather than two averaged.
+`tests/bots.test.ts` checks every setting at every price. What did not come over: inviting a
+soft regular to a dear table, where they played its standard rather than their own, and leaving
+chairs to be drawn for. A bot is rated on one game and plays it everywhere.
+`config/customTable.ts` stays so that a table left open before the change can be finished.
 
 ### Rule 1 was rewritten on 2026-09-20, and here is the honest account of it
 
@@ -149,7 +145,7 @@ host.
 ## One free member game a day (2026-10-07)
 
 A non-member gets **one member game per UTC day**: a seat at any one poker table on the side
-tables shelf (Omaha, Short Deck, Hi-Lo, Draw, and the twists). Blackjack and the table builder
+tables shelf (Omaha, Short Deck, Hi-Lo, Draw, and the twists). Blackjack and Play bots
 are left out: neither is one game you sit down to and finish. **Lessons are left out too**
 (Will, 2026-10-07): eight lessons at one a day is the whole course given away in a week. The sentence the page, README and roadmap say is `DAILY_FREE_GAME`
 (`config/membership.ts`).
@@ -612,7 +608,7 @@ Worth listing, because each was considered:
 | `tests/freeReport.test.ts` | The free report offered before the report has anything to say; a second one; a sync handing it back |
 | `tests/reportTeaser.test.ts` | The end-of-run line saying something the report does not, or naming the wrong unit |
 | `tests/sitDown.test.ts` | A free table moving behind the membership; a member room paying better than a free one |
-| `tests/customTable.test.ts` | A built table being easier than the ladder at the same price; an invited guest not turning up |
+| `tests/bots.test.ts` | A table at Play bots paying out more than was paid in; a setting changing how a bot plays; a level with nobody free in it |
 | `tests/spectate.test.ts` | The spectator view answering while a hand is live; watching it out writing anything to the player's record |
 | `tests/challenge.test.ts` | Member content enlarging a free player's denominator |
 | `tests/roadmapDrills.test.ts` | The public roadmap going stale about which drills are paid, or dropping the daily free game |

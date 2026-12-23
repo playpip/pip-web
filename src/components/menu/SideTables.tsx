@@ -26,7 +26,6 @@ import { useEntitlement, useMembership } from '@/store/entitlement'
 import { useMoney } from '@/lib/useMoney'
 import { useSpendableRoll } from '@/lib/useSpendableRoll'
 import { sound } from '@/lib/sound'
-import { membershipFor } from '@/config/membership'
 import { TASTE_COPY } from '@/lib/membership/taste'
 import { useTaste } from '@/lib/useTaste'
 import { LimitCard } from '@/components/membership/LimitCard'
@@ -187,7 +186,6 @@ export function SideTables() {
         {twists.map((family, i) => (
           <ShelfCard key={family.id} model={card(family, games.length + 1 + i)} />
         ))}
-        <BuildCard member={member} index={games.length + twists.length + 1} />
       </Shelf>
     </SectionScreen>
   )
@@ -313,34 +311,3 @@ function QuickCard({ game, index }: { game: QuickGame; index: number }) {
 
 /** The free card's wash when there is no featured game to borrow one from. */
 const FREE_ACCENT = '#7C8CF0'
-
-/** The builder's tile art has no venue behind it, so its accent lives here. */
-const BUILD_ACCENT = '#8A8F98'
-
-/**
- * The builder, as the last card on the twists shelf.
- *
- * Not a family, so it has no rooms or price list, but it is the same kind of
- * thing to a player: a way to get to a table. Locked, a tap goes to the page,
- * the same as every card beside it.
- */
-function BuildCard({ member, index }: { member: boolean; index: number }) {
-  const router = useRouter()
-  return (
-    <ShelfCard
-      model={{
-        art: <CategoryArt id="custom" accent={BUILD_ACCENT} className="size-full" />,
-        accent: BUILD_ACCENT,
-        title: 'Build your own',
-        short: 'Pick the seats, stakes, stack depth and speed.',
-        price: 'Any buy-in',
-        state: member ? { kind: 'play' } : { kind: 'members' },
-        index,
-        onOpen: () => {
-          sound.play('tap')
-          router.push(member ? '/game/custom' : membershipFor('custom-tables'))
-        },
-      }}
-    />
-  )
-}
