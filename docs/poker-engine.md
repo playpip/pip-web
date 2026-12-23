@@ -276,6 +276,8 @@ equity + pot odds + a personality.
   hands each on the same deals the replays had it 10.5 worse (26.2 worse to 5.2
   better). Over 1,000 hands each they did put the scripted `beginner` and the
   Garage's bot well behind the Casino's. So don't build the top rating bands on it.
+  The full table and the solver plan are in
+  [rating.md](./rating.md#what-the-top-of-the-scale-means-and-the-solver-idea).
 - Difficulty scales per venue via the profile (see `config/venues.ts`).
 
 ## Variants

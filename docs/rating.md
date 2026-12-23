@@ -248,6 +248,63 @@ intermediate, 1500 to 2000 strong intermediate, 2000 very strong, 2500 the best)
 Steady split the first of those so the ladder keeps six steps. On the second scale they were
 800, 1200, 1600, 2000 and 2400.
 
+### What the top of the scale means, and the solver idea
+
+Will asked on 2026-12-22 whether 3000 could mean near-perfect poker. **Today it can't.** The
+rating grades against equity, the charts and value bets, with no bluffs or bet sizes, and the
+tables' strongest regulars (the Main Event's) sit at about 2,400. Nothing here measures how far
+that is from perfect play. Parked, with nothing changed in the rating.
+
+**Tried: grading by replay.** `pnpm replay-grade` plays every choice out against the table's own
+AI, bluffs included. 2026-12-22, one seat at the Casino, 100 big blinds, big blinds given away
+per 100 hands with the 95% interval, on the same deals:
+
+| Player | Hands | Replay says it gives away | This rating's loss (lower is better) |
+|---|---:|---:|---:|
+| The Casino's regulars | 5,000 | 80 (±12) | 2.35% |
+| The Main Event's | 5,000 | 91 (±13) | 1.18% |
+| `best` (scripted) | 1,000 | 130 (±37) | 0.87% |
+| The Garage's | 1,000 | 162 (±40) | 4.51% |
+| `beginner` (scripted) | 1,000 | 171 (±44) | 2.54% |
+
+- **It tells weak from strong, not strong from stronger.** On results the Main Event's beat the
+  Casino's by 18.0 (9.8 to 26.2; `bot-duel --a wpf6@mainevent --b wpf6@casino --venue casino
+  --layout solo --iters 9999 --deals 12000 --seed 302`). The replays had them 10.5 worse
+  (26.2 worse to 5.2 better).
+- **The likely reason, not proven**: the replays are judged by the Main Event's AI, so a marker no
+  stronger than the player marks its own disagreements as mistakes.
+- **It takes thousands of hands**: at 1,000 a score is still ±23 to ±44.
+- **This rating has a miss of its own**: it puts `best` above the Casino's regulars. The replays
+  put it 54 (±37) worse, as did the cash games run before the river fix of v1.76.3. Those
+  have not been run again with the current AI.
+
+**Next, if it is picked up: a solver as the marker.** A solver works out play that can't be
+beaten, so it doesn't share our AI's blind spots. In order, stopping at the first that fails:
+
+1. **Settle the licence.** `TexasSolver` and `postflop-solver` are both AGPL-3.0, and the second
+   stopped being developed in October 2023. `TexasSolver`'s README calls it free for
+   personal use and asks for a commercial licence to build in its code or offer it over the internet. Find out
+   whether running one offline and keeping only the numbers is fine before using it, and don't put
+   its code in the app or on the room server. OpenSpiel is Apache-2.0, but it is a research toolkit,
+   so the Hold'em part would be ours to build. A commercial solver's answers need its owner's permission.
+2. **A small offline pilot.** Take some 200 river spots with two players left from bot hands and
+   solve them, then the turn. Ranges come from `opponentRanges`; bet sizes are the ones the app
+   offers. The answer is only as good as those ranges, so solve some twice with different ones.
+3. **Check the marker before trusting it.** It should put the Garage's and `beginner` well behind,
+   and `best` below the Casino's (run those cash games again first). The Main Event's against the
+   Casino's is the hard one, but read it with care: a solver measures distance from unbeatable play,
+   not who wins most from a weak table, so also compare them on how much a scripted bully takes
+   from each (`pnpm exploit-sim`).
+4. **Only then design a rating on it**: how many hands before a score shows, what a solved spot
+   costs, and a new scale with its own migration, as for v3.
+
+**What it still won't cover**: these solvers take two players after the flop. Pots with three or
+more players and preflop would stay on today's grading, so even then the claim is "near-perfect in
+the spots we can solve".
+
+**Without a solver**, the honest claim for the top bands is "decisions as good as our best bots'".
+The wording was left as it is.
+
 ## What counts
 
 Every Hold'em hand dealt through `store/game.ts`: the ladder, the Rail, the Daily, the freeroll,
