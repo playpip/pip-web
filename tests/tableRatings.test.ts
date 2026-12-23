@@ -1,5 +1,5 @@
 import test from 'ava'
-import { BIG_POT, RING_TABLES, SIDE_TABLES, VENUES } from '@/config/venues'
+import { BIG_POT, RING_TABLES, SIDE_TABLES, seatChoices, VENUES, withSeats } from '@/config/venues'
 import { ratingFromLoss } from '@/lib/rating'
 import { TABLE_SHARES, tableRating } from '@/lib/rating/tables'
 
@@ -44,4 +44,14 @@ test('a table nobody measured, or one the rating does not count, shows no number
   // A measured id dealing another game is still not a rated table.
   t.is(tableRating({ ...VENUES[0], variant: 'omaha' }), null)
   t.is(tableRating({ ...VENUES[0], unrated: true }), null)
+})
+
+test('a table set to a size other than its own shows no number', (t) => {
+  for (const venue of [...VENUES, ...RING_TABLES]) {
+    const choices = seatChoices(venue)
+    if (!choices) continue
+    t.is(tableRating(withSeats(venue, venue.seats)), tableRating(venue), venue.id)
+    for (const seats of choices.filter((n) => n !== venue.seats))
+      t.is(tableRating(withSeats(venue, seats)), null, `${venue.id} at ${seats} seats`)
+  }
 })

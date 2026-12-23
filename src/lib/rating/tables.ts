@@ -11,7 +11,7 @@
 // number, until somebody has measured it: a heads-up table, a deeper stack and
 // the Daily's AI each rate differently from the rung they borrow a profile from.
 
-import type { Venue } from '@/config/venues'
+import { type Venue, venueById } from '@/config/venues'
 import { ratingFromLoss } from './maths'
 
 /** The share of the stake each table's regulars give away. */
@@ -41,10 +41,13 @@ const ROUND_TO = 50
 /**
  * The rating this table's regulars play at, to the nearest 50, or null where
  * it has not been measured or the rating does not count the table's hands.
+ * The measurement was at the table's own size, so a table set to another
+ * number of seats (`withSeats`) shows nothing either: heads-up rates apart.
  */
 export function tableRating(venue: Venue): number | null {
   if (venue.unrated || venue.mystery || (venue.variant && venue.variant !== 'holdem')) return null
   const share = TABLE_SHARES[venue.id]
   if (share === undefined) return null
+  if (venue.seats !== venueById(venue.id)?.seats) return null
   return Math.round(ratingFromLoss(share) / ROUND_TO) * ROUND_TO
 }
