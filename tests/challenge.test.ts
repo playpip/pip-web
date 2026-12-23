@@ -118,7 +118,7 @@ test('the collection is 26, not the whole cast of 48', (t) => {
   // regular, so the shelf grows with them, which the awards already allow for
   // (lib/awards: the top rung is the collection's size, never a literal).
   //
-  // Fourteen faces who sit only at Play bots (2026-12-23), pinned: 48, still 26.
+  // Fourteen faces who sit only at Play Bots (2026-12-23), pinned: 48, still 26.
   const collectible = new Set(BANDS.flatMap((b) => challengeable(b).map((ch) => ch.id)))
   t.is(CAST.length, 48)
   t.is(collectible.size, 26)

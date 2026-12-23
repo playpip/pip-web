@@ -218,7 +218,7 @@ export function Table() {
     leave()
     router.push('/game')
   }
-  // Play bots: back to the roster, and a rematch with the same company.
+  // Play Bots: back to the roster, and a rematch with the same company.
   const bots = venue.id === BOTS_VENUE_ID
   const goBots = () => {
     sound.play('tap')

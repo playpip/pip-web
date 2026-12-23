@@ -40,7 +40,7 @@ export function comparisonRows(): CompareRow[] {
       ids: [],
     },
     {
-      thing: 'Play bots',
+      thing: 'Play Bots',
       free: `${BOTS.filter((b) => b.free).length} of ${BOTS.length}`,
       member: `All ${BOTS.length}`,
       ids: ['bots'],

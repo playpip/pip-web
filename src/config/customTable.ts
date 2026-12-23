@@ -2,7 +2,7 @@ import { CAST } from '@/config/cast'
 import { VENUES, type Venue } from '@/config/venues'
 
 // **Retired (2026-12-23).** The screen that built these is gone: who sits down and
-// the settings are at Play bots now (config/bots.ts), and nothing new is dealt from
+// the settings are at Play Bots now (config/bots.ts), and nothing new is dealt from
 // here. It stays so a table left open before then can still be finished.
 //
 // Build your own table — the member feature, and the one rule that makes it

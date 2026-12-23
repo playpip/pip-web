@@ -67,7 +67,7 @@ export const RANGED_AI: AiExperiment = { ...WPF5, riverReads: true }
  * seat's, so everybody at one table plays the same AI. Unchanged, the very
  * object passed in, below the line and at the Daily.
  *
- * Play bots is the one table read by the seat (`seatAi`): a bot's rating was
+ * Play Bots is the one table read by the seat (`seatAi`): a bot's rating was
  * measured on its own game, and it cannot play a different one because of who
  * else was picked.
  */

@@ -1,14 +1,16 @@
 'use client'
 
-// The way into Play bots from the lobby. It took the standing challenger's place
-// on the shelf (Will, 2026-12-23): one face you did not pick became the whole
-// cast, and the challenger waits on the page this opens.
+// **Pick your opponent**: the third question the lobby answers, beside how far you
+// have got (`NextUpCard`) and how long you have (`QuickPlayCard`): who do you want
+// to play? It began as a tile on the shelf below, where the standing challenger
+// was, and moved up with the other two (Will, 2026-12-23). The challenger waits on
+// the page this opens.
 
 import { useMemo } from 'react'
 import { useRouter } from 'next/navigation'
-import { CategoryCard } from './CategoryCard'
 import { VenueArt } from './VenueArt'
-import { FRIENDLY_TABLE } from '@/config/bots'
+import { WideTableCard } from './wideTableCard'
+import { FRIENDLY_TABLE, MAX_BOTS } from '@/config/bots'
 import { characterById } from '@/config/cast'
 import { avatarCutoutUri } from '@/lib/avatar'
 import { sound } from '@/lib/sound'
@@ -24,11 +26,12 @@ const LINE_UP = [
 export function BotsCard({ delay = 0 }: { delay?: number }) {
   const router = useRouter()
   return (
-    <CategoryCard
-      artNode={<LineUp />}
-      title="Play bots"
-      subtitle="Beginner to advanced"
-      onClick={() => {
+    <WideTableCard
+      eyebrow="Pick your opponent"
+      title="Play Bots"
+      line={`Beginner to advanced · up\u00a0to\u00a0${MAX_BOTS}\u00a0at\u00a0once`}
+      cover={<LineUp />}
+      onOpen={() => {
         sound.play('tap')
         router.push('/game/bots')
       }}

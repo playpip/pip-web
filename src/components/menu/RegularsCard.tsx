@@ -15,12 +15,19 @@ import { useMoney } from '@/lib/useMoney'
 import { sound } from '@/lib/sound'
 import { useProfile } from '@/store/profile'
 
+/** Is the table open to this player? Home asks too, to lay its shelf out. */
+export function useRegularsOpen(): boolean {
+  const owned = useProfile((s) => s.owned)
+  const unlock = REGULARS_TABLE.streakUnlock
+  return unlock !== undefined && owned.includes(unlock)
+}
+
 export function RegularsCard({ delay = 0 }: { delay?: number }) {
   const router = useRouter()
   const money = useMoney()
-  const owned = useProfile((s) => s.owned)
+  const open = useRegularsOpen()
   const maud = characterById('maud')
-  if (!REGULARS_TABLE.streakUnlock || !owned.includes(REGULARS_TABLE.streakUnlock)) return null
+  if (!open) return null
 
   return (
     <CategoryCard

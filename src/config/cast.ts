@@ -824,7 +824,7 @@ export const CAST: readonly Character[] = [
 
   // --- the bots ---------------------------------------------------------------
   //
-  // Faces who sit only at Play bots (config/bots.ts). Pinned, so the ladder, the
+  // Faces who sit only at Play Bots (config/bots.ts). Pinned, so the ladder, the
   // Daily's draw and the scalp shelf are exactly who they were before: these
   // fill out the levels, above all the first one, which the ladder's softest
   // room starts too high for.
@@ -1190,7 +1190,7 @@ export function formFor(rng: () => number = Math.random): Form {
  * price bought, to the object.
  */
 export function profileFor(venue: Venue, ch: Character, form: Form = 'usual'): AiProfile {
-  // At Play bots everybody plays their own game, the one their rating was
+  // At Play Bots everybody plays their own game, the one their rating was
   // measured on (config/bots.ts), so there is no table profile to lean on.
   const own = venue.seatAi?.[ch.id]
   return (

@@ -38,7 +38,7 @@ export function PlayClient() {
     // in particular do not mark this venue started, or the re-run that arrives
     // with the answer will return before it can seat anybody. Every other table
     // is unaffected and still resolves on the first pass.
-    // Play bots waits too: who was picked may include somebody a member's.
+    // Play Bots waits too: who was picked may include somebody a member's.
     if (
       (venueById(venueId)?.membersOnly ||
         venueId === CUSTOM_VENUE_ID ||
@@ -58,7 +58,7 @@ export function PlayClient() {
     }
     const saved = loadTableSnapshot()
     const snapshot = saved?.venueId === venueId ? saved : null
-    // Play bots is one generated route standing in for every table a player can
+    // Play Bots is one generated route standing in for every table a player can
     // set up, so the real venue is resolved here from who is on their profile.
     // That is client-written and re-checked on the way in: a hand-edited blob is
     // a trip back to the roster, not a 40-seat table.
@@ -70,7 +70,7 @@ export function PlayClient() {
           ? customVenue(profile.customTable)
           : undefined
         : venueId === BOTS_VENUE_ID
-          ? // Play bots, the same way: whoever is on the profile, re-checked.
+          ? // Play Bots, the same way: whoever is on the profile, re-checked.
             // A game left open is its own table, not the last picks.
             snapshot
             ? openBotTable(snapshot)

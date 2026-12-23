@@ -50,7 +50,7 @@ export function LeaveDialog({
   /** A quick game played for a score (Ten Hands, Mystery Card): the house's
    *  chips, so nothing cashes out, and leaving early ends it without a score. */
   score?: boolean
-  /** A friendly game at Play bots: nothing was paid and nothing can be won. */
+  /** A friendly game at Play Bots: nothing was paid and nothing can be won. */
   friendly?: boolean
   onConfirm: () => void
   /** Leave, and open the session review. Absent where there is no review. */

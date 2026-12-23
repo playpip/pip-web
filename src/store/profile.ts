@@ -272,7 +272,7 @@ export interface ProfileState {
    * a hand-edited blob is a refusal rather than a 40-seat table.
    */
   customTable: CustomTableSpec | null
-  /** Who was last picked at Play bots, and what for. Re-checked like the built table. */
+  /** Who was last picked at Play Bots, and what for. Re-checked like the built table. */
   botTable: BotTableSpec | null
 
   /**
@@ -1134,9 +1134,9 @@ export function migrateProfile(persisted: unknown, fromVersion: number): Profile
   if (fromVersion < 39) {
     s.rating = { ...parseRating(s.rating), peak: null, history: [], dayStart: null }
   }
-  // v40 → v41: Play bots remembers who you picked. Nobody has picked anybody yet.
+  // v40 → v41: Play Bots remembers who you picked. Nobody has picked anybody yet.
   if (fromVersion < 41) s.botTable = null
-  // v41 → v42: the table builder became the table settings at Play bots. The last
+  // v41 → v42: the table builder became the table settings at Play Bots. The last
   // table built, if somebody was invited to it, is carried over as the last picks.
   // Its price is offered again only if those bots play for it (`stakeFor`).
   if (fromVersion < 42 && !s.botTable && s.customTable?.castIds?.length) {

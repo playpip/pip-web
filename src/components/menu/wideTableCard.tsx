@@ -1,16 +1,16 @@
 'use client'
 
-// The shape the lobby's two recommendations share: a cover panel beside a
+// The shape the lobby's three recommendations share: a cover panel beside a
 // labelled line of copy, wide rather than square.
 //
-// It exists because there are exactly two of these and they have to read as a
-// pair — `Next up` and `Short on time?` answer different questions about the
-// same evening, and a player should be able to tell that at a glance rather
-// than by reading both. Two hand-rolled cards would have drifted the first time
+// It exists because there are exactly three of these and they have to read as a
+// set — `Next up`, `Short on time?` and `Pick your opponent` answer different
+// questions about the same evening, and a player should be able to tell that at a
+// glance rather than by reading them all. Hand-rolled cards would have drifted the first time
 // either was touched, the way the lobby tile and the side-tables shelf drifted
 // over a count (tests/sitDown.test.ts).
 //
-// Presentational only: it knows nothing about venues, Rolls or routes. Both
+// Presentational only: it knows nothing about venues, Rolls or routes. The table
 // callers open the same info dialog, which is where a buy-in is confirmed.
 
 import { motion } from 'framer-motion'

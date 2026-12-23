@@ -22,7 +22,7 @@ Key: `pip.profile`, versioned (`PERSIST_VERSION`, currently **18**) with a `migr
   graph), **`venueRecords`** (per-venue entries/wins/best finish/fastest win),
   `cardBack`, **`awards`** (earned chip ids → epoch ms), **`cameFromFreeroll`**
   (the comeback flag, see docs/awards.md), **`challengeWins`** (cast ids beaten in a
-  challenge), **`botTable`** (who was last picked at Play bots, and the stake) and **`challengesPlayed`** (completed challenges, win or lose: the two
+  challenge), **`botTable`** (who was last picked at Play Bots, and the stake) and **`challengesPlayed`** (completed challenges, win or lose: the two
   fields the standing challenger is derived from, see docs/venues.md), and
   **`drills`** (per drill kind: `answered`, `correct`, `rating`, `bestRun` — a
   mirror of what you did, never a meter and never a streak; the arithmetic and

@@ -304,7 +304,7 @@ export interface TableSnapshot {
   cashInvested?: number
   /** Which day's Daily this table is — keeps the seed stable across midnight. */
   dailyDate?: string
-  /** The settings a Play bots table was dealt under (config/bots `openBotTable`). */
+  /** The settings a Play Bots table was dealt under (config/bots `openBotTable`). */
   rules?: Venue['rules']
   /**
    * The run's recap tally so far. Optional: a snapshot written by an older

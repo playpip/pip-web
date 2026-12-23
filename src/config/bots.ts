@@ -1,4 +1,4 @@
-// Play bots: pick who sits down, one of them or a tableful (docs/cast.md).
+// Play Bots: pick who sits down, one of them or a tableful (docs/cast.md).
 //
 // Everywhere else the room decides how well its regulars play. Here each bot has
 // a skill of their own, plays it whoever else is at the table, and shows the Pip
@@ -169,7 +169,7 @@ export interface BotTableSpec {
 // --- table settings ------------------------------------------------------------------
 //
 // What is left of "Build your own table" (Will, 2026-12-23). That screen asked who
-// sits down and what shape the table is; Play bots asks the first question better,
+// sits down and what shape the table is; Play Bots asks the first question better,
 // so the second one moved in here and the screen went. None of these touches how
 // anybody plays, or pays out more than was paid in.
 

@@ -30,7 +30,7 @@ Each `Character` in `src/config/cast.ts`:
 - **`only`** — pins a character to specific venues instead: Uncle Ray hosts the
   Kitchen Table; Sable is the Vault's boss; Bev, Dez and Winnie keep the member
   rooms; Maud keeps the Regulars' Table, which a 21-day streak opens (docs/daily-reward.md).
-  Pinned characters never wander. Fourteen more are pinned to Play bots (`only: ['bots']`,
+  Pinned characters never wander. Fourteen more are pinned to Play Bots (`only: ['bots']`,
   below), so the ladder's rosters, the Daily's draw and the scalp shelf stay as they were.
 - **`delta`**: nudges (±0.2 max) over the venue's `AiProfile`
   (tightness / aggression / bluff). **The venue owns difficulty** — `skill` and
@@ -58,7 +58,7 @@ room their hardest band covers — whenever that is harder than the table's own.
 Never when it is softer: `profileFor` takes the harder of the two whole, so no
 blended profile exists and no invitation can discount a table.
 
-The screen that built those tables went on 2026-12-23 (Play bots replaced it, below), so this
+The screen that built those tables went on 2026-12-23 (Play Bots replaced it, below), so this
 holds only for one left open since. It is what the builder was for: Celeste at a
 100-chip table is the Penthouse's game for a 600-chip prize. Anybody who was
 *drafted* rather than invited still plays the venue's own profile, so a built
@@ -71,7 +71,7 @@ turn up — then shuffles the venue's roster for the chairs that are left (top-u
 from the wider cast is a safety net, tested). Pass a seeded rng for a
 reproducible table — the Daily Deal does.
 
-### The other exception: Play bots
+### The other exception: Play Bots
 
 At `/game/bots` (Will, 2026-12-23) you pick who sits down: one bot, or up to seven. There is
 no room to set the standard, so **each bot has a skill of their own** (`config/bots.ts`) and
@@ -192,12 +192,12 @@ invitations nobody can ever accept.
   A nightly form changes how much, never which way.
 - No dialogue *at* the player mid-hand; talk never interrupts a decision.
 - **No character is sold on their own.** You cannot buy one or collect one, and there is no
-  roster to complete. The membership opens everybody at Play bots at once (Will, 2026-12-23);
+  roster to complete. The membership opens everybody at Play Bots at once (Will, 2026-12-23);
   nobody has a price, and a locked face says only that it comes with the membership.
 
   This used to read "no paid or unlockable characters", and three of them now live
   behind the membership — Bev, Dez and Winnie keep the member rooms. Then it said the
-  membership sells a *room* and never a face, and Play bots is a list of faces, so it was
+  membership sells a *room* and never a face, and Play Bots is a list of faces, so it was
   reworded again rather than quietly reinterpreted. **What survives both times:** no free
   player's collection gets longer because a member character exists. They are pinned, so
   `challengeable` excludes them, and every regular a free player could meet before is still
@@ -211,7 +211,7 @@ invitations nobody can ever accept.
 |-----------------|------|
 | Add/rewrite a character, bio, lines | `src/config/cast.ts` (+ `tests/cast.test.ts` and `tests/challenge.test.ts` coverage holds) |
 | Where a character plays | `bands` / `only` on the character |
-| Who is at Play bots, how well they play, who is free | `BOTS` in `src/config/bots.ts`, then `pnpm rating-calibrate --bots` |
+| Who is at Play Bots, how well they play, who is free | `BOTS` in `src/config/bots.ts`, then `pnpm rating-calibrate --bots` |
 | A character's habit | `habit` on the character; sizes in `HABIT` (`config/aiGates.ts`) |
 | How far a form leans, how often | `FORM_SCALE` / `FORM_WEIGHTS` in `src/config/cast.ts` (keep the weighted scale at 1; `tests/castForm.test.ts`) |
 | Talk frequency / moments | `maybeTalk` + call sites in `src/store/game.ts` |

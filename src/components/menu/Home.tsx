@@ -39,7 +39,7 @@ import { DailyRewardSlot } from './DailyReward'
 import { LobbyPush } from './LobbyPush'
 import { LobbyEmail } from './LobbyEmail'
 import { LastWeekLine } from './LastWeekLine'
-import { RegularsCard } from './RegularsCard'
+import { RegularsCard, useRegularsOpen } from './RegularsCard'
 import { nextUp, quickPlay } from '@/lib/nextUp'
 import { deviceId } from '@/lib/sync/client'
 import { characterById } from '@/config/cast'
@@ -49,6 +49,14 @@ import { greetingFor } from '@/lib/timeOfDay'
 import { useHydrated } from '@/lib/useHydrated'
 import { useCopied } from '@/lib/useCopied'
 import { sound } from '@/lib/sound'
+import { cn } from '@/lib/utils'
+
+/** One row on a wide screen, however many tiles it has. */
+const SHELF_COLUMNS: Record<number, string> = {
+  3: '@[43rem]:grid-cols-3',
+  4: '@[43rem]:grid-cols-4',
+  5: '@[43rem]:grid-cols-5',
+}
 
 export function Home() {
   const router = useRouter()
@@ -73,6 +81,7 @@ export function Home() {
   // a locked band. Client-only because `deviceId()` reads localStorage, which
   // the prerender does not have.
   const escrow = useProfile((s) => s.escrow)
+  const regularsOpen = useRegularsOpen()
   const sitDown = hydrated ? { roll, escrow, venueRecords, challengeWins, challengesPlayed } : null
   // The one table this screen leads with. Derived here rather than inside the
   // card because the shelf below has to know what won the hero slot — whatever
@@ -97,6 +106,9 @@ export function Home() {
   const hour = hydrated ? new Date().getHours() : 12
   // The player's own colour — worn by the ambient backdrop and the sparkline.
   const accent = avatar ? accentFromSwatch(avatar.backgroundColor) : 'var(--color-pip)'
+
+  // The Rail, the side tables and the Daily, and the two that are not always here.
+  const tiles = 3 + (roomsConfigured() ? 1 : 0) + (regularsOpen ? 1 : 0)
 
   const go = (href: string) => {
     sound.play('tap')
@@ -192,33 +204,31 @@ export function Home() {
             "what do I play" itself, and the ladder is a position rather than a
             door. */}
         <div className="@container flex min-h-20 flex-col gap-3 md:min-h-[8.75rem] md:gap-4">
-          {/* Two questions, one row: what is next, and what if you have ten
-              minutes. They are different axes — progress and time — which is
-              the only reason a second card is allowed up here at all. A third
-              would make this a tile grid again, which is the thing the whole
-              screen was rearranged to stop being. The quick card is absent
-              whenever there is no honest stake for it, and the hero simply
-              takes the width back. Side by side by the room the row has,
-              not the screen: with the sidebar open a laptop left the quick
-              card too narrow to hold its own name. */}
-          <div className="flex flex-col gap-3 md:gap-4 @[52rem]:flex-row">
-            {openTable && openVenue ? (
-              <div className="min-w-0 flex-1">
+          {/* Three questions: what is next, what if you have ten minutes, and who
+              do you want to play. Progress, time and company are different axes,
+              which is the only reason the first card has any beside it. Three
+              abreast would be a tile grid again, the thing this screen was
+              rearranged to stop being, so on a desktop the lead stands the height
+              of the other two, stacked in the narrower column, and on a laptop it
+              lies across the top of them. The quick card is
+              absent whenever there is no honest stake for it, and the lead and the
+              bots share one row. By the room the row has, not the screen: with the
+              sidebar open a laptop left the quick card too narrow for its name. */}
+          <div className="grid grid-cols-1 gap-3 md:gap-4 @[40rem]:grid-cols-2 @[52rem]:grid-cols-[minmax(0,1fr)_40%]">
+            <div
+              className={cn(
+                'min-w-0',
+                hydrated && quick && '@[40rem]:col-span-2 @[52rem]:col-span-1 @[52rem]:row-span-2',
+              )}
+            >
+              {openTable && openVenue ? (
                 <ResumeTableCard venue={openVenue} snapshot={openTable} delay={0.05} />
-              </div>
-            ) : (
-              hydrated &&
-              pick && (
-                <div className="min-w-0 flex-1">
-                  <NextUpCard pick={pick} delay={0.05} />
-                </div>
-              )
-            )}
-            {hydrated && quick && (
-              <div className="min-w-0 @[52rem]:w-[38%]">
-                <QuickPlayCard room={quick} delay={0.1} />
-              </div>
-            )}
+              ) : (
+                hydrated && pick && <NextUpCard pick={pick} delay={0.05} />
+              )}
+            </div>
+            {hydrated && quick && <QuickPlayCard room={quick} delay={0.1} />}
+            {hydrated && <BotsCard delay={0.12} />}
           </div>
           <LadderStrip delay={0.15} />
         </div>
@@ -242,7 +252,7 @@ export function Home() {
             tiles across made every table smaller (Will, 2026-09-19), so format
             twists live on the side tables. Multiplayer is not a format twist:
             it is the first thing in the app with other people in it, and it
-            gets a fifth tile, first in the row and full width on a phone
+            gets a tile of its own, first in the row and full width on a phone
             (Will, 2026-10-11). It was tried in the top row beside Next up the
             same day, wide, upright and slim, and this is where it fits.
             Only in a build that points at a room server; without one the row
@@ -251,9 +261,8 @@ export function Home() {
             **The Daily lives here and only here** (Will, 2026-09-20). It is a
             once-a-day novelty rather than a step up, so it never takes the hero
             slot — and this is where its state is worth reading anyway: played,
-            placed, or waiting on today. **Play bots** took the challenger's tile
-            (Will, 2026-12-23): the challenger waits on the page it opens, and
-            still leads this screen when `nextUp` picks it. */}
+            placed, or waiting on today. Play Bots was here for a day, in the
+            challenger's old place, and moved up beside Next up. */}
         {/* Columns by the room the row has in rem, not by the viewport, so a
             bigger text size takes the tiles to one per row on a phone rather
             than halving titles that no longer fit. 19rem and 43rem land where
@@ -262,9 +271,18 @@ export function Home() {
           <h2 className="mb-2 px-1 text-2xs font-medium uppercase tracking-wider text-muted-foreground">
             Other ways to play
           </h2>
-          <div className="grid grid-cols-1 gap-3 @[19rem]:grid-cols-2 @[43rem]:grid-cols-5 md:gap-4">
+          <div
+            className={cn(
+              'grid grid-cols-1 gap-3 @[19rem]:grid-cols-2 md:gap-4',
+              SHELF_COLUMNS[tiles],
+            )}
+          >
             {roomsConfigured() && (
-              <div className="flex @[19rem]:col-span-2 @[43rem]:col-span-1">
+              // Full width on a phone when that is what leaves no hole beside the
+              // last tile, and one of a pair when there is an even number.
+              <div
+                className={cn('flex', tiles % 2 === 1 && '@[19rem]:col-span-2 @[43rem]:col-span-1')}
+              >
                 <CategoryCard
                   art="multiplayer"
                   accent="#F0B44C"
@@ -293,7 +311,6 @@ export function Home() {
               delay={0.2}
             />
             {hydrated && <DailyTile delay={0.25} />}
-            <BotsCard delay={0.3} />
             {/* Opened by a 21-day streak (lib/dailyReward); absent until then. */}
             {hydrated && <RegularsCard delay={0.32} />}
           </div>

@@ -1,6 +1,6 @@
 'use client'
 
-// Play bots (Will, 2026-12-23): choose who sits down, by how well they play.
+// Play Bots (Will, 2026-12-23): choose who sits down, by how well they play.
 //
 // One tap does one thing. **One-on-one**, a tap picks your opponent and the next
 // tap swaps them; **Table**, a tap adds a chair and another takes it away.
@@ -172,7 +172,7 @@ export function PlayBots() {
 
   return (
     <SectionScreen
-      title="Play bots"
+      title="Play Bots"
       subtitle="Pick who sits down. The number is how well they play."
     >
       <div className="flex flex-1 flex-col gap-6 lg:flex-row lg:items-start lg:gap-8">

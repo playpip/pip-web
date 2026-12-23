@@ -388,6 +388,6 @@ test('checkout hands the tap back, and only a feature id’s shape', (t) => {
   )
 })
 
-test('a link to the old table builder lands on Play bots, where it went', (t) => {
+test('a link to the old table builder lands on Play Bots, where it went', (t) => {
   t.is(tappedFeature('?for=custom-tables')?.id, 'bots')
 })

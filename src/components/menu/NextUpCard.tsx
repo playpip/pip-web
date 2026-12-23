@@ -23,9 +23,10 @@ import { sound } from '@/lib/sound'
  * It is wide rather than a fifth tile on purpose: a recommendation that looks
  * like the things it is recommending between is not a recommendation.
  *
- * `QuickPlayCard` sits beside it and is the one thing allowed to, because it
- * answers a different question — how long you have, not how far you have got.
- * Nothing else may join that row: a third card and the row is a tile grid again.
+ * `QuickPlayCard` and `BotsCard` sit beside it, because they answer different
+ * questions: how long you have, and who you want to play. On a desktop they stack
+ * in the narrower column and this card stands the height of both, so it still
+ * reads as the answer and not as one of three tiles.
  *
  * Tapping opens the table's own page, the way every other table does.
  * Including the freeroll, which used to be a one-tap button under the Roll —

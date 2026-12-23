@@ -46,7 +46,7 @@ export function venueTag(venue: Venue): string | null {
 }
 
 /**
- * How a table at Play bots differs from its price's own (config/bots.ts). Kept on
+ * How a table at Play Bots differs from its price's own (config/bots.ts). Kept on
  * the venue so an unfinished game can be put back exactly as it was dealt.
  */
 export interface TableRules {
@@ -137,7 +137,7 @@ export interface Venue extends MembersOnly {
    */
   guests?: readonly string[]
   /**
-   * Play bots (config/bots.ts): each character's own game, by id. A seat found
+   * Play Bots (config/bots.ts): each character's own game, by id. A seat found
    * in here plays exactly this and `ai` above is only a fallback, because a bot
    * carries a rating and has to be the player the rating was measured on.
    */
@@ -1021,14 +1021,14 @@ export const CUSTOM_TABLE_ROUTE: Venue = {
 }
 
 /**
- * The same, for Play bots: `/play/bots` is resolved from who the player picked
+ * The same, for Play Bots: `/play/bots` is resolved from who the player picked
  * (config/bots.ts). **Nothing plays these numbers.** Not `membersOnly`, because
  * whether a table of bots is depends on who is at it.
  */
 export const BOTS_ROUTE: Venue = {
   ...CUSTOM_TABLE_ROUTE,
   id: 'bots',
-  name: 'Play bots',
+  name: 'Play Bots',
   tagline: 'You pick who sits down.',
   friendly: true,
   membersOnly: undefined,

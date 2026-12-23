@@ -333,7 +333,7 @@ export const MEMBERSHIP_FEATURES: readonly MembershipFeature[] = [
     place: { href: '/game/side', name: 'the side tables' },
   },
   {
-    // Play bots (Will, 2026-12-23). Some of every level are free (`free` in
+    // Play Bots (Will, 2026-12-23). Some of every level are free (`free` in
     // config/bots.ts), and so is the standing challenger. tests/bots.test.ts
     // holds the counts in the blurb to the roster.
     id: 'bots',
@@ -517,7 +517,7 @@ export const MEMBERSHIP_PROMISES = [
  *
  * The page, the README and the roadmap all say this, and they say it from here
  * or are pinned to it by `tests/membership.test.ts` and `tests/roadmapDrills.test.ts`.
- * Blackjack and Play bots are left out on purpose: neither is one game
+ * Blackjack and Play Bots are left out on purpose: neither is one game
  * you sit down to and finish.
  */
 export const DAILY_FREE_GAME =
@@ -584,7 +584,7 @@ export function membershipFor(featureId: string): string {
 /** The shipped feature a `?for=` names, or null for anything else. */
 export function tappedFeature(search: string): MembershipFeature | null {
   const asked = new URLSearchParams(search).get('for')
-  // Links to the old table builder: it is part of Play bots now.
+  // Links to the old table builder: it is part of Play Bots now.
   const id = asked === 'custom-tables' ? 'bots' : asked
   return sellableFeatures().find((feature) => feature.id === id) ?? null
 }

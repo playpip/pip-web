@@ -22,7 +22,7 @@ got?* and *Which hand wins?* — every written guide, the odds calculator, and s
 
 Behind the check: **every side table**, every game that is not Hold'em (Pot-Limit Omaha,
 Short Deck, Omaha Hi-Lo and blackjack; Five-Card Draw was one until it went free on
-2026-12-20), most of the roster at Play bots and its table settings (below), eight more
+2026-12-20), most of the roster at Play Bots and its table settings (below), eight more
 drill kinds (including the practice packs *Open or fold*, *Calling the river*, *Bet or check* and *Shove or fold*) plus the play-it-out mode, the across-sessions play report, the game review past one a day,
 spectating after you bust, **building your avatar feature by feature** (below), **Lessons with Webb** from Level 2 up (interactive lessons on the felt — see below), the members' shelf, and **multiplayer**: opening a private room for friends (camera and mic included) and quick match. Joining a member's room with a code needs only a free account (see below and [multiplayer.md](./multiplayer.md)).
 
@@ -64,7 +64,7 @@ of the seven play, how many cards win it, what the pot is charging — is the me
 ### Setting up a table never makes an easier game for the money (2026-12-23)
 
 "Build your own table" was the member screen that asked who sits down and what shape the
-table is. Play bots asks the first question better, so the second moved in there as **Table
+table is. Play Bots asks the first question better, so the second moved in there as **Table
 settings** and the screen went: stacks of 1x to 3x, how fast the blinds climb, and a bounty on
 each head. They are the membership's, as the builder was, at a free bot's table too.
 
@@ -145,7 +145,7 @@ host.
 ## One free member game a day (2026-10-07)
 
 A non-member gets **one member game per UTC day**: a seat at any one poker table on the side
-tables shelf (Omaha, Short Deck, Hi-Lo, Draw, and the twists). Blackjack and Play bots
+tables shelf (Omaha, Short Deck, Hi-Lo, Draw, and the twists). Blackjack and Play Bots
 are left out: neither is one game you sit down to and finish. **Lessons are left out too**
 (Will, 2026-10-07): eight lessons at one a day is the whole course given away in a week. The sentence the page, README and roadmap say is `DAILY_FREE_GAME`
 (`config/membership.ts`).
@@ -165,7 +165,7 @@ are left out: neither is one game you sit down to and finish. **Lessons are left
   like a member's, and the dialog says it is today's one. Once spent, the normal lock, with *Your free
   game today is used. Join for every table.* Copy lives in `TASTE_COPY`.
 
-## Play bots: six free, the rest with the membership (2026-12-23)
+## Play Bots: six free, the rest with the membership (2026-12-23)
 
 `/game/bots` lists forty opponents by rating, and you pick who sits down. **Six are free for
 everybody: three beginners, two intermediate, one advanced** (`free` in `config/bots.ts`).
@@ -608,7 +608,7 @@ Worth listing, because each was considered:
 | `tests/freeReport.test.ts` | The free report offered before the report has anything to say; a second one; a sync handing it back |
 | `tests/reportTeaser.test.ts` | The end-of-run line saying something the report does not, or naming the wrong unit |
 | `tests/sitDown.test.ts` | A free table moving behind the membership; a member room paying better than a free one |
-| `tests/bots.test.ts` | A table at Play bots paying out more than was paid in; a setting changing how a bot plays; a level with nobody free in it |
+| `tests/bots.test.ts` | A table at Play Bots paying out more than was paid in; a setting changing how a bot plays; a level with nobody free in it |
 | `tests/spectate.test.ts` | The spectator view answering while a hand is live; watching it out writing anything to the player's record |
 | `tests/challenge.test.ts` | Member content enlarging a free player's denominator |
 | `tests/roadmapDrills.test.ts` | The public roadmap going stale about which drills are paid, or dropping the daily free game |

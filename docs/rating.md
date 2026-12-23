@@ -473,7 +473,7 @@ things to make people look at it and covet it. Like chess.com").
   changes. `tests/tableRatings.test.ts` holds every rung and Rail table to having one, and
   to never rating below the table under it.
 
-- **Play bots** (`/game/bots`, 2026-12-23): every bot shows its rating, from the share it was
+- **Play Bots** (`/game/bots`, 2026-12-23): every bot shows its rating, from the share it was
   measured at (`config/bots.ts`), rounded to 50 the same way. Each was measured heads-up at a
   friendly table (75 big blinds) against the Garage's, the Casino's and the Main Event's AI in
   turn (`pnpm rating-calibrate --bots`), 500 or 600 hands against each, over two to six seeds
@@ -481,7 +481,7 @@ things to make people look at it and covet it. Like chess.com").
   A single seed swings by 150 or so and by 400 at the top, so two bots a hundred apart up
   there are not reliably in order. One yardstick for all forty, so the numbers compare with
   each other; they are not a ladder table's number at the same skill, which was measured
-  against its own players at its own size. Your own rating counts at Play bots, at a friendly
+  against its own players at its own size. Your own rating counts at Play Bots, at a friendly
   table too: it grades decisions, and those are as real there.
 
 - **Other people's ratings** (2026-12-06), under one rule everywhere: only a rating that is
