@@ -51,6 +51,8 @@ export interface TableStyle {
   ring?: AvatarRing
   /** The dealer button in play. Always one; the house's is free. */
   button: DealerButton
+  /** The finish brings its own bright rail, so what is written over it needs a darker ground. */
+  brightRail?: boolean
 }
 
 export const TableStyleContext = createContext<TableStyle>({
@@ -450,11 +452,16 @@ export function HeroPanel({
   const folded = hero.status === 'folded'
   // The one avatar in the app that is the player's own, so the one that wears
   // the ring. Every other face at the table belongs to somebody in the cast.
-  const { ring, button } = useContext(TableStyleContext)
+  const { ring, button, brightRail } = useContext(TableStyleContext)
   const [page, setPage] = useState(defaultPage)
 
   return (
-    <div className="relative flex min-h-[90px] min-w-0 flex-1 basis-0 flex-col items-center justify-center overflow-hidden rounded-2xl bg-foreground/[0.04]">
+    <div
+      className={cn(
+        'relative flex min-h-[90px] min-w-0 flex-1 basis-0 flex-col items-center justify-center overflow-hidden rounded-2xl',
+        brightRail ? 'bg-table-shade/85' : 'bg-foreground/[0.04]',
+      )}
+    >
       <motion.div
         className="flex size-full items-center justify-center pb-3"
         drag="x"

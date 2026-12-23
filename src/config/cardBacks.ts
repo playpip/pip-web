@@ -22,6 +22,11 @@ export interface CardBackDesign {
   /** Pattern + keyline ink. Light backs need dark ink. Defaults to 'light'. */
   ink?: 'light' | 'dark'
   /**
+   * A CSS background painted over `color`, for a back that is not one flat
+   * tone. Never a moving sheen: that is the members' foil (components/CardBack).
+   */
+  metal?: string
+  /**
    * How a non-free back is unlocked. `venueWin` alone → earned free by winning
    * that venue. `price` alone → bought in the Chip Shop. Both → the win unlocks
    * the *right to buy*. `membersOnly` alone → comes with the membership and
@@ -256,6 +261,16 @@ export const SHOP_BACKS: readonly CardBackDesign[] = [
     color: '#CDAA3D',
     pattern: 'pips',
     unlock: { price: 1_000_000 },
+  },
+  {
+    id: 'back-bullion',
+    name: 'Solid Gold',
+    color: '#D4A437',
+    pattern: 'diamonds',
+    ink: 'dark',
+    metal:
+      'linear-gradient(128deg, #8F6715 0%, #E3B94E 18%, #FFF3C4 32%, #D9AA3C 46%, #96701B 66%, #F0CE73 84%, #A97D20 100%)',
+    unlock: { price: 25_000_000 },
   },
 ] as const
 

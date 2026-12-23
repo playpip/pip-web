@@ -52,6 +52,7 @@ export const ART: Art[] = [
   venue('montecarlo', '#E8B923', high.montecarlo),
   venue('vegas', '#FF7A45', high.vegas),
   venue('mainevent', '#F0574E', high.mainevent),
+  venue('invitational', '#D8B45C', high.invitational),
   venue('redeye', '#E06D8C', side.redeye),
   venue('study', '#6E8B9E', side.study),
   venue('duel', '#9A7FD1', side.duel),
@@ -75,7 +76,7 @@ export const ART: Art[] = [
   tile('solitaire', '#4FB4A6', games.solitaire),
   tile('ten-hands', '#E0A458', games.tenHands),
   tile('mystery', '#B08BE0', games.mystery),
-  // The Rail: one table, seven stakes.
+  // The Rail: one table, nine stakes.
   tile('ring-micro', '#7C8CF0', ring(0)),
   tile('ring-small', '#5AA9E6', ring(1)),
   tile('ring-low', '#4FB477', ring(2)),
@@ -83,6 +84,8 @@ export const ART: Art[] = [
   tile('ring-mid', '#E0A458', ring(4)),
   tile('ring-big', '#FF7A45', ring(5)),
   tile('ring-high', '#D9534F', ring(6)),
+  tile('ring-million', '#C049D4', ring(7)),
+  tile('ring-gold', '#D9A932', ring(8)),
   // Profile backgrounds.
   backdrop('lighthouse', '#5AA9E6', backdrops.lighthouse),
   backdrop('cabin', '#E0A458', backdrops.cabin),

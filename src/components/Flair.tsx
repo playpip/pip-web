@@ -193,6 +193,18 @@ const ART: Record<string, React.ReactNode> = {
       <circle cx="15.700" cy="18.250" r=".9" fill="#5CC8E8" />
     </>
   ),
+  'flair-ingot': (
+    <>
+      <path d="M6.500 8h11l4.500 10.500H2z" fill={GOLD} />
+      <path d="M6.500 8h11l-1.700-3H8.200z" fill={GOLD_LIGHT} />
+      <path d="M17.500 8 22 18.500h-6L14 8z" fill={GOLD_DEEP} opacity=".55" />
+      <path d="M7.800 10.500h8.400l2 5.500H5.800z" fill="none" stroke={GOLD_DEEP} strokeWidth="1" />
+      <path
+        d="m19.500 1.500.700 1.800 1.800.700-1.800.700-.700 1.800-.700-1.800L17 4l1.800-.700z"
+        fill="#FFFFFF"
+      />
+    </>
+  ),
   'flair-ember': (
     <>
       <path

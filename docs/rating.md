@@ -95,7 +95,14 @@ tables began opening by the chart the same day (`chartOpens`, docs/poker-engine.
 | Club Ring | 0.61 | 2.5% to 3.0% | 830 to 1010 |  |
 | Mid Ring | 0.74 | 1.7% | 1320 to 1350 | 870 to 1030 |
 | Big Ring | 0.82 | 1.2% to 1.5% | 1470 to 1620 | 1120 to 1300 |
-| High Ring | 0.89 | 1.0% to 1.1% | 1690 to 1780 | 1210 to 1430 |
+| High Ring | 0.89 | 0.99% to 1.5% | 1450 to 1800 | 1210 to 1430 |
+| Million Ring | 0.95 | 0.89% to 1.5% | 1420 to 1890 |  |
+| Gold Ring | 0.97 | 0.67% to 0.96% | 1830 to 2140 |  |
+
+The High, Million and Gold Rings are six runs each (2026-12-23), pooled to 1.24%, 1.19% and
+0.81%, about 1600, 1650 and 2000. The High Ring's first two runs had said 1690 to 1780; four
+more, on the same seeds as the two new rooms, came out lower. Two runs are not enough at a
+table this deep.
 
 On 2026-12-22 the ranged tables began reading a river bet more sharply (`riverReads`,
 docs/poker-engine.md). Re-run the same way, the Main Event's regulars give away 0.47% to 0.51%
@@ -135,7 +142,7 @@ What it shows (`--kinds` prints where each hero's loss comes from):
   Main Event and puts the top four rungs in ladder order. What is left there is folding and
   calling to a raise before the flop (55% to 70% of the Main Event's loss), where the
   tables' AI reads its opponents as weighted ranges and the grader does not.
-- **The Rail rates lower than the ladder at the same skill** (High Ring 1690 to 1780 at 0.89,
+- **The Rail rates lower than the ladder at the same skill** (High Ring about 1600 at 0.89,
   Monte Carlo 1930 to 2150 at 0.91). A ladder run has 220 to 250 shove-chart spots, which
   these bots play at almost no cost and which carry weight; a Rail table is always 100 big
   blinds deep and has 3 to 18. The Rail's bots also give more away folding the turn and river.

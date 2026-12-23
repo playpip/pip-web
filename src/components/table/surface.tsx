@@ -71,17 +71,20 @@ export function TableRoom({ venueId, accent }: { venueId: string; accent: string
  * to play cards on. On the plain table it is graphite with the venue's accent
  * worked into it, so the plain table is still the Garage's or the Main Event's,
  * and Baize stays the green you chose rather than the green you were given.
- * The rail never changes.
+ * The rail is the house's dark one, unless the finish brings its own.
  */
 export function TableFelt({
   geometry: g,
   swatch,
+  rail,
   accent,
   compact,
 }: {
   geometry: FeltGeometry
   /** The owned finish's colour, or nothing for the plain table. */
   swatch?: string
+  /** The owned finish's rail (config/shop), or nothing for the house's. */
+  rail?: string
   accent: string
   compact: boolean
 }) {
@@ -98,6 +101,7 @@ export function TableFelt({
         width: `${g.rx * 2}%`,
         height: `${g.ry * 2}%`,
         background:
+          rail ??
           'linear-gradient(to bottom, var(--color-table-rail-edge), var(--color-table-rail) 30%, var(--color-table-shade))',
         boxShadow:
           '0 50px 90px -30px var(--color-table-shade), 0 0 0 1px color-mix(in oklab, var(--foreground) 6%, transparent), inset 0 1px 0 color-mix(in oklab, var(--foreground) 12%, transparent)',

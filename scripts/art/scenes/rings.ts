@@ -1,4 +1,4 @@
-// The Rail's seven cash rooms. One table, seen from your seat, seven times:
+// The Rail's nine cash rooms. One table, seen from your seat, nine times:
 // the same game for more money each time, so the same painting with more in it.
 // The stacks get deeper, the lamp gets grander, and the room behind the table
 // climbs from a bare wall to a window over the city.
@@ -212,7 +212,7 @@ function backdrop(k: Kit, level: number, horizon: number): string[] {
   }
 }
 
-/** A cash table at stake `level` (0 = Micro … 6 = High). */
+/** A cash table at stake `level` (0 = Micro … 8 = Gold). */
 export function ring(level: number) {
   return (k: Kit): string[] => {
     const { c } = k
@@ -225,7 +225,7 @@ export function ring(level: number) {
     seats.forEach((u, s) => {
       const sx = tx + u * 400
       const sy = ty - 96 + Math.abs(u) * 118
-      const count = [1, 2, 2, 3, 3, 3, 4][level]
+      const count = [1, 2, 2, 3, 3, 3, 4, 4, 4][level]
       for (let i = 0; i < count; i++) {
         const n = Math.max(
           2,

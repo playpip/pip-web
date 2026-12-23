@@ -75,7 +75,11 @@ export function RoomLobby({
   const finish = tableFinishById(useProfile((s) => s.tableFinish))
   const ring = avatarRingById(useProfile((s) => s.avatarRing))
   const dealerButton = dealerButtonById(useProfile((s) => s.dealerButton))
-  const tableStyle = useMemo(() => ({ ring, button: dealerButton }), [ring, dealerButton])
+  const brightRail = finish?.rail !== undefined
+  const tableStyle = useMemo(
+    () => ({ ring, button: dealerButton, brightRail }),
+    [ring, dealerButton, brightRail],
+  )
   const [copied, markCopied] = useCopied()
   /** The seat whose camera is open large, if any. */
   const [big, setBig] = useState<string | null>(null)
@@ -207,7 +211,13 @@ export function RoomLobby({
             isMobile ? 'mx-0.5 mt-1' : 'mx-auto mt-2 w-full max-w-6xl',
           )}
         >
-          <TableFelt geometry={g} swatch={finish?.swatch} accent={accent} compact={isMobile} />
+          <TableFelt
+            geometry={g}
+            swatch={finish?.swatch}
+            rail={finish?.rail}
+            accent={accent}
+            compact={isMobile}
+          />
 
           {/* The code, on the cloth where the cards will land. */}
           <div

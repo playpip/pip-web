@@ -342,6 +342,8 @@ const SCENES: Record<string, Scene> = {
   'ring-mid': (c) => chipStacks(c, [6, 4, 5], 70),
   'ring-big': (c) => chipStacks(c, [7, 6, 8], 72),
   'ring-high': (c) => chipStacks(c, [8, 10, 6, 9], 74),
+  'ring-million': (c) => chipStacks(c, [9, 11, 8, 10], 74),
+  'ring-gold': (c) => chipStacks(c, [11, 9, 12, 10], 74),
 }
 
 // The painting covers the SVG fallback. Paintings come from the art generator
@@ -364,6 +366,8 @@ const CATEGORY_IMAGES: Record<string, string> = {
   'ring-mid': '/menu/ring-mid.jpg',
   'ring-big': '/menu/ring-big.jpg',
   'ring-high': '/menu/ring-high.jpg',
+  'ring-million': '/menu/ring-million.jpg',
+  'ring-gold': '/menu/ring-gold.jpg',
 }
 
 export function CategoryArt({

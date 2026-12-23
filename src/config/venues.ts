@@ -101,6 +101,8 @@ export interface Venue extends MembersOnly {
    * `profile.owned` once earned (lib/dailyReward). `refuseSitDown` checks it.
    */
   streakUnlock?: string
+  /** Opens only once this venue has been won. `refuseSitDown` checks it. */
+  requiresWin?: string
   /** The Welcome Table: a new player's first game, played once (onboarding). */
   welcome?: boolean
   /** The Daily's tier: the rating band that plays it (`dailyFor`). */
@@ -552,6 +554,39 @@ export const RING_TABLES: readonly Venue[] = [
     escalation: false,
     accent: '#D9534F',
     ai: { tightness: 0.57, aggression: 0.72, bluff: 0.18, iterations: 1_600, skill: 0.89 },
+  },
+  // The two rooms above the nosebleeds, for Rolls the ladder has run out of
+  // things to say to (Will, 2026-12-23). Five times apart rather than three:
+  // nobody grinds up to these from the room below, they arrive with the chips.
+  {
+    id: 'ring-million',
+    name: 'Million Ring',
+    tagline: 'A million to sit down. Nobody here is new.',
+    buyIn: 1_000_000,
+    startingStack: 1_000_000,
+    smallBlind: 5_000,
+    bigBlind: 10_000,
+    seats: 6,
+    prize: 0,
+    cash: true,
+    escalation: false,
+    accent: '#C049D4',
+    ai: { tightness: 0.58, aggression: 0.72, bluff: 0.18, iterations: 1_650, skill: 0.95 },
+  },
+  {
+    id: 'ring-gold',
+    name: 'Gold Ring',
+    tagline: 'The biggest cash game in the house.',
+    buyIn: 5_000_000,
+    startingStack: 5_000_000,
+    smallBlind: 25_000,
+    bigBlind: 50_000,
+    seats: 6,
+    prize: 0,
+    cash: true,
+    escalation: false,
+    accent: '#D9A932',
+    ai: { tightness: 0.58, aggression: 0.73, bluff: 0.19, iterations: 1_700, skill: 0.97 },
   },
 ] as const
 
@@ -1535,6 +1570,36 @@ export const REGULARS_TABLE: Venue = {
   ai: { tightness: 0.38, aggression: 0.5, bluff: 0.11, iterations: 750, skill: 0.54 },
 }
 
+/**
+ * The Invitational: ten times the Main Event, and only for somebody who has won
+ * it (Will, 2026-12-23: "a super exclusive table above the main event").
+ *
+ * **It is past the ladder, not on it, and that is about chips.** The daily
+ * reward pays in buy-ins at your lowest unwon rung (`yourTable`, lib/dailyReward)
+ * and holds at the top one once the ladder is cleared. An eleventh rung at this
+ * price would hand every player who had cleared the ladder ten million free
+ * chips a day, and a member twenty. The same goes for a room's stakes and Play
+ * Bots', which read their prices off `VENUES`.
+ *
+ * The regulars already play their best at the Main Event (skill 1 is the top of
+ * the scale), so what is harder here is the money and what is different is the
+ * pace: the blinds climb slower, so there is more poker before the shoving.
+ */
+export const THE_INVITATIONAL: Venue = {
+  id: 'invitational',
+  name: 'The Invitational',
+  tagline: 'You do not find it. It finds you.',
+  buyIn: 10_000_000,
+  smallBlind: 50_000,
+  bigBlind: 100_000,
+  seats: 6,
+  prize: 60_000_000,
+  handsPerLevel: 9,
+  requiresWin: 'mainevent',
+  accent: '#D8B45C',
+  ai: { tightness: 0.6, aggression: 0.75, bluff: 0.2, iterations: 1_800, skill: 1 },
+}
+
 export const ALL_VENUES: readonly Venue[] = [
   ...VENUES,
   ...SIDE_TABLES,
@@ -1551,6 +1616,7 @@ export const ALL_VENUES: readonly Venue[] = [
   CUSTOM_TABLE_ROUTE,
   BOTS_ROUTE,
   REGULARS_TABLE,
+  THE_INVITATIONAL,
 ]
 
 /**
@@ -1706,6 +1772,7 @@ export const TABLE_PAGE_VENUES: readonly Venue[] = [
   THE_DAILY,
   KITCHEN_TABLE,
   REGULARS_TABLE,
+  THE_INVITATIONAL,
 ]
 
 /** Where a table page goes back to when it was opened from somewhere else. */

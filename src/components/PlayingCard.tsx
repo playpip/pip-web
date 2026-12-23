@@ -116,6 +116,8 @@ export function PlayingCard({
   // cosmetics that touch what you can know.
   const bigIndex = deckFace === 'face-bigindex'
   const minimal = deckFace === 'face-minimal'
+  // The Gilded deck: gold round the edge and a warmer stock, under the same ink.
+  const gilded = deckFace === 'face-gilded'
   const rankWeight = contrast ? 'font-black' : minimal ? 'font-light' : 'font-semibold'
 
   if (hidden) {
@@ -145,10 +147,12 @@ export function PlayingCard({
           s.w,
           s.h,
           s.r,
-          'flex select-none flex-col items-center justify-center bg-cardface leading-none shadow-sm shadow-black/10 dark:shadow-md dark:shadow-black/40',
+          'relative flex select-none flex-col items-center justify-center bg-cardface leading-none shadow-sm shadow-black/10 dark:shadow-md dark:shadow-black/40',
           className,
         )}
+        style={gilded ? GILT_STOCK : undefined}
       >
+        {gilded && <GiltEdge small />}
         <span
           className={cn(
             s.rank,
@@ -185,7 +189,9 @@ export function PlayingCard({
         'shadow-sm shadow-black/10 dark:shadow-lg dark:shadow-black/40',
         className,
       )}
+      style={gilded ? GILT_STOCK : undefined}
     >
+      {gilded && <GiltEdge />}
       <span
         className={cn(
           s.rank,
@@ -211,6 +217,23 @@ export function PlayingCard({
         {SUIT_GLYPH[card.suit]}
       </span>
     </div>
+  )
+}
+
+/** Fixed colours, as a card back's are: the picture is the item. */
+const GILT_STOCK = { backgroundImage: 'linear-gradient(150deg, #FFFDF6, #F7E9C3)' }
+
+function GiltEdge({ small = false }: { small?: boolean }) {
+  return (
+    <span
+      aria-hidden
+      className="pointer-events-none absolute inset-0 rounded-[inherit]"
+      style={{
+        boxShadow: small
+          ? 'inset 0 0 0 1.5px #C99A2E'
+          : 'inset 0 0 0 2px #C99A2E, inset 0 0 0 3px #F6DD94, inset 0 0 0 4px rgba(154,112,24,0.45)',
+      }}
+    />
   )
 }
 

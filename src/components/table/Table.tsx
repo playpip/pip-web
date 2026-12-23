@@ -91,7 +91,12 @@ export function Table() {
   // moving, a hand being recorded — does not rebuild this on every action.
   const ring = avatarRingById(useProfile((s) => s.avatarRing))
   const dealerButton = dealerButtonById(useProfile((s) => s.dealerButton))
-  const tableStyle = useMemo(() => ({ ring, button: dealerButton }), [ring, dealerButton])
+  const finish = tableFinishById(useProfile((s) => s.tableFinish))
+  const brightRail = finish?.rail !== undefined
+  const tableStyle = useMemo(
+    () => ({ ring, button: dealerButton, brightRail }),
+    [ring, dealerButton, brightRail],
+  )
   const adjustRoll = useProfile((s) => s.adjustRoll)
   const money = useMoney()
   const isMobile = useIsMobile()
@@ -109,7 +114,6 @@ export function Table() {
   const handIndex = useGame((s) => s.handIndex)
   // The table finish in play is the cloth. Absent, the plain table: graphite
   // lit in the venue's colour (see `TableFelt`).
-  const finish = tableFinishById(useProfile((s) => s.tableFinish))
   const seatActions = useSeatActions(hand, handIndex)
 
   // The spectator's peek at an open seat, memoised on the hand rather than
@@ -495,6 +499,7 @@ export function Table() {
             <TableFelt
               geometry={g}
               swatch={finish?.swatch}
+              rail={finish?.rail}
               accent={venue.accent}
               compact={isMobile}
             />

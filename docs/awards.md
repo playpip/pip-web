@@ -35,9 +35,9 @@ Unearned chips show as hollow outlines (the hatch pattern used for face-down car
 so the shelf reads as a collection with visible gaps — the pull is seeing what's
 missing, not a nag.
 
-## The set (92 chips)
+## The set (96 chips)
 
-### Venue chips — one per rung, earned by **winning** the venue (10)
+### Venue chips — one per rung and the Invitational, earned by **winning** the venue (11)
 
 | id | Chip | Earned by |
 |----|------|-----------|
@@ -107,13 +107,13 @@ earned, rather than 22 hollow outlines. Every other section shows its gaps becau
 gap is the goal; here the gap is a cast you haven't met, and 22 ghosts appearing on the
 first challenge win reads as a broken shelf.
 
-### Journey chips — the story of the grind (9)
+### Journey chips — the story of the grind (12)
 
 | id | Chip | Earned by |
 |----|------|-----------|
 | `journey-first` | "First Pot" | Win your first pot |
 | `journey-kitchen` | "Back From Broke" | Win the Kitchen Table freeroll, then **win any ladder venue** before going broke again |
-| `journey-regular` / `journey-shark` / `journey-pro` / `journey-legend` | Roll milestones | Reach a Roll of 1,000 / 10,000 / 100,000 / 1,000,000 chips (`peakRoll`, `ROLL_MILESTONES`). Named by amount since 2026-12-23, when they stopped being the Roll's rank titles; shown on the Stats page's Roll card |
+| `journey-regular` / `journey-shark` / `journey-pro` / `journey-legend` / `journey-roll-10m` / `journey-roll-100m` / `journey-roll-1b` | Roll milestones | Reach a Roll of 1,000 / 10,000 / 100,000 / 1M / 10M / 100M / 1B chips (`peakRoll`, `ROLL_MILESTONES`). Named by amount since 2026-12-23, when they stopped being the Roll's rank titles; the Stats page's Roll card shows the ones earned and the next |
 | `journey-scalps-5` / `journey-scalps-13` / `journey-scalps-all` | Scalp rungs | Beat 5, 13, and every challenger |
 
 The top scalp rung's threshold is the collection's *size*, not a literal 22, so a 23rd

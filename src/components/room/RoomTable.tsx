@@ -109,7 +109,11 @@ export function RoomTable({
   const ring = avatarRingById(useProfile((s) => s.avatarRing))
   const dealerButton = dealerButtonById(useProfile((s) => s.dealerButton))
   const showOdds = useProfile((s) => s.showOdds)
-  const tableStyle = useMemo(() => ({ ring, button: dealerButton }), [ring, dealerButton])
+  const brightRail = finish?.rail !== undefined
+  const tableStyle = useMemo(
+    () => ({ ring, button: dealerButton, brightRail }),
+    [ring, dealerButton, brightRail],
+  )
   const seatActions = useSeatActions(hand, handIndex)
   const [helpOpen, setHelpOpen] = useState(false)
   const [codeCopied, markCodeCopied] = useCopied()
@@ -377,7 +381,13 @@ export function RoomTable({
               isMobile ? 'mx-0.5 mt-1' : 'mx-auto mt-2 w-full max-w-6xl',
             )}
           >
-            <TableFelt geometry={g} swatch={finish?.swatch} accent={accent} compact={isMobile} />
+            <TableFelt
+              geometry={g}
+              swatch={finish?.swatch}
+              rail={finish?.rail}
+              accent={accent}
+              compact={isMobile}
+            />
             <FeltStage
               hand={hand}
               handIndex={handIndex}

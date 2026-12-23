@@ -49,6 +49,7 @@ export const FLAIRS: readonly Flair[] = [
     price: 75_000,
   },
   { id: 'flair-crown', name: 'Crown', blurb: 'Heavy. Worth it.', price: 150_000 },
+  { id: 'flair-ingot', name: 'Ingot', blurb: 'Four nines fine.', price: 10_000_000 },
   // --- earned by a streak ---
   {
     id: 'flair-ember',

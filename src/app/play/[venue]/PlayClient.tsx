@@ -134,7 +134,7 @@ export function PlayClient() {
     const refusal = refuseSitDown(venue, profile, deviceId(), member || tasting)
     if (refusal) {
       const back =
-        refusal === 'not-your-challenge' || refusal === 'streak-locked'
+        refusal === 'not-your-challenge' || refusal === 'streak-locked' || refusal === 'not-invited'
           ? '/game'
           : refusal === 'members-only'
             ? (membershipForVenue(venue) ?? '/game/side')

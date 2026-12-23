@@ -32,7 +32,11 @@ export const TABLE_SHARES: Readonly<Record<string, number>> = {
   'ring-club': 0.0275,
   'ring-mid': 0.017,
   'ring-big': 0.0134,
-  'ring-high': 0.0108,
+  // The top three rooms are six runs each, pooled (2026-12-23): at 100 big
+  // blinds deep a few big pots move a single run by several hundred points.
+  'ring-high': 0.0124,
+  'ring-million': 0.0119,
+  'ring-gold': 0.0081,
 }
 
 /** A run is good to about a hundred points, so the tile says the nearest 50. */

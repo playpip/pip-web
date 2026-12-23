@@ -244,6 +244,7 @@ const VENUE_IMAGES: Record<string, string> = {
   montecarlo: '/venues/montecarlo.jpg',
   vegas: '/venues/vegas.jpg',
   mainevent: '/venues/mainevent.jpg',
+  invitational: '/venues/invitational.jpg',
   redeye: '/venues/redeye.jpg',
   study: '/venues/study.jpg',
   duel: '/venues/duel.jpg',

@@ -1,5 +1,12 @@
 import test from 'ava'
-import { AWARDS, SCALPS, awardById, detectAwards, type AwardContext } from '@/lib/awards'
+import {
+  ROLL_MILESTONES,
+  AWARDS,
+  SCALPS,
+  awardById,
+  detectAwards,
+  type AwardContext,
+} from '@/lib/awards'
 import { CHALLENGEABLE_CAST } from '@/lib/challenge'
 import { VENUES, KITCHEN_TABLE, CHALLENGE_TABLES } from '@/config/venues'
 import { cardFromString } from '@/lib/poker/cards'
@@ -27,15 +34,15 @@ const ids = (ctx: AwardContext, owned: Record<string, number> = {}) =>
 const showdownWin = (name: string, description: string, over: Partial<AwardContext> = {}) =>
   baseCtx({ heroWon: true, showdown: true, heroHand: { name, description }, ...over })
 
-test('the set has 92 chips with unique ids', (t) => {
-  t.is(AWARDS.length, 92)
-  t.is(new Set(AWARDS.map((a) => a.id)).size, 92)
-  t.is(AWARDS.filter((a) => a.kind === 'venue').length, 10)
+test('the set has 96 chips with unique ids', (t) => {
+  t.is(AWARDS.length, 96)
+  t.is(new Set(AWARDS.map((a) => a.id)).size, 96)
+  t.is(AWARDS.filter((a) => a.kind === 'venue').length, 11)
   t.is(AWARDS.filter((a) => a.kind === 'hand').length, 7)
   t.is(AWARDS.filter((a) => a.kind === 'moment').length, 7)
   t.is(AWARDS.filter((a) => a.kind === 'nickname').length, 33)
   t.is(AWARDS.filter((a) => a.kind === 'scalp').length, 26)
-  t.is(AWARDS.filter((a) => a.kind === 'journey').length, 9)
+  t.is(AWARDS.filter((a) => a.kind === 'journey').length, 12)
   t.truthy(awardById('venue-garage'))
   t.truthy(awardById('nickname-QQ'))
 })
@@ -226,7 +233,17 @@ test('Back From Broke needs the freeroll flag AND a ladder tournament win', (t) 
   )
 })
 
-test('rank chips fire on peak Roll thresholds', (t) => {
+test('past a million the Roll keeps having somewhere to go', (t) => {
+  const top = (peakRoll: number) => ids(baseCtx({ peakRoll })).at(-1)
+  t.is(top(9_999_999), 'journey-legend')
+  t.is(top(10_000_000), 'journey-roll-10m')
+  t.is(top(96_000_000), 'journey-roll-10m')
+  t.is(top(100_000_000), 'journey-roll-100m')
+  t.is(top(1_000_000_000), 'journey-roll-1b')
+  for (const m of ROLL_MILESTONES) t.truthy(awardById(m.id), m.id)
+})
+
+test('Roll chips fire on peak Roll thresholds', (t) => {
   t.deepEqual(ids(baseCtx({ peakRoll: 999 })), [])
   t.deepEqual(ids(baseCtx({ peakRoll: 1_000 })), ['journey-regular'])
   t.deepEqual(ids(baseCtx({ peakRoll: 10_000 })), ['journey-regular', 'journey-shark'])

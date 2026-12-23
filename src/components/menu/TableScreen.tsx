@@ -78,6 +78,8 @@ function formatNote(venue: Venue): string | null {
     return 'Cash game. No prize and no clock. Sit down with a stack, play as many hands as you like, and stand up whenever with what is in front of you. Bust and you can rebuy or walk.'
   if (venue.daily)
     return `One tournament a day, free to enter, with the same cards for everyone. ${venue.dailyTier ? `You play at the ${venue.dailyTier} tier. ` : ''}The tier is your Pip Rating’s band, and the easiest one until you are rated: the higher it is, the harder the regulars play and the more it pays. You get one go, and leaving early still counts.`
+  if (venue.requiresWin)
+    return `Past the top of the ladder, and only for players who have won ${venueById(venue.requiresWin)?.name}. The regulars play their best, and the blinds climb slower than anywhere on the ladder.`
   switch (venue.format) {
     case 'turbo':
       return `Blinds rise every ${venue.handsPerLevel} hands instead of ${HANDS_PER_LEVEL}.`
@@ -121,6 +123,8 @@ function refusalLabel(refusal: SitDownRefusal, venue: Venue): string {
       return 'No challenge waiting here'
     case 'streak-locked':
       return 'Not unlocked yet'
+    case 'not-invited':
+      return `Win ${venueById(venue.requiresWin ?? '')?.name ?? 'the ladder'} to be invited`
   }
 }
 
@@ -421,7 +425,8 @@ function cover(
 /** Where a table's page goes back to when nothing says otherwise. */
 function homeOf(venue: Venue): Back {
   if (venue.cash) return { href: '/game/rail', label: 'The Rail' }
-  if (VENUES.some((v) => v.id === venue.id)) return { href: '/game/ladder', label: 'Venues' }
+  if (venue.requiresWin || VENUES.some((v) => v.id === venue.id))
+    return { href: '/game/ladder', label: 'Venues' }
   return { href: '/game', label: 'Menu' }
 }
 

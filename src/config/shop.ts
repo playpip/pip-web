@@ -16,7 +16,7 @@ import {
 import { BACKDROPS, backdropOwnedId } from './backdrops'
 import { FLAIRS } from './flairs'
 import { membershipFor } from './membership'
-import { KITCHEN_TABLE, SIDE_TABLES, VENUES } from './venues'
+import { KITCHEN_TABLE, SIDE_TABLES, THE_INVITATIONAL, VENUES } from './venues'
 
 export type ShopItemKind =
   | 'back'
@@ -94,6 +94,15 @@ export const DECK_FACES: readonly ShopItem[] = [
     price: 5_000,
   },
   {
+    // The gold is the card's edge and its stock. The rank and suit are the
+    // plain deck's, in the plain deck's ink (rule 1).
+    id: 'face-gilded',
+    kind: 'face',
+    name: 'Gilded Deck',
+    blurb: 'Fifty-two cards, edged in gold. The threes too.',
+    price: 50_000_000,
+  },
+  {
     id: 'face-minimal',
     kind: 'face',
     name: 'Minimal Deck',
@@ -107,6 +116,8 @@ export const DECK_FACES: readonly ShopItem[] = [
 
 export interface TableFinish extends ShopItem {
   swatch: string
+  /** A CSS background for the table's rail, where it is not the house's dark one. */
+  rail?: string
 }
 
 export const TABLE_FINISHES: readonly TableFinish[] = [
@@ -209,6 +220,15 @@ export const TABLE_FINISHES: readonly TableFinish[] = [
     swatch: '#5E3138',
   },
   {
+    id: 'finish-gold',
+    kind: 'finish',
+    name: 'The Gold Table',
+    blurb: 'A solid gold rail. It took the wall down to get it in.',
+    price: 100_000_000,
+    swatch: '#7A5A16',
+    rail: 'linear-gradient(115deg, #8F6715 0%, #E9C25A 16%, #FFF3C4 27%, #D4A437 38%, #8A6414 54%, #EBC765 70%, #FFF1B8 79%, #B98A24 90%, #8F6715 100%)',
+  },
+  {
     id: 'finish-embers',
     kind: 'finish',
     name: 'Embers',
@@ -262,6 +282,11 @@ const SOUVENIR_NAMES: Record<string, { name: string; blurb: string; glyph: strin
   montecarlo: { name: 'A Marble Chip', blurb: 'Cool to the touch, comme il faut.', glyph: '●' },
   vegas: { name: 'A Marquee Bulb', blurb: 'Still warm from the sign.', glyph: '✶' },
   mainevent: { name: 'The Bracelet', blurb: 'The one Kenji doesn’t have.', glyph: '◎' },
+  invitational: {
+    name: 'The Invitation',
+    blurb: 'Heavy card, gold edge, no address.',
+    glyph: '✉',
+  },
   redeye: { name: 'A Boarding Pass', blurb: 'Window seat. No sleep.', glyph: '✈' },
   study: { name: 'The Bookmark', blurb: 'Page three hundred. Patience.', glyph: '§' },
   duel: { name: 'A Thrown Glove', blurb: 'Picked up, kept.', glyph: '⚔' },
@@ -289,7 +314,7 @@ const venueSouvenir = (venue: { id: string; buyIn: number; accent: string }): Sh
 })
 
 export const SOUVENIRS: readonly ShopItem[] = [
-  ...[...VENUES, ...SIDE_TABLES, KITCHEN_TABLE].map(venueSouvenir),
+  ...[...VENUES, THE_INVITATIONAL, ...SIDE_TABLES, KITCHEN_TABLE].map(venueSouvenir),
   // The one absurdity on the souvenir shelf — no win required, just means.
   {
     id: 'souvenir-goldenpip',
@@ -346,7 +371,9 @@ export const SHOP_BACKDROPS: readonly ShopItem[] = BACKDROPS.filter(
  */
 export function souvenirAward(item: ShopItem): AwardDef {
   const venue = item.requiresVenueWin
-    ? [...VENUES, ...SIDE_TABLES, KITCHEN_TABLE].find((v) => v.id === item.requiresVenueWin)
+    ? [...VENUES, THE_INVITATIONAL, ...SIDE_TABLES, KITCHEN_TABLE].find(
+        (v) => v.id === item.requiresVenueWin,
+      )
     : undefined
   return {
     id: item.id,
@@ -396,6 +423,7 @@ const BACK_BLURBS: Record<string, string> = {
   'back-kindling': 'Fourteen days running. Catches if you breathe on it.',
   'back-phoenix': 'Two hundred days. It keeps coming back, like you.',
   'back-millionaire': 'Costs a million. Does nothing else.',
+  'back-bullion': 'Not gold-coloured. Gold.',
 }
 
 const backItem = (design: CardBackDesign): ShopItem => ({

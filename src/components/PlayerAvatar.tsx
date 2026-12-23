@@ -44,7 +44,7 @@ export function PlayerAvatar({
       // on and off without moving a single seat on the felt. A wrapping span
       // would have grown every avatar it was applied to by four pixels, on the
       // one screen where the seats are laid out on a fixed arc.
-      style={ring ? { padding: 2, background: ring.ring } : undefined}
+      style={ring ? { padding: ring.width ?? 2, background: ring.ring } : undefined}
     />
   )
 }

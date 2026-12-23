@@ -43,7 +43,9 @@ export function NextUpCard({ pick, delay = 0 }: { pick: NextUp; delay?: number }
       ? `You're out of chips — win ${money(venue.prize)} and you're back in.`
       : challenge
         ? `Heads-up · buy-in ${money(venue.buyIn)} · ${money(venue.prize)} to win`
-        : `Rung ${pick.rung} of ${VENUES.length} · buy-in ${money(venue.buyIn)} · ${money(venue.prize)} to win`
+        : pick.kind === 'invitational'
+          ? `Past the ladder · buy-in ${money(venue.buyIn)} · ${money(venue.prize)} to win`
+          : `Rung ${pick.rung} of ${VENUES.length} · buy-in ${money(venue.buyIn)} · ${money(venue.prize)} to win`
 
   return (
     <WideTableCard

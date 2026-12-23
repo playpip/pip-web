@@ -579,3 +579,148 @@ export function mainevent(k: Kit): string[] {
     k.chip(560, 782, 19),
   ]
 }
+
+/** The Invitational: a long private hall, one table, and the letter that got you in. */
+export function invitational(k: Kit): string[] {
+  const { c } = k
+  const floor = 600
+  const [tx, ty] = [500, 690]
+  const gold = k.lin(
+    [
+      [0, c.d4],
+      [0.3, c.l2],
+      [0.55, c.a],
+      [1, c.d4],
+    ],
+    'h',
+  )
+  const column = (x: number, w: number) =>
+    g([
+      rect(
+        x - w / 2,
+        110,
+        w,
+        floor - 110,
+        k.lin(
+          [
+            [0, c.d2],
+            [0.35, c.d5],
+            [0.6, c.d3],
+            [1, c.d1],
+          ],
+          'h',
+        ),
+      ),
+      ...range(3).map((i) =>
+        rect(x - w / 4 + (i * w) / 4 - 1, 130, 2, floor - 150, c.ink, { opacity: 0.35 }),
+      ),
+      rect(x - w * 0.75, 92, w * 1.5, 22, gold, { rx: 3 }),
+      rect(x - w * 0.75, floor - 16, w * 1.5, 20, gold, { rx: 3 }),
+    ])
+  return [
+    k.room(floor, { wall: c.d1, floor: c.d1 }),
+    // The tall arch at the end of the hall, and a moon over the mountains in it.
+    path('M330,600 L330,250 Q330,80 500,80 Q670,80 670,250 L670,600 Z', gold),
+    path('M344,600 L344,252 Q344,94 500,94 Q656,94 656,252 L656,600 Z', c.d2),
+    path(
+      'M344,600 L344,252 Q344,94 500,94 Q656,94 656,252 L656,600 Z',
+      k.lin([
+        [0, c.ink, 0.75],
+        [0.7, c.a, 0.28],
+        [1, c.lamp, 0.4],
+      ]),
+    ),
+    ...range(14).map((i) =>
+      circle(366 + rnd(i, 301) * 268, 150 + rnd(i, 302) * 190, 1.2 + rnd(i, 303) * 1.6, c.paper, {
+        opacity: 0.4 + rnd(i, 304) * 0.5,
+      }),
+    ),
+    k.glow(596, 316, 110, c.lamp, 0.5),
+    circle(596, 316, 27, c.paper),
+    path('M344,470 L420,372 L470,432 L540,346 L610,440 L656,398 L656,600 L344,600 Z', c.d3),
+    path(
+      'M540,346 L566,382 L548,392 L530,376 L516,388 Z M420,372 L440,398 L424,404 L406,392 Z',
+      c.paper,
+      {
+        opacity: 0.75,
+      },
+    ),
+    path('M344,530 Q430,476 520,520 Q600,552 656,500 L656,600 L344,600 Z', c.d1),
+    // Glazing bars.
+    rect(497, 94, 6, 506, c.ink),
+    ...[260, 400].map((y) => rect(344, y, 312, 5, c.ink)),
+    // The hall: columns marching toward it.
+    column(74, 74),
+    column(212, 54),
+    column(788, 54),
+    column(926, 74),
+    // A runner to the table, lit from the window.
+    poly(
+      [
+        [420, floor],
+        [580, floor],
+        [820, 1000],
+        [180, 1000],
+      ],
+      c.d2,
+    ),
+    poly(
+      [
+        [436, floor],
+        [564, floor],
+        [780, 1000],
+        [220, 1000],
+      ],
+      'none',
+      { stroke: c.a, 'stroke-width': 4, opacity: 0.55 },
+    ),
+    // The chandelier: three tiers.
+    k.cone(tx, 210, 200, ty + 10, 760, c.lamp, 0.2),
+    line(tx, 0, tx, 90, c.d5, 5, { 'stroke-linecap': 'butt' }),
+    k.glow(tx, 180, 260, c.lamp, 0.55),
+    ...[
+      [92, 74, 5],
+      [146, 136, 7],
+      [206, 200, 11],
+    ].map(([y, r, n]) =>
+      g([
+        ellipse(tx, y, r, r * 0.15, 'none', { stroke: c.a, 'stroke-width': 7 }),
+        k.bulbs(tx - r, y, tx + r, y, n, 7, r * 0.15),
+      ]),
+    ),
+    ...[-1, 1].map((d) =>
+      path(`M${tx},84 Q${tx + d * 90},120 ${tx + d * 200},206`, 'none', {
+        stroke: c.d5,
+        'stroke-width': 4,
+      }),
+    ),
+    // The far chairs, then the table: a gold rail, a black cloth.
+    ...[300, 430, 570, 700].map((x) => k.chairBack(x, ty + 60, 190, c.d3, c.d2)),
+    k.roundTable(tx, ty, 380, { ry: 100, legH: 170, rail: gold, felt: c.d1, lit: 0.5 }),
+    ellipse(tx, ty, 268, 62, 'none', { stroke: c.a, 'stroke-width': 3, opacity: 0.6 }),
+    ...[
+      [214, 684, 11],
+      [272, 726, 14],
+      [728, 726, 13],
+      [786, 684, 10],
+      [380, 640, 9],
+      [620, 640, 12],
+    ].map(([x, y, n], i) =>
+      k.chips(x, y, n, 21, i % 2 ? { a: c.l2, b: c.a } : { a: c.a, b: c.d3 }),
+    ),
+    ...range(5).map((i) => k.flatCard(412 + i * 44, 688, 34, 0, c.paper, 0.4)),
+    // The invitation, in front of you, with its seal.
+    g(
+      [
+        rect(-104, -62, 208, 124, c.ink, { rx: 5, opacity: 0.5, transform: 'translate(6 12)' }),
+        rect(-104, -62, 208, 124, c.paper, { rx: 5 }),
+        rect(-94, -52, 188, 104, 'none', { stroke: c.a, 'stroke-width': 3, rx: 3 }),
+        path('M-104,-58 L0,20 L104,-58', 'none', { stroke: c.d5, 'stroke-width': 3, opacity: 0.7 }),
+        circle(0, 16, 24, c.d4),
+        circle(0, 14, 23, c.a),
+        k.suit('spade', 0, 13, 24, c.d2),
+      ],
+      { transform: 'translate(500 892) rotate(-5)' },
+    ),
+  ]
+}

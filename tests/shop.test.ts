@@ -29,7 +29,7 @@ import {
   cardBackUnlocked,
   cardBackById,
 } from '@/config/cardBacks'
-import { KITCHEN_TABLE, SIDE_TABLES, VENUES, venueById } from '@/config/venues'
+import { KITCHEN_TABLE, SIDE_TABLES, THE_INVITATIONAL, VENUES, venueById } from '@/config/venues'
 
 test('shop item ids are unique and no price is negative', (t) => {
   t.is(new Set(SHOP_ITEMS.map((i) => i.id)).size, SHOP_ITEMS.length)
@@ -218,7 +218,7 @@ test('every venue-win requirement points at a real venue', (t) => {
 })
 
 test('every table has a souvenir requiring its win — ladder, side tables and the freeroll', (t) => {
-  const allVenues = [...VENUES, ...SIDE_TABLES, KITCHEN_TABLE]
+  const allVenues = [...VENUES, THE_INVITATIONAL, ...SIDE_TABLES, KITCHEN_TABLE]
   for (const venue of allVenues) {
     const souvenir = SOUVENIRS.find((s) => s.requiresVenueWin === venue.id)
     t.truthy(souvenir, `${venue.id} has no souvenir`)
@@ -386,4 +386,26 @@ test('shopStatus: a venue win is refused before the money', (t) => {
     ),
     'buy',
   )
+})
+
+// --- the gold set ----------------------------------------------------------------
+
+test('the gold set is chips only, open to everybody, and nobody can buy it all at once', (t) => {
+  const ids = [
+    'flair-ingot',
+    'button-bullion',
+    'ring-pave',
+    'back-bullion',
+    'face-gilded',
+    'finish-gold',
+  ]
+  const set = ids.map(item)
+  for (const gold of set) {
+    t.falsy(gold.membersOnly, gold.id)
+    t.is(gold.requiresVenueWin, undefined, gold.id)
+    t.true(gold.price >= 10_000_000, gold.id)
+    t.is(shopStatus(gold, ctx({ roll: gold.price })), 'buy')
+    t.is(shopStatus(gold, ctx({ owned: new Set([gold.id]) })), 'usable')
+  }
+  t.true(set.reduce((sum, gold) => sum + gold.price, 0) > 200_000_000)
 })

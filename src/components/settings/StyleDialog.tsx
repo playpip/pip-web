@@ -36,6 +36,7 @@ import {
   SoundBars,
   SuitRow,
   clothOf,
+  FinishDisc,
   playPhrase,
 } from '@/components/menu/ShopDialog'
 import { ALL_CARD_BACKS, cardBackById, cardBackUnlocked } from '@/config/cardBacks'
@@ -392,6 +393,7 @@ function LookStage({ look, trying }: { look: Look; trying: boolean }) {
         className="absolute top-[30%] left-1/2 aspect-[2/1] w-[150%] -translate-x-1/2 rounded-[50%] p-3 md:top-[8%] md:w-[230%]"
         style={{
           background:
+            tableFinishById(look.finish)?.rail ??
             'linear-gradient(to bottom, var(--color-table-rail-edge), var(--color-table-rail) 30%, var(--color-table-shade))',
           boxShadow:
             '0 40px 80px -30px var(--color-table-shade), inset 0 1px 0 color-mix(in oklab, var(--foreground) 12%, transparent)',
@@ -578,12 +580,7 @@ function OptionArt({ option }: { option: Option }) {
     case 'face':
       return <SuitRow face={option.id ?? 'classic'} className="text-lg" />
     case 'finish':
-      return (
-        <span
-          className="block h-11 w-16 rounded-[50%] shadow-inner shadow-black/40 ring-[3px] ring-table-rail"
-          style={{ background: clothOf(tableFinishById(option.id)?.swatch) }}
-        />
-      )
+      return <FinishDisc id={option.id ?? null} />
     case 'ring':
       return (
         <span

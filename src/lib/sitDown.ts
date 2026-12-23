@@ -54,6 +54,7 @@ export type SitDownRefusal =
   | 'not-your-challenge'
   | 'members-only'
   | 'streak-locked'
+  | 'not-invited'
 
 /**
  * The Roll every question on this page is answered against.
@@ -94,6 +95,11 @@ export function refuseSitDown(
   // "you cannot afford it" would be a lie told to a player whose Roll is fine.
   // It also keeps the buy-in off the screen for a table they cannot open.
   if (venue.membersOnly && !member) return 'members-only'
+  // The one lock that comes before the money: chips alone never open it, so
+  // naming a price would send somebody off to win chips that will not.
+  if (venue.requiresWin && !((p.venueRecords[venue.requiresWin]?.won ?? 0) > 0)) {
+    return 'not-invited'
+  }
   const roll = rollToSitDownWith(p, device)
   if (!canAfford(venue, roll)) return 'cannot-afford'
   // The freeroll is a safety net, not a farm: only when you can't afford the

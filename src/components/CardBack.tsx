@@ -47,12 +47,25 @@ export function CardBack({
         'shadow-sm shadow-black/10 dark:shadow-lg dark:shadow-black/40',
         className,
       )}
-      style={{ backgroundColor: design.color }}
+      style={{ backgroundColor: design.color, backgroundImage: design.metal }}
       aria-hidden
     >
       <PatternOverlay pattern={design.pattern} dark={dark} />
       {foil && <Foil />}
+      {design.metal && <Bevel />}
     </div>
+  )
+}
+
+/** The edge of a metal back: a bright rim and an engraved line inside it. It stands still. */
+function Bevel() {
+  return (
+    <span
+      className="pointer-events-none absolute inset-0 rounded-[inherit]"
+      style={{
+        boxShadow: 'inset 0 0 0 1.5px rgba(255,246,214,0.75), inset 0 0 0 3.5px rgba(90,62,8,0.28)',
+      }}
+    />
   )
 }
 

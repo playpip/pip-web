@@ -27,6 +27,22 @@ Daily, and the custom-table route placeholder.
 The **buy-in is your starting stack** (everyone sits equal); it's deducted from your Roll
 and a venue is playable when `roll >= buyIn`. Prizes are winner-take-all (≈ buy-in × seats).
 
+### The Invitational
+
+`THE_INVITATIONAL`, past the ladder (Will, 2026-12-23): 10,000,000 to sit, 60,000,000 to win,
+six seats, blinds 50,000/100,000 rising every 9 hands. Only for a player who has **won the Main
+Event** (`requiresWin`, refused as `not-invited` in `lib/sitDown.ts` before the money is asked
+about). It sits at the end of the ladder page, locked, for everybody, and Home's Next up offers
+it once every rung is won.
+
+**It is not rung 11, and must not become one.** The daily reward pays in buy-ins at the lowest
+rung not yet won and holds at the top rung after that (`yourTable`), so a 10M rung would give
+everyone who had cleared the ladder 10M or more free chips a day. Multiplayer stakes and Play
+Bots read their prices off `VENUES` too. `tests/invitational.test.ts` holds it off the ladder.
+
+The regulars play the Main Event's own profile, because skill 1 is the top of the scale. What
+changes is the money and the slower blinds.
+
 ### Bigger tables at the top
 
 From The Riverboat (rung 6) up, the dialog offers **6, 7 or 8 seats** (`LADDER_SEATS`,
@@ -161,8 +177,10 @@ changes.
 | `ring-mid` | Mid Ring | 100/200 | 20,000 | 0.74 | solid, bluff-aware |
 | `ring-big` | Big Ring | 300/600 | 60,000 | 0.82 | sharp, patient, hard to bluff |
 | `ring-high` | High Ring | 1,000/2,000 | 200,000 | 0.89 | sharks |
+| `ring-million` | Million Ring | 5,000/10,000 | 1,000,000 | 0.95 | for big Rolls |
+| `ring-gold` | Gold Ring | 25,000/50,000 | 5,000,000 | 0.97 | the biggest cash game |
 
-Every step is ~3x. The canon four (Micro / Low / Mid / High) each sat 10x apart, which left a
+Every step up to High is ~3x, and the two above it (2026-12-23) are 5x. The canon four (Micro / Low / Mid / High) each sat 10x apart, which left a
 player who had ground a Micro roll up to 800 with nowhere honest to sit. Small, Club and Big
 fill the geometric midpoints and interpolate their AI profiles from their neighbours.
 

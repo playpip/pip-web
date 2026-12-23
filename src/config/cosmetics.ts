@@ -116,6 +116,8 @@ export interface AvatarRing extends Cosmetic {
    * component just paints what it is handed.
    */
   ring: string
+  /** Thicker than the usual 2px, for a ring with something set in it. */
+  width?: number
 }
 
 export const AVATAR_RINGS: readonly AvatarRing[] = [
@@ -169,6 +171,14 @@ export const AVATAR_RINGS: readonly AvatarRing[] = [
     blurb: 'Pale, warm, and nobody asks where it came from.',
     price: 30_000,
     ring: '#E8DFC8',
+  },
+  {
+    id: 'ring-pave',
+    name: 'Pavé',
+    blurb: 'Solid gold, set with diamonds all the way round. Subtle, she says.',
+    price: 20_000_000,
+    ring: 'repeating-conic-gradient(#D4A437 0deg 9deg, #FBE7A1 9deg 12deg, #FFFFFF 12deg 16deg, #BFDDF0 16deg 19deg, #9A7018 19deg 22.5deg)',
+    width: 3,
   },
   {
     id: 'ring-gilt',
@@ -245,6 +255,15 @@ export const DEALER_BUTTONS: readonly DealerButton[] = [
     price: 20_000,
     face: '#6B4A36',
     ink: '#F0E4D4',
+  },
+  {
+    id: 'button-bullion',
+    name: 'Bullion',
+    blurb: 'Solid gold. The dealer needs both hands to move it.',
+    price: 10_000_000,
+    face: 'conic-gradient(from 220deg, #A87C1F, #FFF1B8 14%, #E0B445 30%, #9A7018 48%, #FBE7A1 64%, #D4A437 80%, #A87C1F)',
+    ink: '#4A3407',
+    edge: '#FFF3C4',
   },
   {
     id: 'button-hearth',

@@ -63,6 +63,16 @@ const player = (roll: number, escrow: Escrow | null = null): SitDownInput => ({
   challengesPlayed: 0,
 })
 
+/**
+ * The same player with the Main Event won, for the tests that sweep every table
+ * and ask only about money: the Invitational asks for the win first
+ * (tests/invitational.test.ts).
+ */
+const invited = (p: SitDownInput): SitDownInput => ({
+  ...p,
+  venueRecords: { mainevent: { entered: 1, won: 1, bestFinish: 1, fastestWinHands: 20 } },
+})
+
 const heldBy = (deviceId: string, chips: number): Escrow => ({
   deviceId,
   chips,
@@ -84,7 +94,7 @@ test('a buy-in parked on the laptop is a buy-in the phone can sit down with', (t
 test('chips this device is already holding are not a second buy-in', (t) => {
   // The mirror, and the one that matters more: counting your own escrow twice
   // is how you buy into two tournaments with one buy-in.
-  const p = player(0, heldBy(A, 1_000))
+  const p = invited(player(0, heldBy(A, 1_000)))
   t.is(rollToSitDownWith(p, A), 0)
   for (const venue of ALL_VENUES) {
     if (venue.buyIn === 0) continue
@@ -105,7 +115,8 @@ test('what the lobby offers is what the route honours, at every table', (t) => {
     player(2_500, heldBy(B, 40_000)),
     player(2_500, heldBy(A, 40_000)),
     player(1_000_000),
-  ]
+    player(96_000_000),
+  ].map(invited)
   for (const p of cases) {
     const spendable = rollToSitDownWith(p, A)
     for (const venue of ALL_VENUES) {

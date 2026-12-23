@@ -83,13 +83,31 @@ plays a table) greets each visit with a dry line.
 
 | Category | Items | Notes |
 |----------|-------|-------|
-| Card backs | Ocean (250) · Rosé (400) · Slate (500) · Lilac (600) · Midnight (750) · Penny (1k) · Powder (5k) · Noir (10k) · Racing Green (25k) · Gold Leaf (50k, **requires a Riverboat win**) · The Millionaire (1M) | A price ladder from beginner-reachable to prestige. The low tier (under a Garage buy-in) — Ocean/Slate/Midnight pulled from the old free set, plus Rosé — gives a new player something to want within a win or two. The hybrid pattern: a win unlocks the *right to buy*. The Millionaire is the absurdity — the price is the trophy. |
+| Card backs | Ocean (250) · Rosé (400) · Slate (500) · Lilac (600) · Midnight (750) · Penny (1k) · Powder (5k) · Noir (10k) · Racing Green (25k) · Gold Leaf (50k, **requires a Riverboat win**) · The Millionaire (1M) | A price ladder from beginner-reachable to prestige. The low tier (under a Garage buy-in) — Ocean/Slate/Midnight pulled from the old free set, plus Rosé — gives a new player something to want within a win or two. The hybrid pattern: a win unlocks the *right to buy*. The Millionaire is the absurdity — the price is the trophy. Solid Gold is part of [the gold set](#the-gold-set-2026-12-23). |
 | The deck | **Big Index (free)** · High-Contrast Deck (3k) · Four-Colour Deck (5k) | Big Index: a larger corner rank, free **and staying free** — a readability option behind a price is a toll on the players least able to skip it. Contrast: heavier ink, bigger pips. Four-colour: diamonds blue, clubs green (`--color-suit-blue/green` tokens). Rendering in `PlayingCard`. Readability charm, not information — every suit is equally visible on every face, and no face may ever take a rank or a suit off a card. |
 | Table finishes | **Baize (free)** · Slate (2.5k) · Walnut (7.5k) · Midnight (15k) · Forest (25k) · Oxblood (50k) | A colour wash + pool behind every app screen (`FeltBackdrop.tsx`, mounted in the root layout), both themes. Marketing pages paint their own background and stay plain. Baize is the green everybody pictures, given away so the plain felt is a choice. |
 | Avatar rings | **Hairline (free)** · Brass (1.5k) · Enamel (4k) · Rope (12k) · Ivory (30k) | A band round *your* avatar — at the table, in the AppBar, on your profile. Never worn by the cast: a ring on Doris would be the app claiming she bought one. Drawn as padding on the `<img>` so switching one on moves no seat (`PlayerAvatar`). |
 | Dealer buttons | **The House (free)** · Bone (800) · Lacquer (3.5k) · Perspex (9k) · Oak (20k) | The disc that moves a seat every hand. Four millimetres of screen you look at constantly. Reaches the felt through `TableStyleContext` in `components/table/parts.tsx` — a context rather than a store read, because that file is deliberately state-free so the review can reuse it. |
 | Sound packs | **The House (free)** · **Hush (free)** · Felt (3k) · Brass (15k) | A pack is a *transform* of the twelve cues in `lib/sound.ts` — pitch, gain, length, optional oscillator — never a second cue table, so the cues cannot drift out of the relationships they were tuned in. Hush is free for the same reason Big Index is: quiet is not a luxury. |
 | Souvenirs | One per table — ladder, side tables, **and the Kitchen Table** (½ buy-in, floor 25) · The Golden Pip (5M, no win required) | **Bought chips**: they wear the award-chip template (venue accent + a motif via `souvenirAward`) and sit on the chip shelf in `ChipsDialog` under "Souvenirs · from the Chip Shop" — unowned ones show hollow, so the shelf doubles as a quiet want-list. Winning the venue unlocks the purchase. |
+
+### The gold set (2026-12-23)
+
+For Rolls that had run out of things to want (Will: "some very expensive gold items"). Six
+items, one a shelf, last on each. About 215M for all of it, so even a very big Roll has to
+choose. Open to everybody, chips only, no win needed.
+
+| Item | Price | What it is |
+|---|---:|---|
+| Ingot (flair) | 10M | The one other people see most |
+| Bullion (dealer button) | 10M | A turned gold disc |
+| Pavé (ring) | 20M | Gold set with diamonds, a pixel thicker than the others (`AvatarRing.width`) |
+| Solid Gold (card back) | 25M | Polished metal with an engraved pattern (`CardBackDesign.metal`) |
+| Gilded Deck | 50M | Gold edges and warm stock. Rank and suit are the plain deck's, in its ink (rule 1) |
+| The Gold Table | 100M | The only finish that brings its own rail (`TableFinish.rail`) |
+
+**None of it moves.** A travelling sheen is the members' foil (`components/CardBack`) and has
+to go on meaning the membership, so gold here is a still picture of metal.
 
 ### Earned card backs (free — not shop items)
 
@@ -188,7 +206,7 @@ them.
 | | How | Stock |
 |---|---|---|
 | **Free** | everybody has them | eight emoji: Joker, Dice, Clover, Shark, Fish, Rock, Coffee, Moon |
-| **Bought** | chips | Spade (500) · Cherries (1k) · Bolt (2k) · Horseshoe (3.5k) · Bullseye (5k) · Stack (8k) · Rocket (12k) · Star (20k) · Gem (40k) · Trophy (75k) · Crown (150k) |
+| **Bought** | chips | Spade (500) · Cherries (1k) · Bolt (2k) · Horseshoe (3.5k) · Bullseye (5k) · Stack (8k) · Rocket (12k) · Star (20k) · Gem (40k) · Trophy (75k) · Crown (150k) · Ingot (10M) |
 | **Earned** | a streak | Ember (day 45) · Comet (day 220) |
 | **Members** | the membership | The Pip (included) · Laurel (100k on the members' shelf) |
 

@@ -3,7 +3,7 @@
 // store decides when to run detection and the profile store persists what's
 // been earned; nothing here touches React or storage.
 
-import { VENUES, type Venue } from '@/config/venues'
+import { THE_INVITATIONAL, VENUES, type Venue } from '@/config/venues'
 import { NICKNAMES, nicknameKeyFor } from '@/config/handNames'
 import { CHALLENGEABLE_CAST, isChallengeTable } from '@/lib/challenge'
 import type { Card } from '@/lib/poker/cards'
@@ -31,13 +31,14 @@ const JADE = '#3fa78e'
 const VIOLET = '#9a7fd1'
 
 /** Venue chips — earned by *winning* the venue, not entering it. */
-const venueChips: AwardDef[] = VENUES.map((v, i) => ({
+const venueChips: AwardDef[] = [...VENUES, THE_INVITATIONAL].map((v, i) => ({
   id: `venue-${v.id}`,
   kind: 'venue',
   name: v.name,
   how: `Win ${v.name}`,
   color: v.accent,
-  glyph: String(i + 1),
+  // The rung's number; the Invitational is past the ladder and has none.
+  glyph: i < VENUES.length ? String(i + 1) : '★',
 }))
 
 /** Hand chips — first time the hand *wins a showdown* (a real moment, not a folded-out technicality). */
@@ -248,8 +249,8 @@ const SCALP_RUNGS: readonly { id: string; at: number }[] = [
 ]
 
 /**
- * The Roll's four milestones, by the highest Roll ever reached. They were the
- * Roll's rank titles until 2026-12-23, when the rating's band became the only
+ * The Roll's milestones, by the highest Roll ever reached. The first four were
+ * the Roll's rank titles until 2026-12-23, when the rating's band became the only
  * rank. The chips stay, named by amount, and so do their ids, because people have
  * earned them.
  */
@@ -258,6 +259,9 @@ export const ROLL_MILESTONES: readonly { id: string; at: number }[] = [
   { id: 'journey-shark', at: 10_000 },
   { id: 'journey-pro', at: 100_000 },
   { id: 'journey-legend', at: 1_000_000 },
+  { id: 'journey-roll-10m', at: 10_000_000 },
+  { id: 'journey-roll-100m', at: 100_000_000 },
+  { id: 'journey-roll-1b', at: 1_000_000_000 },
 ]
 
 /** Journey chips — the story of the grind. */
@@ -309,6 +313,31 @@ const journeyChips: AwardDef[] = [
     how: 'Reach a Roll of 1,000,000 chips',
     color: PIP,
     glyph: '1M',
+  },
+  // Past the ladder the milestones turn gold (Will, 2026-12-23).
+  {
+    id: 'journey-roll-10m',
+    kind: 'journey',
+    name: '10M Roll',
+    how: 'Reach a Roll of 10,000,000 chips',
+    color: GOLD,
+    glyph: '10M',
+  },
+  {
+    id: 'journey-roll-100m',
+    kind: 'journey',
+    name: '100M Roll',
+    how: 'Reach a Roll of 100,000,000 chips',
+    color: GOLD,
+    glyph: '.1B',
+  },
+  {
+    id: 'journey-roll-1b',
+    kind: 'journey',
+    name: '1B Roll',
+    how: 'Reach a Roll of 1,000,000,000 chips',
+    color: GOLD,
+    glyph: '1B',
   },
   {
     id: 'journey-scalps-5',
