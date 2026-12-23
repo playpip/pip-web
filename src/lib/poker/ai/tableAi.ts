@@ -66,8 +66,16 @@ export const RANGED_AI: AiExperiment = { ...WPF5, riverReads: true }
  * table's skill reaches `RANGED_AI_FROM_SKILL`. The table's skill, not the
  * seat's, so everybody at one table plays the same AI. Unchanged, the very
  * object passed in, below the line and at the Daily.
+ *
+ * Play bots is the one table read by the seat (`seatAi`): a bot's rating was
+ * measured on its own game, and it cannot play a different one because of who
+ * else was picked.
  */
-export function tableAi(profile: AiProfile, table: { ai: AiProfile; daily?: boolean }): AiProfile {
-  if (table.daily || (table.ai.skill ?? 1) < RANGED_AI_FROM_SKILL) return profile
+export function tableAi(
+  profile: AiProfile,
+  table: { ai: AiProfile; daily?: boolean; seatAi?: unknown },
+): AiProfile {
+  const skill = (table.seatAi ? profile : table.ai).skill ?? 1
+  if (table.daily || skill < RANGED_AI_FROM_SKILL) return profile
   return { ...profile, experiment: { ...RANGED_AI, ...profile.experiment } }
 }

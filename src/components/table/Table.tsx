@@ -8,6 +8,7 @@ import { AppBar, AppBarAction } from '@/components/AppBar'
 import { AwardChip } from '@/components/AwardChip'
 import { ActionBar } from './ActionBar'
 import { TableKeysDialog, useTableKeyboard, useTableKeys } from './keys'
+import { BOTS_VENUE_ID } from '@/config/bots'
 import { KeyBadge } from '@/components/KeyBadge'
 import { handoverKeyFor, type KeyTarget } from '@/lib/tableKeys'
 import { ActionRow } from './ActionRow'
@@ -83,7 +84,7 @@ export function Table() {
   // The freeroll offer opens a table, so it is decided on the spendable Roll by
   // the same function the route uses (lib/sitDown). The rebuy below is not: it
   // spends `roll` at a table already open here and reclaims nothing.
-  const freerollOffered = useFreerollOnOffer()
+  const brokeOffer = useFreerollOnOffer()
   // The player's own furniture, handed to the felt in one value (see
   // `TableStyleContext` in ./parts). Selected field by field rather than as an
   // object so that a re-render of the profile for any other reason — the Roll
@@ -217,6 +218,16 @@ export function Table() {
     leave()
     router.push('/game')
   }
+  // Play bots: back to the roster, and a rematch with the same company.
+  const bots = venue.id === BOTS_VENUE_ID
+  const goBots = () => {
+    sound.play('tap')
+    leave()
+    router.push('/game/bots')
+  }
+  // Out of chips, the freeroll is the way back. A friendly game costs nothing, so
+  // nobody has to stop playing one to go and earn some.
+  const freerollOffered = brokeOffer && !venue.friendly
   // The end-of-run card's main button. The Welcome Table carries on into the
   // welcome flow; any other tournament sits you down at the table the lobby's
   // Next up card would pick (lib/nextUp), read after the prize has landed.
@@ -234,27 +245,40 @@ export function Table() {
           router.push('/welcome?step=save')
         },
       }
-    : next
-      ? {
-          label: `Play ${next.venue.name}`,
-          go: () => {
-            sound.play('call')
-            leave()
-            // Same table again: the route would not re-run on a push to itself.
-            // It is sat down at the size this run was (`withSeats`, a no-op
-            // anywhere the size is not a choice).
-            if (next.venue.id === venue.id)
-              window.location.assign(playPath(withSeats(next.venue, venue.seats)))
-            else router.push(`/play/${next.venue.id}`)
-          },
-        }
-      : null
+    : bots
+      ? roll >= venue.buyIn
+        ? {
+            label: venue.friendly ? 'Play again' : `Play again for ${money(venue.buyIn)}`,
+            go: () => {
+              sound.play('call')
+              leave()
+              // The same route, which would not re-run on a push to itself.
+              window.location.assign(`/play/${venue.id}`)
+            },
+          }
+        : { label: 'Pick another game', go: goBots }
+      : next
+        ? {
+            label: `Play ${next.venue.name}`,
+            go: () => {
+              sound.play('call')
+              leave()
+              // Same table again: the route would not re-run on a push to itself.
+              // It is sat down at the size this run was (`withSeats`, a no-op
+              // anywhere the size is not a choice).
+              if (next.venue.id === venue.id)
+                window.location.assign(playPath(withSeats(next.venue, venue.seats)))
+              else router.push(`/play/${next.venue.id}`)
+            },
+          }
+        : null
   const cashOutAndLeave = () => {
     // `cashOutValue` handles the freeroll (the stack is the house's, so it pays
     // nothing) and the two venues whose table stack isn't the buy-in.
     if (hero) adjustRoll(cashOutValue(venue, hero.stack))
     useProfile.getState().recordRollPoint()
-    goHome()
+    if (bots) goBots()
+    else goHome()
   }
   // Offered wherever there is a session to read, to everybody (Will,
   // 2026-12-21): the review's summary is free and one full review a day is
@@ -441,7 +465,7 @@ export function Table() {
           <AppBar
             className="z-20"
             leading="back"
-            backLabel="Venues"
+            backLabel={bots ? 'Bots' : 'Venues'}
             showWordmark={false}
             // The first game: onboarding offers the account right after it,
             // so the bar doesn't as well.
@@ -607,6 +631,7 @@ export function Table() {
             freeroll={venue.freeroll === true}
             daily={venue.daily === true}
             cash={venue.cash === true}
+            friendly={venue.friendly === true}
             score={venue.scoreHands !== undefined}
             onConfirm={cashOutAndLeave}
             onReview={canReview ? cashOutAndReview : undefined}
@@ -724,14 +749,16 @@ export function Table() {
                   }
                   onPeek={peek}
                   onHome={venue.welcome ? undefined : goHome}
-                  secondaryLabel={canWatch ? 'Watch it out' : undefined}
+                  secondaryLabel={canWatch ? 'Watch it out' : bots ? 'Change bots' : undefined}
                   onSecondary={
                     canWatch
                       ? () => {
                           sound.play('tap')
                           watchItOut()
                         }
-                      : undefined
+                      : bots
+                        ? goBots
+                        : undefined
                   }
                   primaryLabel={
                     freerollOffered && !venue.welcome ? 'Play the freeroll' : endPrimary?.label
@@ -761,7 +788,11 @@ export function Table() {
               <EndOverlay
                 key="won"
                 title="Champion"
-                subtitle={`You took it down — +${money(venue.prize + lastBounty)} to your Roll`}
+                subtitle={
+                  venue.friendly
+                    ? 'You took it down'
+                    : `You took it down — +${money(venue.prize + lastBounty)} to your Roll`
+                }
                 detail={
                   <>
                     {newAwards.length > 0 && (
@@ -789,6 +820,8 @@ export function Table() {
                 }
                 onPeek={peek}
                 onHome={venue.welcome ? undefined : goHome}
+                secondaryLabel={bots ? 'Change bots' : undefined}
+                onSecondary={bots ? goBots : undefined}
                 primaryLabel={endPrimary?.label}
                 onPrimary={endPrimary?.go}
                 celebrate

@@ -124,6 +124,14 @@ export interface Venue extends MembersOnly {
    */
   guests?: readonly string[]
   /**
+   * Play bots (config/bots.ts): each character's own game, by id. A seat found
+   * in here plays exactly this and `ai` above is only a fallback, because a bot
+   * carries a rating and has to be the player the rating was measured on.
+   */
+  seatAi?: Readonly<Record<string, AiProfile>>
+  /** Nothing in, nothing out: the stacks are the house's and no prize is paid. */
+  friendly?: boolean
+  /**
    * A quick game played for a score (config/quickGames): deal this many hands,
    * then stop, and the stack in front of you is the score. Free to sit, no
    * prize, and the stack is the house's (`houseStack`), so it never reaches the
@@ -997,6 +1005,21 @@ export const CUSTOM_TABLE_ROUTE: Venue = {
   ai: { tightness: 0.3, aggression: 0.4, bluff: 0.08, iterations: 300, skill: 0.3 },
 }
 
+/**
+ * The same, for Play bots: `/play/bots` is resolved from who the player picked
+ * (config/bots.ts). **Nothing plays these numbers.** Not `membersOnly`, because
+ * whether a table of bots is depends on who is at it.
+ */
+export const BOTS_ROUTE: Venue = {
+  ...CUSTOM_TABLE_ROUTE,
+  id: 'bots',
+  name: 'Play bots',
+  tagline: 'You pick who sits down.',
+  friendly: true,
+  membersOnly: undefined,
+  accent: '#8F9DB8',
+}
+
 // Two Garage buy-ins: losing your first tournament stings but doesn't send a
 // brand-new player straight to the freeroll.
 export const STARTING_ROLL = 200
@@ -1140,6 +1163,7 @@ export function houseStack(venue: Venue): boolean {
     venue.freeroll === true ||
     venue.daily === true ||
     venue.welcome === true ||
+    venue.friendly === true ||
     venue.scoreHands !== undefined
   )
 }
@@ -1349,6 +1373,7 @@ export const SIDE_SHELF: readonly TableFamily[] = [
 export function featureForVenue(venue: Venue): string | null {
   if (!venue.membersOnly) return null
   if (venue.id === CUSTOM_TABLE_ROUTE.id) return 'custom-tables'
+  if (venue.id === BOTS_ROUTE.id) return 'bots'
   if (DEEP_STACK_TABLES.some((room) => room.id === venue.id)) return 'rooms'
   const family = SIDE_SHELF.find((f) => f.rooms.some((room) => room.id === venue.id))
   return family ? featureForFamily(family) : null
@@ -1473,6 +1498,7 @@ export const ALL_VENUES: readonly Venue[] = [
   THE_DAILY,
   WELCOME_TABLE,
   CUSTOM_TABLE_ROUTE,
+  BOTS_ROUTE,
   REGULARS_TABLE,
 ]
 
@@ -1632,7 +1658,7 @@ export const TABLE_PAGE_VENUES: readonly Venue[] = [
 ]
 
 /** Where a table page goes back to when it was opened from somewhere else. */
-export type TablePageFrom = 'home'
+export type TablePageFrom = 'home' | 'bots'
 
 const fromQuery = (from?: TablePageFrom) => (from ? `?from=${from}` : '')
 

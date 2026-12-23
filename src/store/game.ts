@@ -345,6 +345,11 @@ function saveTableSnapshot(snap: TableSnapshot) {
   }
 }
 
+/** Forget the unfinished table at this venue, if there is one, before starting another there. */
+export function dropOpenTable(venueId: string) {
+  if (loadTableSnapshot()?.venueId === venueId) clearTableSnapshot()
+}
+
 function clearTableSnapshot() {
   // Every way a table ends comes through here: busting, winning, cashing out
   // and walking away. So this is where the chips stop being out, and it is only
@@ -966,7 +971,7 @@ export const useGame = create<GameState>((set, get) => {
       if (venue.daily && dailyDay) profile.recordDailyResult(dailyDay, place, get().handIndex)
       profile.recordRollPoint()
       // Busting back below the ladder resets the freeroll comeback story.
-      if (profile.cameFromFreeroll && freerollOpen(profile.roll)) {
+      if (!venue.friendly && profile.cameFromFreeroll && freerollOpen(profile.roll)) {
         profile.setCameFromFreeroll(false)
       }
       buzz('bust')
@@ -1342,7 +1347,8 @@ export const useGame = create<GameState>((set, get) => {
       // day's seed, so everyone meets the same Frank. A first game and a
       // challenge play everybody as written.
       const formRng = dailyBase !== null ? dailyFormRng(dailyBase) : Math.random
-      const steady = venue.welcome === true || challenger !== null
+      // A bot plays the game its rating was measured on, so it has no off nights.
+      const steady = venue.welcome === true || venue.seatAi !== undefined || challenger !== null
       const aiSeats: SeatMeta[] = cast.map((ch, i) => {
         const form: Form = steady ? 'usual' : formFor(formRng)
         const ai = profileFor(venue, ch, form)

@@ -9,6 +9,7 @@ import { useGame, loadTableSnapshot } from '@/store/game'
 import { THE_DAILY, dailyFor, membershipForVenue, venueById, withSeats } from '@/config/venues'
 import { membershipFor } from '@/config/membership'
 import { CUSTOM_VENUE_ID, customVenue, refuseCustomTable } from '@/config/customTable'
+import { BOTS_VENUE_ID, botsVenue, openBotTable, refuseBots } from '@/config/bots'
 import { refuseSitDown } from '@/lib/sitDown'
 import { deviceId } from '@/lib/sync/client'
 import { dailyDateKey } from '@/lib/daily'
@@ -37,7 +38,14 @@ export function PlayClient() {
     // in particular do not mark this venue started, or the re-run that arrives
     // with the answer will return before it can seat anybody. Every other table
     // is unaffected and still resolves on the first pass.
-    if ((venueById(venueId)?.membersOnly || venueId === CUSTOM_VENUE_ID) && !memberChecked) return
+    // Play bots waits too: who was picked may include somebody a member's.
+    if (
+      (venueById(venueId)?.membersOnly ||
+        venueId === CUSTOM_VENUE_ID ||
+        venueId === BOTS_VENUE_ID) &&
+      !memberChecked
+    )
+      return
 
     if (started.current === venueId) return
     started.current = venueId
@@ -48,6 +56,8 @@ export function PlayClient() {
       router.replace('/welcome')
       return
     }
+    const saved = loadTableSnapshot()
+    const snapshot = saved?.venueId === venueId ? saved : null
     // `/play/custom` is one generated route standing in for every table a
     // player can build, so the real venue is resolved here from the spec on
     // their profile. The spec is client-written and re-checked on the way in:
@@ -57,19 +67,32 @@ export function PlayClient() {
         ? profile.customTable && !refuseCustomTable(profile.customTable)
           ? customVenue(profile.customTable)
           : undefined
-        : venueId === THE_DAILY.id
-          ? // The Daily at this player's tier (config/venues `dailyFor`).
-            dailyFor(profile.peakRoll)
-          : venueById(venueId)
+        : venueId === BOTS_VENUE_ID
+          ? // Play bots, the same way: whoever is on the profile, re-checked.
+            // A game left open is its own table, not the last picks.
+            snapshot
+            ? openBotTable(snapshot)
+            : profile.botTable && !refuseBots(profile.botTable)
+              ? botsVenue(profile.botTable)
+              : undefined
+          : venueId === THE_DAILY.id
+            ? // The Daily at this player's tier (config/venues `dailyFor`).
+              dailyFor(profile.peakRoll)
+            : venueById(venueId)
 
     if (!venue || !profile.avatar) {
-      router.replace(venueId === CUSTOM_VENUE_ID ? '/game/custom' : '/')
+      router.replace(
+        venueId === CUSTOM_VENUE_ID
+          ? '/game/custom'
+          : venueId === BOTS_VENUE_ID
+            ? '/game/bots'
+            : '/',
+      )
       return
     }
 
     // An interrupted table (hard refresh) resumes — the buy-in was already paid.
-    const snapshot = loadTableSnapshot()
-    if (snapshot && snapshot.venueId === venueId) {
+    if (snapshot) {
       // A Rail table or a top rung resumes at the size it was sat down at,
       // which the snapshot's seats already are (a busted seat keeps its chair);
       // the venue is told so it agrees, prize included.
@@ -99,7 +122,8 @@ export function PlayClient() {
     // **Today's free member game** (lib/membership/taste) opens one member
     // table for a non-member. It is asked here, not inside `refuseSitDown`,
     // because it is spent here: a table that seated them on it has used it.
-    // The built table is not a game anybody can try once, so it is left out.
+    // The built table and the locked bots are not a game anybody can try once,
+    // so they are left out: some bots are free every day already.
     // A refresh mid-tournament never reaches this line — the snapshot above
     // resumes first — so it neither spends a second one nor turns them away.
     const today = dailyDateKey()
@@ -107,6 +131,7 @@ export function PlayClient() {
       !member &&
       Boolean(venue.membersOnly) &&
       venueId !== CUSTOM_VENUE_ID &&
+      venueId !== BOTS_VENUE_ID &&
       tasteLeft(profile.taste, today)
     const refusal = refuseSitDown(venue, profile, deviceId(), member || tasting)
     if (refusal) {
@@ -115,7 +140,9 @@ export function PlayClient() {
           ? '/game'
           : refusal === 'members-only'
             ? (membershipForVenue(venue) ?? '/game/side')
-            : '/'
+            : venueId === BOTS_VENUE_ID
+              ? '/game/bots'
+              : '/'
       router.replace(back)
       return
     }

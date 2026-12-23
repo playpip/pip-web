@@ -821,6 +821,233 @@ export const CAST: readonly Character[] = [
       bust: ['“Tomorrow, then,” says Maud.', 'Maud waves you off. “Don’t be a stranger.”'],
     },
   },
+
+  // --- the bots ---------------------------------------------------------------
+  //
+  // Faces who sit only at Play bots (config/bots.ts). Pinned, so the ladder, the
+  // Daily's draw and the scalp shelf are exactly who they were before: these
+  // fill out the levels, above all the first one, which the ladder's softest
+  // room starts too high for.
+  {
+    id: 'nigel',
+    name: 'Nigel',
+    bio: 'Asks whether a straight beats a flush. Every night.',
+    avatar: av('nigel-6', 'ffdfbf'),
+    bands: ['low'],
+    only: ['bots'],
+    delta: { tightness: -0.05 },
+    lines: {
+      seat: [
+        'Nigel asks who goes first. It is Nigel.',
+        '“Remind me about the blinds,” says Nigel.',
+      ],
+      win: [
+        '“Is that good?” says Nigel. It is good.',
+        'Nigel wins and checks the rules to be sure.',
+      ],
+      bust: ['“So a flush does beat it,” says Nigel.', 'Nigel thanks everybody, individually.'],
+    },
+  },
+  {
+    id: 'tilly',
+    name: 'Tilly',
+    bio: 'Here for the snacks. Stays for the snacks.',
+    avatar: av('tilly', 'ffd5dc'),
+    bands: ['low'],
+    only: ['bots'],
+    delta: { aggression: -0.1 },
+    lines: {
+      seat: ['Tilly moves the crisps to within reach.', 'Tilly asks if there is a dip.'],
+      win: ['Tilly rakes it in with the clean hand.', '“Oh, did I win?” says Tilly, mid-biscuit.'],
+      bust: ['Tilly is out, and nearer the kitchen.', 'Tilly takes the bowl along.'],
+    },
+  },
+  {
+    id: 'dot',
+    name: 'Dot',
+    bio: 'Every hand she’s dealt is her lucky one.',
+    avatar: av('dot-2', 'f4e7b6'),
+    bands: ['low'],
+    only: ['bots'],
+    delta: { tightness: -0.15 },
+    lines: {
+      seat: [
+        'Dot sets out four lucky charms. In a row.',
+        '“I’ve a feeling about tonight,” says Dot.',
+      ],
+      win: ['Dot thanks the rabbit’s foot.', '“Seven-four,” says Dot. “Never lets me down.”'],
+      bust: ['Dot swaps the charms round for next time.', '“Luck’s only resting,” says Dot.'],
+    },
+  },
+  {
+    id: 'colin',
+    name: 'Colin',
+    bio: 'Has never folded a king. Has met a lot of aces.',
+    avatar: av('colin', 'b6e3f4'),
+    bands: ['low'],
+    only: ['bots'],
+    delta: { tightness: -0.1, aggression: -0.1 },
+    habit: 'caller',
+    lines: {
+      seat: [
+        'Colin looks for kings. Colin finds one.',
+        '“I’ll see it,” says Colin, before the deal.',
+      ],
+      win: [
+        '“You have to call,” says Colin. This time, yes.',
+        'Colin turns over the king. Of course.',
+      ],
+      bust: ['“I had a king,” Colin explains.', 'Colin leaves, still calling.'],
+    },
+  },
+  {
+    id: 'raj',
+    name: 'Raj',
+    bio: 'Read the rules on the bus. It was a short ride.',
+    avatar: av('raj', 'c0aede'),
+    bands: ['low'],
+    only: ['bots'],
+    lines: {
+      seat: ['Raj has a page of notes. One side.', '“I’ve got the first half down,” says Raj.'],
+      win: ['“That was in the notes,” says Raj.', 'Raj underlines something.'],
+      bust: ['Raj will read the rest on the way home.', '“Didn’t get to that bit,” says Raj.'],
+    },
+  },
+  {
+    id: 'lottie',
+    name: 'Lottie',
+    bio: 'Likes suited cards. Any suit. Any cards.',
+    avatar: av('lottie-2', 'd1f4d0'),
+    bands: ['low'],
+    only: ['bots'],
+    delta: { tightness: -0.1, aggression: 0.05 },
+    lines: {
+      seat: ['Lottie sorts two cards by colour.', '“Oh, they match,” says Lottie, giving it away.'],
+      win: ['“Five of them,” says Lottie, delighted.', 'Lottie gets there on the river. Again.'],
+      bust: ['“One more heart,” says Lottie. There wasn’t.', 'Lottie leaves one card short.'],
+    },
+  },
+  {
+    id: 'hamish',
+    name: 'Hamish',
+    bio: 'Folds to a raise. Folds to a cough.',
+    avatar: av('hamish-2', 'b2dfdb'),
+    bands: ['low'],
+    only: ['bots'],
+    delta: { tightness: 0.2, aggression: -0.1 },
+    lines: {
+      seat: ['Hamish sits down near the door.', 'Hamish guards one chip in particular.'],
+      win: ['Hamish wins one and looks alarmed.', '“Nobody else wanted it?” says Hamish.'],
+      bust: ['Hamish is almost relieved.', '“That’s what I get for calling,” says Hamish.'],
+    },
+  },
+  {
+    id: 'bea',
+    name: 'Bea',
+    bio: 'Raises when she’s bored. Bores easily.',
+    avatar: av('bea', 'ffe0b2'),
+    bands: ['low'],
+    only: ['bots'],
+    delta: { aggression: 0.2, bluff: 0.1 },
+    lines: {
+      seat: ['Bea has raised. Nobody has dealt yet.', '“Are we playing or what?” says Bea.'],
+      win: [
+        '“Finally,” says Bea, stacking.',
+        'Bea wins it and is already looking at the next one.',
+      ],
+      bust: ['“Well, that was something,” says Bea.', 'Bea leaves at speed.'],
+    },
+  },
+  {
+    id: 'owen',
+    name: 'Owen',
+    bio: 'Keeps a spreadsheet. It says to fold.',
+    avatar: av('owen', 'd1f4d0'),
+    bands: ['mid'],
+    only: ['bots'],
+    delta: { tightness: 0.15 },
+    lines: {
+      seat: ['Owen opens the laptop. Then the game.', '“Row 4,112,” says Owen, sitting down.'],
+      win: ['Owen colours a cell green.', '“As forecast,” says Owen.'],
+      bust: ['Owen adds a column.', '“Within tolerance,” says Owen, standing.'],
+    },
+  },
+  {
+    id: 'marisol',
+    name: 'Marisol',
+    bio: 'Plays the player, not the cards. Sometimes the wrong player.',
+    avatar: av('marisol-2', 'ffd5dc'),
+    bands: ['mid'],
+    only: ['bots'],
+    delta: { bluff: 0.08 },
+    lines: {
+      seat: ['Marisol has you worked out. Nearly.', 'Marisol watches you, not the deal.'],
+      win: ['“I knew,” says Marisol. Possibly.', 'Marisol taps the felt. “That one was you.”'],
+      bust: ['“I’d have sworn,” says Marisol.', 'Marisol blames your face.'],
+    },
+  },
+  {
+    id: 'felix',
+    name: 'Felix',
+    bio: 'Bets first. Works out why later.',
+    avatar: av('felix-6', 'ffdfbf'),
+    bands: ['mid'],
+    only: ['bots'],
+    delta: { aggression: 0.18 },
+    lines: {
+      seat: ['Felix is in. In what, he’ll find out.', '“Let’s see,” says Felix, betting.'],
+      win: ['“There’s the reason,” says Felix.', 'Felix wins and thinks of an explanation.'],
+      bust: ['Felix knows why now.', '“In hindsight,” says Felix.'],
+    },
+  },
+  {
+    id: 'hana',
+    name: 'Hana',
+    bio: 'Says nothing until the river. Then says it with chips.',
+    avatar: av('hana', 'c0aede'),
+    bands: ['mid'],
+    only: ['bots'],
+    delta: { aggression: -0.05, bluff: 0.05 },
+    lines: {
+      seat: ['Hana nods. That’s the greeting.', 'Hana sits down so quietly you check twice.'],
+      win: ['Hana stacks it without a sound.', 'Hana’s chips do the talking.'],
+      bust: ['Hana bows out. Silently.', 'Hana leaves. You notice a hand later.'],
+    },
+  },
+  {
+    id: 'idris',
+    name: 'Idris',
+    bio: 'Knows what you’re about to do. Is polite about it.',
+    avatar: av('idris-6', 'b6e3f4'),
+    bands: ['high'],
+    only: ['bots'],
+    delta: { tightness: 0.05 },
+    lines: {
+      seat: [
+        '“After you,” says Idris, who knows already.',
+        'Idris straightens your chips for you.',
+      ],
+      win: ['“You weren’t to know,” says Idris.', 'Idris apologises, and stacks it.'],
+      bust: [
+        '“Very well played,” says Idris, meaning it.',
+        'Idris holds the door for the next player.',
+      ],
+    },
+  },
+  {
+    id: 'margaux',
+    name: 'Margaux',
+    bio: 'Checks like she has nothing. She has not got nothing.',
+    avatar: av('margaux-2', 'f4e7b6'),
+    bands: ['high'],
+    only: ['bots'],
+    habit: 'checkRaiser',
+    lines: {
+      seat: ['Margaux checks her coat. Then everything else.', '“Go ahead,” says Margaux. “Bet.”'],
+      win: ['“I did check,” says Margaux.', 'Margaux raises an eyebrow. After the pot.'],
+      bust: ['Margaux checks out.', '“Your turn to be clever,” says Margaux.'],
+    },
+  },
 ] as const
 
 /** Band by buy-in, so new venues are covered automatically. */
@@ -963,8 +1190,22 @@ export function formFor(rng: () => number = Math.random): Form {
  * price bought, to the object.
  */
 export function profileFor(venue: Venue, ch: Character, form: Form = 'usual'): AiProfile {
+  // At Play bots everybody plays their own game, the one their rating was
+  // measured on (config/bots.ts), so there is no table profile to lean on.
+  const own = venue.seatAi?.[ch.id]
+  return (
+    own ??
+    characterProfile(
+      venue.guests?.includes(ch.id) ? harderOf(venue.ai, homeRungFor(ch).ai) : venue.ai,
+      ch,
+      form,
+    )
+  )
+}
+
+/** A profile with a character's nudges and habit on it, leaned as far as `form` says. */
+export function characterProfile(base: AiProfile, ch: Character, form: Form = 'usual'): AiProfile {
   const clamp01 = (n: number) => Math.max(0, Math.min(1, n))
-  const base = venue.guests?.includes(ch.id) ? harderOf(venue.ai, homeRungFor(ch).ai) : venue.ai
   const scale = FORM_SCALE[form]
   return {
     ...base,

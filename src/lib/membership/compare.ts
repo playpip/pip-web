@@ -6,6 +6,7 @@
 // counted from the thing it describes, and a row tied to a feature shows only
 // when that feature is for sale in this build, the same rule as the page.
 
+import { BOTS } from '@/config/bots'
 import { DRILL_KINDS } from '@/config/drills'
 import { COURSE } from '@/config/lessons'
 import { sellableFeatures } from '@/config/membership'
@@ -37,6 +38,12 @@ export function comparisonRows(): CompareRow[] {
       free: true,
       member: true,
       ids: [],
+    },
+    {
+      thing: 'Play bots',
+      free: `${BOTS.filter((b) => b.free).length} of ${BOTS.length}`,
+      member: `All ${BOTS.length}`,
+      ids: ['bots'],
     },
     { thing: 'The read on every hand', free: true, member: true, ids: [] },
     {

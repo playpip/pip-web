@@ -27,6 +27,8 @@ import { gradeValueSpots } from './value'
 export function ratedDecisionsOf(
   record: HandRecord,
   graded: readonly GradedDecision[],
+  /** The same answer sooner (lib/poker/equity), for a script dealing thousands of hands. */
+  fastShowdown = false,
 ): RatedDecision[] {
   const bigBlind = record.bigBlind
   const out: { at: number; d: RatedDecision }[] = []
@@ -50,7 +52,7 @@ export function ratedDecisionsOf(
       d: { kind: ratingKindOf(d), loss: ratedLoss(d), stake: ratedStake(d, bigBlind) },
     })
   }
-  for (const v of gradeValueSpots(record)) {
+  for (const v of gradeValueSpots(record, undefined, fastShowdown)) {
     out.push({
       at: v.eventIndex,
       d: { kind: v.kind, loss: decisionLoss(v.loss), stake: decisionStake(v.stake) },

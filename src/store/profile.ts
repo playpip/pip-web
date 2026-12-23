@@ -12,6 +12,7 @@ import { STARTING_ROLL } from '@/config/venues'
 import { DEFAULT_CARD_BACK, nearestCardBack } from '@/config/cardBacks'
 import { DEALER_BUTTONS, DEFAULT_SOUND_PACK } from '@/config/cosmetics'
 import type { BlackjackSession } from '@/lib/blackjack/session'
+import type { BotTableSpec } from '@/config/bots'
 import type { CustomTableSpec } from '@/config/customTable'
 import { STARTING_RATING, nextRating } from '@/lib/drills/rating'
 import { type RatingPoint, appendRatingPoint, seedRatingHistory } from '@/lib/drills/history'
@@ -271,6 +272,8 @@ export interface ProfileState {
    * a hand-edited blob is a refusal rather than a 40-seat table.
    */
   customTable: CustomTableSpec | null
+  /** Who was last picked at Play bots, and what for. Re-checked like the built table. */
+  botTable: BotTableSpec | null
 
   /**
    * An open blackjack session: the chips in front of you and the table you sat
@@ -355,6 +358,8 @@ export interface ProfileState {
   dismissGettingStarted: () => void
   /** Remember the table they just built. */
   setCustomTable: (spec: CustomTableSpec) => void
+  /** Remember the bots they just sat down with. */
+  setBotTable: (spec: BotTableSpec) => void
   setBlackjack: (session: BlackjackSession | null) => void
   /** Fold a hand's observed tendencies into each character's career record. */
   mergeCastStats: (deltas: Record<string, Partial<SeatStats>>) => void
@@ -488,7 +493,7 @@ export function plainWhere(s: Worn, gone: (id: string) => boolean): Partial<Worn
   }
 }
 
-export const PERSIST_VERSION = 40
+export const PERSIST_VERSION = 41
 const PERSIST_KEY = 'pip.profile'
 
 /** A kind you have never answered a spot from. */
@@ -541,6 +546,7 @@ export const useProfile = create<ProfileState>()(
       drills: {},
       escrow: null,
       customTable: null,
+      botTable: null,
       reviewStats: emptyReviewStats(),
       blackjack: null,
       taste: null,
@@ -588,6 +594,7 @@ export const useProfile = create<ProfileState>()(
       setCameFromFreeroll: (value) => set({ cameFromFreeroll: value }),
       dismissGettingStarted: () => set({ gettingStartedDismissed: true }),
       setCustomTable: (spec) => set({ customTable: spec }),
+      setBotTable: (spec) => set({ botTable: spec }),
       setBlackjack: (session) => set({ blackjack: session }),
       mergeCastStats: (deltas) =>
         set((s) => {
@@ -881,6 +888,7 @@ export const useProfile = create<ProfileState>()(
           drills: {},
           escrow: null,
           customTable: null,
+          botTable: null,
           reviewStats: emptyReviewStats(),
           blackjack: null,
           taste: null,
@@ -1129,6 +1137,8 @@ export function migrateProfile(persisted: unknown, fromVersion: number): Profile
   if (fromVersion < 39) {
     s.rating = { ...parseRating(s.rating), peak: null, history: [], dayStart: null }
   }
+  // v40 → v41: Play bots remembers who you picked. Nobody has picked anybody yet.
+  if (fromVersion < 41) s.botTable = null
   // v39 → v40: raises before the flop, counted once a hand (lib/reads), for the
   // report's comparison with a strong player. Nothing counted so far says which
   // hands were raised, so both counters start at zero.

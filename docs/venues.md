@@ -220,6 +220,9 @@ coordination and there is no pending-challenge object for sync to reconcile. The
 comes from the highest ladder venue you have actually **won**, stepped down if your Roll
 can't cover the buy-in.
 
+**The tile on Home is Play bots now** (2026-12-23): the challenger waits at the top of
+`/game/bots`, and leads Home when `nextUp` picks it.
+
 **The way in is the card, not the URL.** These tables are in `ALL_VENUES`, so they
 resolve and they prerender, because the card's link would 404 under static export
 otherwise. Reaching one any other way is turned around: `PlayClient` sends you back to

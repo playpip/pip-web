@@ -67,12 +67,12 @@ function featureOptions(features: AvatarFeatures | undefined): Record<string, un
   return options
 }
 
-function create(spec: AvatarSpec, size: number) {
+function create(spec: AvatarSpec, size: number, radius = 50) {
   return createAvatar(notionists, {
     seed: spec.seed,
     size,
     backgroundColor: [spec.backgroundColor],
-    radius: 50,
+    radius,
     ...featureOptions(spec.features),
   })
 }
@@ -169,6 +169,15 @@ export function accentFromSwatch(swatch: string): string {
       .toString(16)
       .padStart(2, '0')
   return `#${to(rr)}${to(gg)}${to(bb)}`
+}
+
+/**
+ * The face as a cut-out with nothing behind it and square corners, for standing
+ * on a panel of its own. The round one's mask would slice the shoulders off.
+ */
+export function avatarCutoutUri(spec: AvatarSpec, size = 96): string {
+  const svg = create({ ...spec, backgroundColor: 'transparent' }, size, 0).toString()
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`
 }
 
 /** A random face and swatch, for a player who has not made one yet. */

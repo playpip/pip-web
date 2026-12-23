@@ -22,7 +22,7 @@ got?* and *Which hand wins?* — every written guide, the odds calculator, and s
 
 Behind the check: **every side table**, every game that is not Hold'em (Pot-Limit Omaha,
 Short Deck, Omaha Hi-Lo and blackjack; Five-Card Draw was one until it went free on
-2026-12-20), build-your-own-table, eight more
+2026-12-20), build-your-own-table, most of the roster at Play bots (below), eight more
 drill kinds (including the practice packs *Open or fold*, *Calling the river*, *Bet or check* and *Shove or fold*) plus the play-it-out mode, the across-sessions play report, the game review past one a day,
 spectating after you bust, **building your avatar feature by feature** (below), **Lessons with Webb** from Level 2 up (interactive lessons on the felt — see below), the members' shelf, and **multiplayer**: opening a private room for friends (camera and mic included) and quick match. Joining a member's room with a code needs only a free account (see below and [multiplayer.md](./multiplayer.md)).
 
@@ -168,6 +168,23 @@ are left out: neither is one game you sit down to and finish. **Lessons are left
 - **What the cards say.** While unspent, the side-tables card reads *Free today* and opens
   like a member's, and the dialog says it is today's one. Once spent, the normal lock, with *Your free
   game today is used. Join for every table.* Copy lives in `TASTE_COPY`.
+
+## Play bots: six free, the rest with the membership (2026-12-23)
+
+`/game/bots` lists forty opponents by rating, and you pick who sits down. **Six are free for
+everybody: three beginners, two intermediate, one advanced** (`free` in `config/bots.ts`).
+The shape is chess.com's, which gives some of its bots away across the levels and locks the
+rest: a free player can find a fair game wherever they are, most of the free ones are where
+new players start, and the locked faces are in plain sight beside them.
+
+- **It took nothing away.** The tile replaced the standing challenger's on Home. The
+  challenger is at the top of the page it opens, still free, still paying 2.5x and still the
+  one way to earn a scalp, and `nextUp` still leads Home with it when it is the best offer.
+- **A locked bot is not sold on its own**, and is not one of the free member games a day:
+  there is a free bot at every level every day. The tap goes to `/membership?for=bots`.
+- **One locked bot makes it a member's table** (`membersOnly` on `botsVenue`), asked by
+  `refuseSitDown` on the way in like any other. A game under way finishes whatever happens.
+- **A free bot stays free** (rule 1).
 
 ## Quick games (2026-11-04)
 

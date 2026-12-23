@@ -341,6 +341,17 @@ export const MEMBERSHIP_FEATURES: readonly MembershipFeature[] = [
     place: { href: '/game/custom', name: 'the table builder' },
   },
   {
+    // Play bots (Will, 2026-12-23). Some of every level are free (`free` in
+    // config/bots.ts), and so is the standing challenger. tests/bots.test.ts
+    // holds the counts in the blurb to the roster.
+    id: 'bots',
+    title: 'Every bot',
+    blurb:
+      'Forty players from beginner to advanced, each showing the Pip Rating they play at. Pick one and play them one-on-one, or fill a table with up to seven, for chips or for nothing. Six of them are free for everyone, with some at every level; the membership opens the rest.',
+    shipped: true,
+    place: { href: '/game/bots', name: 'the bots' },
+  },
+  {
     id: 'omaha',
     title: 'Pot-Limit Omaha',
     blurb:

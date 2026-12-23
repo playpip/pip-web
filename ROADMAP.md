@@ -102,6 +102,7 @@ not Hold'em (Pot-Limit Omaha, Short Deck, Omaha Hi-Lo, Five-Card Draw, blackjack
 mode; the practice packs "Calling the river", "Open or fold", "Bet or check" and "Shove or
 fold"; the interactive lessons with
 Webb from Level 2 up; Deep Stack at five prices, with three regulars of its own; build-your-own-table;
+most of the forty opponents at Play bots (six are free, some at every level);
 a report that reads your play across every hand you have ever played; watching a
 tournament out after you bust; the game review past one a day (one full review a day
 and the summary of every game are free); the breakdown of your Pip Rating (the

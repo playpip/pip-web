@@ -231,7 +231,14 @@ function SidebarBody({ onGo }: { onGo?: () => void }) {
       href: '/game/ladder',
       label: 'Tables',
       icon: MapIcon,
-      also: ['/game/table', '/game/rail', '/game/side', '/game/blackjack', '/game/custom'],
+      also: [
+        '/game/table',
+        '/game/rail',
+        '/game/side',
+        '/game/blackjack',
+        '/game/custom',
+        '/game/bots',
+      ],
       except: [tablePagePath(THE_DAILY)],
     },
     // The Daily had no way in but its tile on Home (2026-12-20).

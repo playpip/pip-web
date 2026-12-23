@@ -19,7 +19,7 @@ import { hasPlaceholderName } from '@/lib/newPlayer'
 import { useProfile } from '@/store/profile'
 import { ShopDialog } from './ShopDialog'
 import { ShopWant } from './ShopWant'
-import { ChallengeCard } from './ChallengeCard'
+import { BotsCard } from './BotsCard'
 import { CategoryCard } from './CategoryCard'
 import { LadderStrip } from './LadderStrip'
 import { NextUpCard } from './NextUpCard'
@@ -29,6 +29,7 @@ import { YourGames } from './YourGames'
 import { HomeNumber } from './HomeNumber'
 import { HomePlay } from './HomePlay'
 import { SIDE_SHELF, RING_TABLES, THE_DAILY, tablePagePath, venueById } from '@/config/venues'
+import { BOTS_VENUE_ID, openBotTable } from '@/config/bots'
 import { CUSTOM_VENUE_ID, customVenue } from '@/config/customTable'
 import { loadTableSnapshot } from '@/store/game'
 import { dailyDateKey, dailyNumber, dailyShareText, ordinal } from '@/lib/daily'
@@ -40,7 +41,6 @@ import { LobbyEmail } from './LobbyEmail'
 import { LastWeekLine } from './LastWeekLine'
 import { RegularsCard } from './RegularsCard'
 import { nextUp, quickPlay } from '@/lib/nextUp'
-import { challengeOnOffer } from '@/lib/sitDown'
 import { deviceId } from '@/lib/sync/client'
 import { characterById } from '@/config/cast'
 import { accentFromSwatch } from '@/lib/avatar'
@@ -89,11 +89,11 @@ export function Home() {
       ? customTable
         ? customVenue(customTable)
         : undefined
-      : venueById(openTable.venueId)
+      : openTable.venueId === BOTS_VENUE_ID
+        ? openBotTable(openTable)
+        : venueById(openTable.venueId)
   // Somewhere to dip into for ten minutes, when the Roll can stand one.
   const quick = sitDown ? quickPlay(sitDown, deviceId()) : null
-  // Who is waiting, derived here for the same reason.
-  const challenge = sitDown ? challengeOnOffer(sitDown, deviceId()) : null
   const hour = hydrated ? new Date().getHours() : 12
   // The player's own colour — worn by the ambient backdrop and the sparkline.
   const accent = avatar ? accentFromSwatch(avatar.backgroundColor) : 'var(--color-pip)'
@@ -251,11 +251,9 @@ export function Home() {
             **The Daily lives here and only here** (Will, 2026-09-20). It is a
             once-a-day novelty rather than a step up, so it never takes the hero
             slot — and this is where its state is worth reading anyway: played,
-            placed, or waiting on today. The challenger is dropped from the row only
-            on the rare turn it *is* the hero, because the same face twice down
-            one screen reads as the app repeating itself. The grid keeps its
-            column count either way, so the tiles never resize — a short row
-            ends in a gap instead. */}
+            placed, or waiting on today. **Play bots** took the challenger's tile
+            (Will, 2026-12-23): the challenger waits on the page it opens, and
+            still leads this screen when `nextUp` picks it. */}
         {/* Columns by the room the row has in rem, not by the viewport, so a
             bigger text size takes the tiles to one per row on a phone rather
             than halving titles that no longer fit. 19rem and 43rem land where
@@ -295,9 +293,7 @@ export function Home() {
               delay={0.2}
             />
             {hydrated && <DailyTile delay={0.25} />}
-            {challenge && pick?.kind !== 'challenge' && (
-              <ChallengeCard challenge={challenge} delay={0.3} />
-            )}
+            <BotsCard delay={0.3} />
             {/* Opened by a 21-day streak (lib/dailyReward); absent until then. */}
             {hydrated && <RegularsCard delay={0.32} />}
           </div>

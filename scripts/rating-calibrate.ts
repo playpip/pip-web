@@ -9,6 +9,9 @@
 //   pnpm rating-calibrate --ai wpf5         # the tables play another AI version (ai/versions.ts)
 //   pnpm rating-calibrate --wobble          # how far the rolling rating swings once it has settled,
 //                                           # for a memory of 300, 600 and 1,000 decisions
+//   pnpm rating-calibrate --bots            # every bot at Play bots, heads-up against three rungs
+//   pnpm rating-calibrate --bots nigel,webb # just these (config/bots.ts `share` is the fifth column; the last is
+//                                           # the blinds at stake, for pooling seeds)
 //   pnpm rating-calibrate --read ranged     # an experiment: price calls and folds against the
 //                                           # weighted ranges the top tables' AI reads, not the
 //                                           # one selectivity number the grader ships with
@@ -32,6 +35,7 @@
 // They are the floor of the scale, and the proxies are its middle.
 
 import { blindsAt } from '@/config/blinds'
+import { BOTS, botProfile, FRIENDLY_TABLE } from '@/config/bots'
 import { RING_TABLES, VENUES, type Venue } from '@/config/venues'
 import { scoreDecisions } from '@/lib/coach'
 import {
@@ -62,13 +66,21 @@ const aiVersion = process.argv.includes('--ai')
 
 /** What a table's players play: as the store seats them, or the version `--ai` names. */
 const seated = (venue: Venue): AiProfile =>
-  aiVersion ? versionProfile(aiVersion, venue.ai) : tableAi(venue.ai, venue)
+  quick(aiVersion ? versionProfile(aiVersion, venue.ai) : tableAi(venue.ai, venue))
 
 /** A table's own regular in the hero's chair: its AI as the store plays it, reads and all. */
 const regular =
   (venue: Venue): Hero =>
   (state, rng, memory) =>
     decideAction(state, seated(venue), rng, memory)
+
+/**
+ * `--bots` deals enough hands to need the fast showdown (`lib/poker/rank7`),
+ * which orders hands exactly as the slow one does.
+ */
+const fast = process.argv.includes('--bots')
+const quick = (ai: AiProfile): AiProfile =>
+  fast ? { ...ai, experiment: { fastShowdown: true, ...ai.experiment } } : ai
 
 const HEROES: Record<string, Hero> = { ...SCRIPTED_HEROES }
 
@@ -218,7 +230,7 @@ function measure(venue: Venue, hero: Hero, hands: number, seed: number) {
         memory,
       )
       dealt++
-      const graded = scoreDecisions(record, { max: 8 })
+      const graded = scoreDecisions(record, { max: 8, fastShowdown: fast })
         .filter(isGraded)
         .map((s) => {
           const equity = ranged.get(s.eventIndex)
@@ -227,7 +239,7 @@ function measure(venue: Venue, hero: Hero, hands: number, seed: number) {
             : { ...s, equity, margin: s.scale * (equity - s.required) }
         })
         .map((s) => gradeDecision(s, record.bigBlind))
-      for (const d of ratedDecisionsOf(record, graded)) {
+      for (const d of ratedDecisionsOf(record, graded, fast)) {
         losses.push(d.loss)
         const k = kinds.get(d.kind) ?? { n: 0, loss: 0 }
         kinds.set(d.kind, { n: k.n + 1, loss: k.loss + d.loss })
@@ -255,6 +267,7 @@ function measure(venue: Venue, hero: Hero, hands: number, seed: number) {
     mean,
     perHand: total / Math.max(1, dealt),
     perPot: total / Math.max(1, potBb),
+    stake: potBb,
     // The play's own number: the experience cap is about time, not skill.
     ewRating: rawRatingOf(core),
     // The middle 80% of the settled rolling rating, per memory.
@@ -283,6 +296,42 @@ const venues = [...VENUES, ...RING_TABLES].filter((v) => venueIds.includes(v.id)
 // The ladder's and the Rail's own regulars, seated as the hero: `ai:<id>` at
 // any table, or `--hero regulars` for each table's own at their own table.
 for (const v of [...VENUES, ...RING_TABLES]) HEROES[`ai:${v.id}`] = regular(v)
+
+// A bot is rated heads-up at a friendly table's shape, against a soft, a middling
+// and a hard rung in turn, so its number does not depend on who it was picked to
+// play. The share is everything it gave away over everything at stake.
+const YARDSTICKS = ['garage', 'casino', 'mainevent']
+if (process.argv.includes('--bots')) {
+  const names = process.argv[process.argv.indexOf('--bots') + 1]?.split(',') ?? []
+  const picked = BOTS.filter((b) => names.includes(b.id))
+  for (const bot of picked.length > 0 ? picked : BOTS) {
+    const ai = botProfile(bot)
+    const profile = quick(tableAi(ai, { ai }))
+    const hero: Hero = (state, rng, memory) => decideAction(state, profile, rng, memory)
+    let given = 0
+    let stake = 0
+    const each: number[] = []
+    for (const id of YARDSTICKS) {
+      const rung = VENUES.find((v) => v.id === id) as Venue
+      const r = measure({ ...FRIENDLY_TABLE, ai: rung.ai }, hero, hands, seed)
+      given += r.perPot * r.stake
+      stake += r.stake
+      each.push(ratingFromLoss(r.perPot))
+    }
+    const share = given / stake
+    console.log(
+      [
+        bot.id,
+        bot.skill,
+        each.join(' '),
+        ratingFromLoss(share),
+        share.toFixed(5),
+        Math.round(stake),
+      ].join('\t'),
+    )
+  }
+  process.exit(0)
+}
 
 for (const venue of venues) {
   const heroes: [string, Hero][] =

@@ -98,6 +98,7 @@ import { cn } from '@/lib/utils'
 const ART: Record<string, { art: string; accent: string; category?: boolean }> = {
   'side-tables': { art: 'redeye', accent: '#E06D8C' },
   rooms: { art: 'deepstack-750', accent: '#B5835A' },
+  bots: { art: 'duel', accent: '#8F9DB8' },
   omaha: { art: 'bigpot', accent: '#5B7FC7' },
   shortdeck: { art: 'shortdeck-1000', accent: '#D95F43' },
   hilo: { art: 'hilo-2000', accent: '#4FB477' },

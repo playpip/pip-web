@@ -67,6 +67,8 @@ only, no pop-ups, no fake felt.
   membership's. Every written guide stays free.
 - **More than Hold'em** (membership) — Pot-Limit Omaha, Short Deck, Omaha Hi-Lo,
   Five-Card Draw and blackjack. Same engine, genuinely different games.
+- **Play bots** — forty opponents from beginner to advanced, each showing the rating they
+  play at. Take one on, or fill a table. Six are free.
 - **Build your own table** — seats, stakes, stack depth, blind speed, bounty, and
   which regulars sit down. The opposition still comes from the buy-in, so you
   can't build yourself an easy game.

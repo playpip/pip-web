@@ -148,6 +148,7 @@ interface Back {
  */
 function useBack(fallback: Back): Back {
   const from = useSearchParams().get('from')
+  if (from === 'bots') return { href: '/game/bots', label: 'Bots' }
   return from === 'home' ? { href: '/game', label: 'Menu' } : fallback
 }
 

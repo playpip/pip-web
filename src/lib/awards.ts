@@ -421,7 +421,10 @@ export function detectAwards(ctx: AwardContext, owned: Record<string, number>): 
   if (ctx.heroWon && ctx.showdown && isAceKing(ctx.heroHole)) add('moment-bigslick')
   if (ctx.knockedOut) add('moment-knockout')
   if (ctx.knockedOut && ctx.eliminatedCount >= 2) add('moment-doubleko')
-  if (ctx.tournamentWon && ctx.venue.freeroll !== true) {
+  // Not at a friendly table: it is free and softest first, so a chip for winning
+  // one would be a chip for asking.
+  const counts = ctx.venue.freeroll !== true && ctx.venue.friendly !== true
+  if (ctx.tournamentWon && counts) {
     if (ctx.lowestStack <= ctx.startingStack / 10) add('moment-comeback')
     if (ctx.lowestStack <= ctx.bigBlind) add('moment-chipandchair')
   }
@@ -434,7 +437,7 @@ export function detectAwards(ctx: AwardContext, owned: Record<string, number>): 
   }
 
   // Venue + comeback chips fire on taking the table down (ladder venues only).
-  if (ctx.tournamentWon && ctx.venue.freeroll !== true) {
+  if (ctx.tournamentWon && counts) {
     add(`venue-${ctx.venue.id}`)
     if (ctx.cameFromFreeroll) add('journey-kitchen')
   }

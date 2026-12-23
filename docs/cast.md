@@ -30,7 +30,8 @@ Each `Character` in `src/config/cast.ts`:
 - **`only`** — pins a character to specific venues instead: Uncle Ray hosts the
   Kitchen Table; Sable is the Vault's boss; Bev, Dez and Winnie keep the member
   rooms; Maud keeps the Regulars' Table, which a 21-day streak opens (docs/daily-reward.md).
-  Pinned characters never wander.
+  Pinned characters never wander. Fourteen more are pinned to Play bots (`only: ['bots']`,
+  below), so the ladder's rosters, the Daily's draw and the scalp shelf stay as they were.
 - **`delta`**: nudges (±0.2 max) over the venue's `AiProfile`
   (tightness / aggression / bluff). **The venue owns difficulty** — `skill` and
   `iterations` are never touched, so the ladder curve is exactly as tuned.
@@ -68,6 +69,29 @@ not entered into the draw, because the point of naming somebody is that they
 turn up — then shuffles the venue's roster for the chairs that are left (top-up
 from the wider cast is a safety net, tested). Pass a seeded rng for a
 reproducible table — the Daily Deal does.
+
+### The other exception: Play bots
+
+At `/game/bots` (Will, 2026-12-23) you pick who sits down: one bot, or up to seven. There is
+no room to set the standard, so **each bot has a skill of their own** (`config/bots.ts`) and
+plays it whoever else is at the table (`Venue.seatAi`, read first by `profileFor`; `tableAi`
+reads the seat's skill there, not the table's). They have no quiet or loud nights: a bot is
+the game its rating was measured on.
+
+- **The roster is 40**: the 26 who roam the ladder and 14 who sit only here, eight of them
+  beginners, because the ladder's softest room starts at about 600. Everyone keeps the
+  `delta` and `habit` their bio describes.
+- **The rating on the card is measured, never typed.** `pnpm rating-calibrate --bots` plays
+  each one heads-up against the Garage's, the Casino's and the Main Event's AI and prints the
+  share of the stake they gave away; `config/bots.ts` holds that share and the scale turns it
+  into the number (see [rating.md](./rating.md)). To move a bot, change its `skill` and measure
+  again. The level (Beginner, Intermediate, Advanced) is read off the rating.
+- **Friendly or for chips.** A friendly game costs nothing and pays nothing. For chips it is a
+  winner-takes-all table at a ladder price, no dearer than the rung that plays as well as the
+  **weakest** bot picked (`stakesFor`), so beginners cannot be played for the Main Event's
+  prize.
+- **Six are free**, some at every level; the rest come with the membership
+  ([membership.md](./membership.md)).
 
 ## Career records
 
@@ -166,18 +190,19 @@ invitations nobody can ever accept.
 - No long-term progression or grudges — tendencies are observed, not scripted arcs.
   A nightly form changes how much, never which way.
 - No dialogue *at* the player mid-hand; talk never interrupts a decision.
-- **No character is inventory.** You cannot buy one, collect one, or unlock one
-  individually, and there is no roster to complete.
+- **No character is sold on their own.** You cannot buy one or collect one, and there is no
+  roster to complete. The membership opens everybody at Play bots at once (Will, 2026-12-23);
+  nobody has a price, and a locked face says only that it comes with the membership.
 
   This used to read "no paid or unlockable characters", and three of them now live
-  behind the membership — Bev, Dez and Winnie keep the member rooms. The line has been
-  corrected rather than quietly reinterpreted. **The distinction that survives, and the
-  one that matters:** what the membership sells is a *room*, and a room has regulars the
-  way every other room does. Nobody is priced, listed or sold, and no free player's
-  collection gets longer because they exist — they are pinned, so `challengeable`
-  excludes them and the scalp shelf still reads `0 of 22`. `tests/challenge.test.ts`
-  pins that number, and if a future member character is not pinned **the fix is to pin
-  them, not to raise the 22**. See [membership.md](./membership.md).
+  behind the membership — Bev, Dez and Winnie keep the member rooms. Then it said the
+  membership sells a *room* and never a face, and Play bots is a list of faces, so it was
+  reworded again rather than quietly reinterpreted. **What survives both times:** no free
+  player's collection gets longer because a member character exists. They are pinned, so
+  `challengeable` excludes them, and every regular a free player could meet before is still
+  met free, on the ladder and as a challenger. `tests/challenge.test.ts` pins the scalp
+  count, and if a future member character is not pinned **the fix is to pin them, not to
+  raise the number**. See [membership.md](./membership.md).
 
 ## Where to make changes
 
@@ -185,6 +210,7 @@ invitations nobody can ever accept.
 |-----------------|------|
 | Add/rewrite a character, bio, lines | `src/config/cast.ts` (+ `tests/cast.test.ts` and `tests/challenge.test.ts` coverage holds) |
 | Where a character plays | `bands` / `only` on the character |
+| Who is at Play bots, how well they play, who is free | `BOTS` in `src/config/bots.ts`, then `pnpm rating-calibrate --bots` |
 | A character's habit | `habit` on the character; sizes in `HABIT` (`config/aiGates.ts`) |
 | How far a form leans, how often | `FORM_SCALE` / `FORM_WEIGHTS` in `src/config/cast.ts` (keep the weighted scale at 1; `tests/castForm.test.ts`) |
 | Talk frequency / moments | `maybeTalk` + call sites in `src/store/game.ts` |
