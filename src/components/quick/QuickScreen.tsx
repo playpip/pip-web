@@ -18,6 +18,8 @@ import type { QuickRoundView } from '@/lib/useQuickRound'
 import { formatChips } from '@/lib/useMoney'
 import { sound } from '@/lib/sound'
 import { cn } from '@/lib/utils'
+import { OpenTablePrompt } from '@/components/table/OpenTablePrompt'
+import { seatOrAsk } from '@/store/openTable'
 
 /** A score as the game writes it: "412", or "1,280 chips". */
 export function formatScore(game: QuickGame, score: number): string {
@@ -125,15 +127,21 @@ function StartButtons({
 }) {
   return (
     <div className="flex flex-col gap-2.5">
+      <OpenTablePrompt to={game.id} />
       {options.map((option) => (
         <button
           key={option.label}
           type="button"
           onClick={() => {
-            if (!view.begin()) return
-            sound.play('call')
-            QUICK_EVENTS[game.id]?.started()
-            option.start()
+            const begin = () => {
+              if (!view.begin()) return
+              sound.play('call')
+              QUICK_EVENTS[game.id]?.started()
+              option.start()
+            }
+            // Solitaire is not a table, so it leaves a game in progress alone.
+            if (game.id === 'solitaire') begin()
+            else seatOrAsk(game.id, begin)
           }}
           className={cn(
             'flex w-full items-center justify-center gap-1.5 rounded-2xl py-3.5 text-base font-semibold transition active:scale-[0.98]',

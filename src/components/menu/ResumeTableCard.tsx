@@ -1,11 +1,14 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { VenueArt } from './VenueArt'
+import { TableCover } from './TableCover'
 import { WideTableCard } from './wideTableCard'
+import { characterById } from '@/config/cast'
 import type { Venue } from '@/config/venues'
+import { isChallengeTable } from '@/lib/challenge'
 import type { TableSnapshot } from '@/store/game'
 import { useMoney } from '@/lib/useMoney'
+import { openTablePath } from '@/lib/openTable'
 import { sound } from '@/lib/sound'
 
 /**
@@ -19,7 +22,8 @@ import { sound } from '@/lib/sound'
  * way back to the chips sitting on it.
  *
  * No info dialog: the buy-in was confirmed when you sat down, so one tap goes
- * straight back to the felt.
+ * straight back to the felt. The line says what you bought in for, because the
+ * Roll above is short by exactly that and nothing else on Home says why.
  */
 export function ResumeTableCard({
   venue,
@@ -33,19 +37,30 @@ export function ResumeTableCard({
   const router = useRouter()
   const money = useMoney()
   const stack = snapshot.seats.find((s) => s.isHuman)?.stack
+  const boughtIn = snapshot.cashInvested ?? venue.buyIn
+  const line = [
+    boughtIn > 0 && `Bought in for ${money(boughtIn)}`,
+    stack !== undefined && `Your stack: ${money(stack)}`,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+  // A challenge is one person's: the table wears their face, as it did on the way in.
+  const opponent = isChallengeTable(venue)
+    ? snapshot.seats.find((s) => !s.isHuman)?.characterId
+    : undefined
 
   return (
     <WideTableCard
-      eyebrow="Your table"
+      eyebrow="Game in progress"
       title={venue.name}
-      line={stack === undefined ? 'Game in progress' : `Your stack: ${money(stack)}`}
+      line={line}
       cover={
-        <VenueArt id={venue.id} accent={venue.accent} className="absolute inset-0 size-full" />
+        <TableCover venue={venue} challenger={opponent ? characterById(opponent) : undefined} />
       }
       cta="Back to table"
       onOpen={() => {
         sound.play('tap')
-        router.push(`/play/${snapshot.venueId}`)
+        router.push(openTablePath(snapshot.venueId))
       }}
       delay={delay}
     />

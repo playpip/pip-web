@@ -22,8 +22,7 @@ import { PageShell } from '@/components/PageShell'
 import { Splash } from '@/components/Splash'
 import { LimitCard } from '@/components/membership/LimitCard'
 import { Segmented } from '@/components/ui/segmented'
-import { CategoryArt } from './CategoryArt'
-import { ChallengerFace } from './ChallengerFace'
+import { TableCover } from './TableCover'
 import { VenueArt } from './VenueArt'
 import { MEMBERS_ONLY_NOTE, memberLocked } from './VenueBrowser'
 import { useRequireProfile } from './useRequireProfile'
@@ -407,19 +406,6 @@ function VenueFacts({
   )
 }
 
-/** The cover: a face for a challenger, the room's own painting otherwise. */
-function cover(
-  venue: Venue,
-  accent: string,
-  challenger?: React.ComponentProps<typeof ChallengerFace>['character'],
-) {
-  const art = 'absolute inset-0 size-full'
-  if (challenger) return <ChallengerFace character={challenger} accent={accent} className={art} />
-  if (venue.cash || venue.daily)
-    return <CategoryArt id={venue.id} accent={accent} className={art} />
-  return <VenueArt id={venue.id} accent={accent} className={art} />
-}
-
 // --- one table ---------------------------------------------------------------
 
 /** Where a table's page goes back to when nothing says otherwise. */
@@ -473,7 +459,7 @@ function VenueScreenBody({ id }: { id: string }) {
   return (
     <Screen back={homeOf(venue)} title={name}>
       <TableCard
-        art={cover(venue, venue.accent, challenger)}
+        art={<TableCover venue={venue} challenger={challenger} />}
         accent={venue.accent}
         kicker={challenger ? venue.name : venueTag(venue)}
         name={name}

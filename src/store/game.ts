@@ -22,6 +22,7 @@ import {
   reviewableVenue,
   type Venue,
 } from '@/config/venues'
+import { openTableStack } from '@/lib/openTable'
 import { ratingOf } from '@/lib/rating'
 import { ratingEnabled } from '@/lib/rating/local'
 import { rateHand } from '@/lib/rating/rate'
@@ -347,9 +348,62 @@ function saveTableSnapshot(snap: TableSnapshot) {
   }
 }
 
-/** Forget the unfinished table at this venue, if there is one, before starting another there. */
-export function dropOpenTable(venueId: string) {
-  if (loadTableSnapshot()?.venueId === venueId) clearTableSnapshot()
+/** Nobody sat anywhere. */
+const NO_TABLE = {
+  venue: null,
+  seats: [],
+  hand: null,
+  status: 'idle' as const,
+  buttonSeatId: null,
+  heroEquity: null,
+  aiThinkingId: null,
+  message: null,
+  place: null,
+  smallBlind: 0,
+  bigBlind: 0,
+  blindLevel: 0,
+  handIndex: 0,
+  lastHand: null,
+  lastDecisions: [],
+  lastRead: null,
+  newAwards: [],
+  lastBounty: 0,
+  seatStats: {},
+  recap: null,
+  talk: null,
+  cashInvested: 0,
+  score: null,
+}
+
+/**
+ * Stop the table in memory and leave the saved one alone. Walking off the felt
+ * without leaving keeps its timers running, and it must hold still while the
+ * player is asked about it (store/openTable).
+ */
+export function parkTable() {
+  clearTimers()
+  useGame.setState(NO_TABLE)
+}
+
+/**
+ * Stand up from the unfinished table without going back to it: the same cash-out,
+ * and the same end to its review session, as leaving from the felt.
+ */
+export function standUpFromOpenTable(venue: Venue) {
+  const snapshot = loadTableSnapshot()
+  if (snapshot?.venueId !== venue.id) return
+  const paid = cashOutValue(venue, openTableStack(snapshot))
+  parkTable()
+  clearTableSnapshot()
+  useProfile.getState().adjustRoll(paid)
+  useProfile.getState().recordRollPoint()
+  if (loadReview()?.venueId === venue.id) {
+    endReviewSession({
+      kind: 'stood-up',
+      rollDelta: paid - (snapshot.cashInvested ?? venue.buyIn),
+    })
+    queueGameUpload(true)
+  }
 }
 
 function clearTableSnapshot() {
@@ -1605,31 +1659,7 @@ export const useGame = create<GameState>((set, get) => {
         })
         queueGameUpload(true)
       }
-      set({
-        venue: null,
-        seats: [],
-        hand: null,
-        status: 'idle',
-        buttonSeatId: null,
-        heroEquity: null,
-        aiThinkingId: null,
-        message: null,
-        place: null,
-        smallBlind: 0,
-        bigBlind: 0,
-        blindLevel: 0,
-        handIndex: 0,
-        lastHand: null,
-        lastDecisions: [],
-        lastRead: null,
-        newAwards: [],
-        lastBounty: 0,
-        seatStats: {},
-        recap: null,
-        talk: null,
-        cashInvested: 0,
-        score: null,
-      })
+      set(NO_TABLE)
     },
   }
 })

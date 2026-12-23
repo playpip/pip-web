@@ -106,7 +106,9 @@ decode to null and get a friendly empty state.
 **Refresh-proofing**: the live table is snapshotted to localStorage (`pip.table`)
 at every deal and hand end; the play page resumes an interrupted table instead of
 buying in again (a mid-hand refresh re-deals that hand from its start). The
-snapshot is cleared on leave, bust, and win. It also carries the run's recap
+snapshot is cleared on leave, bust, and win. There is one at a time, so sitting
+down with a game open somewhere else asks first (`store/openTable`): go back to it,
+or leave it on the same cash-out as leaving from the felt. The snapshot also carries the run's recap
 tally (`RunTally`), so a reload does not produce a recap of half a run.
 
 ## The end-of-run recap

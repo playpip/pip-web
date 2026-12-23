@@ -17,6 +17,7 @@ import { Play } from 'lucide-react'
 import { tablePagePath, type Venue } from '@/config/venues'
 import { track } from '@/lib/analytics'
 import type { NextUp } from '@/lib/nextUp'
+import { openTablePath } from '@/lib/openTable'
 import { sound } from '@/lib/sound'
 import type { TableSnapshot } from '@/store/game'
 
@@ -25,7 +26,8 @@ export function homePlay(
   pick: NextUp | null,
   open: { venue: Venue; snapshot: TableSnapshot } | null,
 ): { label: string; href: string } | null {
-  if (open) return { label: `Back to ${open.venue.name}`, href: `/play/${open.snapshot.venueId}` }
+  if (open)
+    return { label: `Back to ${open.venue.name}`, href: openTablePath(open.snapshot.venueId) }
   if (!pick) return null
   const name = pick.challenge ? pick.challenge.character.name : pick.venue.name
   return { label: `Play ${name}`, href: tablePagePath(pick.venue, 'home') }

@@ -22,6 +22,7 @@ import { Splash } from '@/components/Splash'
 import { Segmented } from '@/components/ui/segmented'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
 import {
+  BOTS_VENUE_ID,
   BOT_BOUNTIES,
   BOT_DEPTHS,
   BOT_LEVELS,
@@ -59,7 +60,9 @@ import { useMoney } from '@/lib/useMoney'
 import { useSpendableRoll } from '@/lib/useSpendableRoll'
 import { cn } from '@/lib/utils'
 import { useEntitlement } from '@/store/entitlement'
-import { dropOpenTable, loadTableSnapshot } from '@/store/game'
+import { OpenTablePrompt } from '@/components/table/OpenTablePrompt'
+import { loadTableSnapshot } from '@/store/game'
+import { seatOrAsk } from '@/store/openTable'
 import { useProfile } from '@/store/profile'
 
 const HEADS_UP = 0
@@ -164,9 +167,15 @@ export function PlayBots() {
       sound.play('call')
       // A game left open at this table was these seats under the last picks, and
       // the route would sit you back down at it.
-      dropOpenTable(botsVenue(spec).id)
-      useProfile.getState().setBotTable(spec)
-      router.push(`/play/${botsVenue(spec).id}`)
+      const { id } = botsVenue(spec)
+      seatOrAsk(
+        id,
+        () => {
+          useProfile.getState().setBotTable(spec)
+          router.push(`/play/${id}`)
+        },
+        true,
+      )
     },
   }
 
@@ -178,6 +187,7 @@ export function PlayBots() {
       <div className="flex flex-1 flex-col gap-6 lg:flex-row lg:items-start lg:gap-8">
         <div className="flex min-w-0 flex-1 flex-col gap-6">
           <OpenGame />
+          <OpenTablePrompt to={BOTS_VENUE_ID} />
           <div className="lg:hidden">
             <ModePicker setup={setup} />
           </div>

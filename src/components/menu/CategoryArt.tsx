@@ -370,6 +370,11 @@ const CATEGORY_IMAGES: Record<string, string> = {
   'ring-gold': '/menu/ring-gold.jpg',
 }
 
+/** The tile's painting, or undefined where it has none. */
+export function categoryImage(id: string): string | undefined {
+  return CATEGORY_IMAGES[id]
+}
+
 export function CategoryArt({
   id,
   accent,

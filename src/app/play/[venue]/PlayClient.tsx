@@ -3,9 +3,11 @@
 import { useEffect, useRef } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { Table } from '@/components/table/Table'
+import { OpenTablePrompt } from '@/components/table/OpenTablePrompt'
 import { Splash } from '@/components/Splash'
 import { useProfile } from '@/store/profile'
 import { useGame, loadTableSnapshot } from '@/store/game'
+import { seatOrAsk } from '@/store/openTable'
 import { THE_DAILY, dailyOn, membershipForVenue, venueById, withSeats } from '@/config/venues'
 import { membershipFor } from '@/config/membership'
 import { CUSTOM_VENUE_ID, customVenue, refuseCustomTable } from '@/config/customTable'
@@ -145,27 +147,39 @@ export function PlayClient() {
       return
     }
 
-    if (tasting && !profile.spendTaste(today, { kind: 'table', id: venue.id })) {
-      router.replace(membershipForVenue(venue) ?? membershipFor('side-tables'))
-      return
-    }
+    // A game open at another table is asked about before this one replaces it,
+    // and before today's free member game is spent on the seat.
+    const { avatar } = profile
+    const seat = () => {
+      if (tasting && !profile.spendTaste(today, { kind: 'table', id: venue.id })) {
+        router.replace(membershipForVenue(venue) ?? membershipFor('side-tables'))
+        return
+      }
 
-    // Membership is handed to the table here rather than read inside it: the
-    // game loop deliberately knows nothing about entitlement (see store/game).
-    // A free game is handed `member: false`: it is the table, not the rest of
-    // the membership (no review, no watching it out after you bust).
-    // A Rail room or a top rung at the size picked in its dialog (`?seats=`,
-    // config/venues `playPath`). `withSeats` ignores it anywhere else, and
-    // anything not on offer, so a hand-typed `?seats=40` or `?seats=3` at the
-    // Main Event sits down at the room's own size.
-    const seats = Number(new URLSearchParams(window.location.search).get('seats')) || null
-    useGame.getState().sitDown(withSeats(venue, seats), {
-      name: profile.name,
-      avatar: profile.avatar,
-      member,
-    })
+      // Membership is handed to the table here rather than read inside it: the
+      // game loop deliberately knows nothing about entitlement (see store/game).
+      // A free game is handed `member: false`: it is the table, not the rest of
+      // the membership (no review, no watching it out after you bust).
+      // A Rail room or a top rung at the size picked in its dialog (`?seats=`,
+      // config/venues `playPath`). `withSeats` ignores it anywhere else, and
+      // anything not on offer, so a hand-typed `?seats=40` or `?seats=3` at the
+      // Main Event sits down at the room's own size.
+      const seats = Number(new URLSearchParams(window.location.search).get('seats')) || null
+      useGame.getState().sitDown(withSeats(venue, seats), {
+        name: profile.name,
+        avatar,
+        member,
+      })
+    }
+    seatOrAsk(venueId, seat)
   }, [venueId, router, member, memberChecked])
 
-  if (activeVenue?.id !== venueId) return <Splash />
+  if (activeVenue?.id !== venueId)
+    return (
+      <>
+        <Splash />
+        <OpenTablePrompt to={venueId} onDismiss={() => router.replace('/game')} />
+      </>
+    )
   return <Table />
 }

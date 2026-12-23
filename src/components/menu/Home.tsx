@@ -28,9 +28,8 @@ import { QuickPlayCard } from './QuickPlayCard'
 import { YourGames } from './YourGames'
 import { HomeNumber } from './HomeNumber'
 import { HomePlay } from './HomePlay'
-import { SIDE_SHELF, RING_TABLES, THE_DAILY, tablePagePath, venueById } from '@/config/venues'
-import { BOTS_VENUE_ID, openBotTable } from '@/config/bots'
-import { CUSTOM_VENUE_ID, customVenue } from '@/config/customTable'
+import { SIDE_SHELF, RING_TABLES, THE_DAILY, tablePagePath } from '@/config/venues'
+import { openTableVenue } from '@/lib/openTable'
 import { loadTableSnapshot } from '@/store/game'
 import { dailyDateKey, dailyNumber, dailyShareText, ordinal } from '@/lib/daily'
 import { liveStreak } from '@/lib/streak'
@@ -89,18 +88,10 @@ export function Home() {
   const pick = sitDown ? nextUp(sitDown, deviceId()) : null
   // A table this device left unfinished leads instead: its buy-in is out of
   // the Roll, and reopening the app lands here rather than on the table
-  // (ResumeTableCard). Resolved the way PlayClient resolves the route.
+  // (ResumeTableCard).
   const customTable = useProfile((s) => s.customTable)
   const openTable = hydrated ? loadTableSnapshot() : null
-  const openVenue = !openTable
-    ? undefined
-    : openTable.venueId === CUSTOM_VENUE_ID
-      ? customTable
-        ? customVenue(customTable)
-        : undefined
-      : openTable.venueId === BOTS_VENUE_ID
-        ? openBotTable(openTable)
-        : venueById(openTable.venueId)
+  const openVenue = openTable ? openTableVenue(openTable, customTable) : undefined
   // Somewhere to dip into for ten minutes, when the Roll can stand one.
   const quick = sitDown ? quickPlay(sitDown, deviceId()) : null
   const hour = hydrated ? new Date().getHours() : 12
@@ -214,7 +205,9 @@ export function Home() {
               absent whenever there is no honest stake for it, and the lead and the
               bots share one row. By the room the row has, not the screen: with the
               sidebar open a laptop left the quick card too narrow for its name. */}
-          <div className="grid grid-cols-1 gap-3 md:gap-4 @[40rem]:grid-cols-2 @[52rem]:grid-cols-[minmax(0,1fr)_40%]">
+          {/* Stacked on a phone they are one height, the tallest's, however many
+              lines each one's terms take. */}
+          <div className="grid auto-rows-fr grid-cols-1 gap-3 md:gap-4 @[40rem]:auto-rows-auto @[40rem]:grid-cols-2 @[52rem]:grid-cols-[minmax(0,1fr)_40%]">
             <div
               className={cn(
                 'min-w-0',
