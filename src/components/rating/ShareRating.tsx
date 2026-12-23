@@ -14,7 +14,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { track } from '@/lib/analytics'
-import { avatarDataUri } from '@/lib/avatar'
+import { accentFromSwatch, avatarDataUri } from '@/lib/avatar'
 import { isProvisional, ratingOf } from '@/lib/rating'
 import {
   drawShareCard,
@@ -82,7 +82,12 @@ function Card({ place }: { place?: number }) {
     let live = true
     const paint = (face: HTMLImageElement | null) => {
       if (!live) return
-      drawShareCard(ctx, card, { avatar: face, font })
+      drawShareCard(ctx, card, {
+        avatar: face,
+        font,
+        // A canvas cannot read the theme's variable, so no face means the card's own default.
+        accent: avatar ? accentFromSwatch(avatar.backgroundColor) : undefined,
+      })
       el.toBlob((blob) => {
         if (!live || !blob) return
         const file = new File([blob], shareFileName(card), { type: 'image/png' })

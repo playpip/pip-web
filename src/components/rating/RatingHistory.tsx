@@ -6,6 +6,7 @@
 import { useId } from 'react'
 import type { RatingPoint } from '@/lib/rating/local'
 import { smoothPath } from '@/lib/smoothPath'
+import { useAccent } from '@/lib/useAccent'
 
 /** "4 Nov" from a UTC day key. */
 function dayLabel(key: string): string {
@@ -17,6 +18,7 @@ function dayLabel(key: string): string {
 
 export function RatingHistory({ points }: { points: RatingPoint[] }) {
   const id = useId()
+  const accent = useAccent()
   const data = points.slice(-60)
   if (data.length < 2) {
     return (
@@ -47,20 +49,20 @@ export function RatingHistory({ points }: { points: RatingPoint[] }) {
       >
         <defs>
           <linearGradient id={id} x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0%" stopColor="var(--color-pip)" stopOpacity="0.35" />
-            <stop offset="100%" stopColor="var(--color-pip)" stopOpacity="0" />
+            <stop offset="0%" stopColor={accent} stopOpacity="0.35" />
+            <stop offset="100%" stopColor={accent} stopOpacity="0" />
           </linearGradient>
         </defs>
         <path d={area} fill={`url(#${id})`} />
         <path
           d={line}
           fill="none"
-          stroke="var(--color-pip)"
+          stroke={accent}
           strokeWidth="2.5"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
-        <circle cx={x(data.length - 1)} cy={y(last.rating)} r="4" fill="var(--color-pip)" />
+        <circle cx={x(data.length - 1)} cy={y(last.rating)} r="4" fill={accent} />
       </svg>
       <figcaption className="mt-1 flex justify-between text-2xs text-muted-foreground tabular-nums">
         <span>{dayLabel(data[0].date)}</span>

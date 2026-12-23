@@ -3,10 +3,12 @@
 // The six bands of the Pip Rating as one ladder, with where you stand on it
 // (docs/rating.md). Shown wherever the rating is explained: the welcome flow's
 // save step, the rating sheet, the leaderboard. A picture of what there is to
-// climb, so the number has somewhere to go.
+// climb, so the number has somewhere to go. It is always your own ladder, so it is
+// lit in your colour (your avatar's background), like the charts on Stats.
 
 import { motion } from 'framer-motion'
 import { bandProgress, RATING_BANDS } from '@/lib/rating'
+import { useAccent } from '@/lib/useAccent'
 import { cn } from '@/lib/utils'
 
 export function BandLadder({
@@ -19,6 +21,7 @@ export function BandLadder({
   provisional?: boolean
   className?: string
 }) {
+  const accent = useAccent()
   const { band, filled } = bandProgress(rating)
   const at = RATING_BANDS.findIndex((b) => b.name === band.name)
   return (
@@ -34,7 +37,8 @@ export function BandLadder({
                   initial={{ width: 0 }}
                   animate={{ width: done ? '100%' : `${Math.max(8, Math.round(filled * 100))}%` }}
                   transition={{ duration: 0.5, delay: i * 0.06, ease: 'easeOut' }}
-                  className="h-full rounded-full bg-pip"
+                  className="h-full rounded-full"
+                  style={{ backgroundColor: accent }}
                 />
               )}
             </div>

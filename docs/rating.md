@@ -445,6 +445,8 @@ quiet row when the Roll is big. A build without `NEXT_PUBLIC_RATING` has only th
 Added 2026-12-05 (Will: "explain it and make it as clear as possible during onboarding, and
 things to make people look at it and covet it. Like chess.com").
 
+- **Your colour**: the ladder, the rating sheet's glow and graph, and the share picture are
+  drawn in your avatar's background colour (`lib/useAccent`), like the charts on Stats.
 - **The band ladder** (`rating/BandLadder`): the six bands as one row, the ones you have
   passed filled and yours part filled. On the welcome flow's save step, in the rating sheet
   and on the leaderboard's "Your Pip Rating" card.

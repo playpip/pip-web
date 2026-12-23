@@ -5,7 +5,8 @@
 // and handed to the system's share sheet, or downloaded.
 //
 // Fixed colours rather than theme tokens: it is an image that leaves the app,
-// and it has to look the same wherever it lands.
+// and it has to look the same wherever it lands. The one that varies is the
+// player's own, from their avatar's background.
 
 import { bandProgress, RATING_BANDS } from './index'
 
@@ -89,20 +90,25 @@ function fitText(
 export function drawShareCard(
   ctx: CanvasRenderingContext2D,
   card: ShareCard,
-  opts: { avatar?: CanvasImageSource | null; font: string },
+  opts: {
+    avatar?: CanvasImageSource | null
+    font: string
+    /** The player's colour as #rrggbb (lib/avatar `accentFromSwatch`). */
+    accent?: string
+  },
 ): void {
   const S = SHARE_SIZE
-  const { font } = opts
+  const { font, accent = PIP } = opts
   const { band, filled } = bandProgress(card.rating)
   const at = RATING_BANDS.findIndex((b) => b.name === band.name)
 
-  // The ground, and the pip-coloured light the number sits in.
+  // The ground, and the light in the player's colour the number sits in.
   ctx.fillStyle = BG
   ctx.fillRect(0, 0, S, S)
   const glow = ctx.createRadialGradient(S / 2, 430, 0, S / 2, 430, 620)
-  glow.addColorStop(0, 'rgba(124,140,240,0.30)')
-  glow.addColorStop(0.55, 'rgba(124,140,240,0.08)')
-  glow.addColorStop(1, 'rgba(124,140,240,0)')
+  glow.addColorStop(0, `${accent}4d`)
+  glow.addColorStop(0.55, `${accent}14`)
+  glow.addColorStop(1, `${accent}00`)
   ctx.fillStyle = glow
   ctx.fillRect(0, 0, S, S)
 
@@ -155,7 +161,7 @@ export function drawShareCard(
   ctx.font = `600 40px ${font}`
   const pillW = ctx.measureText(label).width + 72
   rounded(ctx, cx - pillW / 2, 760, pillW, 72, 36)
-  ctx.fillStyle = card.provisional ? FAINT : PIP
+  ctx.fillStyle = card.provisional ? FAINT : accent
   ctx.fill()
   ctx.fillStyle = card.provisional ? MUTED : BG
   ctx.fillText(label, cx, 810)
@@ -174,7 +180,7 @@ export function drawShareCard(
     const here = !card.provisional && i === at
     if (done || here) {
       rounded(ctx, x, barY, done ? w : Math.max(14, w * filled), 14, 7)
-      ctx.fillStyle = PIP
+      ctx.fillStyle = accent
       ctx.fill()
     }
     ctx.textAlign = 'left'
