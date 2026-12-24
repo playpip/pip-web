@@ -1,8 +1,11 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { AceRuns } from '@/components/learn/AceRuns'
-import { GuideChart, GuideLink, GuidePage, GuideTable, Lead, TryIt } from '@/components/learn/Guide'
+import { GuideLink, GuidePage, GuideTable, Lead, TryIt } from '@/components/learn/Guide'
+import { HandLadder } from '@/components/learn/HandLadder'
 import { WhoWins } from '@/components/learn/WhoWins'
+import { DoItWithWebb } from '@/components/learn/DoItWithWebb'
+import { WebbFace } from '@/components/learn/WebbFace'
 import { Section } from '@/components/marketing/LegalPage'
 import { beatsAnswers } from '@/config/beats'
 import { HAND_FREQUENCIES, formatShare, sevenCardShare } from '@/config/handFrequencies'
@@ -48,37 +51,15 @@ export default function HandRankingsGuide() {
       </Lead>
 
       <Section title="The ten hands, strongest first">
-        <GuideTable>
-          <thead>
-            <tr>
-              <th scope="col">#</th>
-              <th scope="col">Hand</th>
-              <th scope="col">What it is</th>
-              <th scope="col">Example</th>
-            </tr>
-          </thead>
-          <tbody>
-            {HAND_FREQUENCIES.map((row) => (
-              <tr key={row.hand}>
-                <td>{row.n}</td>
-                <td className={`whitespace-nowrap ${strong}`}>{row.hand}</td>
-                <td>{row.what}</td>
-                <td className="whitespace-nowrap">{row.example}</td>
-              </tr>
-            ))}
-          </tbody>
-        </GuideTable>
-        {/* Directly under the table it draws, so the two are read as one
-            thing. It is also the asset most likely to be reposted, which is
-            the argument for it sitting high on the page rather than at the
-            foot where a screenshot would miss it. */}
-        <GuideChart slug="hand-rankings" />
+        <HandLadder />
+        {/* A link rather than the picture: the picture is the list above it
+            again. It stays because it is the asset people save and repost. */}
         {guide.chart && (
           <p className="text-sm text-muted-foreground">
-            <a href={guide.chart.src} target="_blank" rel="noopener" className={link}>
-              Open the chart on its own
+            <a href={guide.chart.src} download className={link}>
+              Download the chart
             </a>{' '}
-            to save it or print it: it is one tall page, all ten hands in order.
+            to save it or print it: one tall page, all ten hands in order.
           </p>
         )}
         <p>
@@ -268,6 +249,8 @@ export default function HandRankingsGuide() {
           you’re dealt one, which is a nicer way to learn them than a list.
         </p>
       </Section>
+
+      <DoItWithWebb lesson="first-hand" face={<WebbFace />} />
 
       <TryIt>
         <p>

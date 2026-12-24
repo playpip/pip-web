@@ -2,6 +2,8 @@ import type { Metadata } from 'next'
 import { GuideLink, GuidePage, GuideTable, Lead, TryIt } from '@/components/learn/Guide'
 import { TwoPrices } from '@/components/learn/TwoPrices'
 import { WhatItChargesADraw } from '@/components/learn/WhatItChargesADraw'
+import { DoItWithWebb } from '@/components/learn/DoItWithWebb'
+import { WebbFace } from '@/components/learn/WebbFace'
 import { Section } from '@/components/marketing/LegalPage'
 import { guideBySlug, guideCardImage } from '@/config/learn'
 import {
@@ -272,6 +274,8 @@ export default function BetSizingGuide() {
           <GuideLink slug="position">the position guide</GuideLink>.
         </p>
       </Section>
+
+      <DoItWithWebb lesson="bet-sizing" face={<WebbFace />} />
 
       <TryIt>
         <p>Sizing is a habit, and habits come from repetition rather than from tables.</p>

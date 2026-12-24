@@ -10,14 +10,14 @@ import { HAND_BANDS } from '@/config/startingHands'
 import { ALL_VENUES } from '@/config/venues'
 import { BLUFF_WEIGHTS, facing, riverRange } from '@/lib/drills/riverRange'
 import { UNSEEN } from '@/lib/drills/turnSpot'
-import { isRight, questionFor } from '@/lib/lessons/beats'
+import { SAID_AT_ONCE, isRight, questionFor, saidAfter } from '@/lib/lessons/beats'
 import { riverOuts, showdownShare } from '@/lib/lessons/reckon'
 import { TRAITS, mostOf, playsAt, roomById } from '@/lib/lessons/regulars'
 import { LESSON_BLINDS, dealScene, lineOf, playActions, sceneState } from '@/lib/lessons/scene'
 import { decideAction } from '@/lib/poker/ai/policy'
 import { type Card, cardFromString, mulberry32 } from '@/lib/poker/cards'
 import { applyAction, isHandComplete, potSize, startHand } from '@/lib/poker/engine'
-import { determineWinners } from '@/lib/poker/handEval'
+import { determineWinners, evaluateHand } from '@/lib/poker/handEval'
 
 // Lessons with Webb. What this file holds:
 //
@@ -94,7 +94,7 @@ test('every question is worked out, and agrees with the chart, the seats and the
         `${beat.id}: no right button`,
       )
       t.true(isRight(question, question.answer))
-      t.true(question.because.length > 20)
+      t.true(`${question.because} ${question.more ?? ''}`.length > 20)
 
       if (beat.ask.kind === 'open-or-fold') {
         const hand = holeKey(state.players[0].hole) ?? ''
@@ -143,7 +143,13 @@ test('the Position lesson is the shape it says: beats, the ideas, and a way into
 })
 
 test('lessons from Level 2 up are the membership’s; the gate is the one every surface uses', (t) => {
-  for (const lesson of LESSONS) {
+  // Your first hand is the one free lesson (Will, 2026-12-24), and it is whole.
+  t.deepEqual(
+    LESSONS.filter((l) => !l.membersOnly).map((l) => l.id),
+    ['first-hand'],
+  )
+  t.true(canTakeLesson(lessonById('first-hand'), false))
+  for (const lesson of LESSONS.filter((l) => l.id !== 'first-hand')) {
     t.true(lesson.membersOnly, `${lesson.id}: a paid lesson shipped without its flag`)
     t.false(canTakeLesson(lesson, false))
     t.true(canTakeLesson(lesson, true))
@@ -151,7 +157,7 @@ test('lessons from Level 2 up are the membership’s; the gate is the one every 
   }
 })
 
-test('the course: Level 1 is free and already existed, and nothing unbuilt is linked', (t) => {
+test('the course: Level 1 is free, and nothing unbuilt is linked', (t) => {
   t.deepEqual(
     COURSE.map((level) => level.level),
     [1, 2, 3, 4, 5],
@@ -159,7 +165,7 @@ test('the course: Level 1 is free and already existed, and nothing unbuilt is li
   const first = COURSE[0]
   t.true(first.items.some((item) => item.kind === 'tour'))
   for (const item of first.items) {
-    t.not(item.kind, 'lesson', 'Level 1 is the tour and the free drills, not a new lesson')
+    if (item.kind === 'lesson') t.falsy(lessonById(item.id).membersOnly, `${item.id} is paid`)
     t.not(item.kind, 'planned')
     if (item.kind === 'drill') t.falsy(drillKind(item.id).membersOnly, `${item.id} is paid`)
   }
@@ -226,6 +232,7 @@ test('every lesson is the shape the course promises', (t) => {
     )
     t.is(new Set(lesson.beats.map((b) => b.id)).size, n, `${lesson.id}: a beat id twice`)
     if (lesson.practice !== null) t.notThrows(() => drillKind(lesson.practice as string))
+    t.true(lesson.hook.length <= 55, `${lesson.id}: the shelf's line is a paragraph`)
     // Every beat's own words fit a phone's talk bubble.
     for (const beat of lesson.beats) {
       t.true(beat.say.length <= 320, `${beat.id}: ${beat.say.length} characters`)
@@ -318,6 +325,74 @@ test('outs and prices agree with the showdown and with the pot-odds guide', (t) 
     }
   }
   t.true(outs >= 3 && calls >= 3, `${outs} outs questions and ${calls} calls`)
+})
+
+test('an answer is short, and nothing it leaves out is lost', (t) => {
+  for (const { beat, question } of asked()) {
+    const { shown, folded } = saidAfter(question, beat)
+    t.is(shown[0], question.because)
+    // A lesson's own line is written to fit beside the verdict, not to be folded.
+    if (beat.aside) t.is(shown[1], beat.aside, `${beat.id}: its aside is ${beat.aside.length} long`)
+    t.true(shown.join(' ').length <= SAID_AT_ONCE + 1, `${beat.id}: ${shown.join(' ').length}`)
+    for (const line of [question.more, beat.aside, beat.more]) {
+      if (line) t.is([...shown, ...folded].filter((said) => said === line).length, 1, beat.id)
+    }
+  }
+})
+
+test('the first lesson reads its hands the way a showdown does', (t) => {
+  const kinds = new Set<string>()
+  for (const { beat, ask, state, question } of asked()) {
+    const hero = state.players[0]
+    const toCall = state.currentBet - hero.committedThisStreet
+    if (ask.kind === 'best-hand') {
+      kinds.add(ask.kind)
+      t.is(question.answer, evaluateHand(hero.hole, state.community).name, beat.id)
+      t.is(question.choices.length, 4)
+    }
+    if (ask.kind === 'never-do') {
+      kinds.add(ask.kind)
+      t.is(toCall, 0, `${beat.id}: folding is only never right when a check is free`)
+      t.is(question.answer, 'fold')
+      // The size on the button is the size the felt then bets.
+      t.is(beat.playOn?.[0]?.to, ask.bet, beat.id)
+    }
+    if (ask.kind === 'cost-to-see') {
+      kinds.add(ask.kind)
+      t.is(question.answer, String(toCall), beat.id)
+    }
+    if (ask.kind === 'who-wins') {
+      kinds.add(ask.kind)
+      t.true((beat.reveal ?? []).includes(ask.against), `${beat.id}: a showdown face down`)
+      // Played out, the chips go where the answer says.
+      const after = playActions(state, beat.playOn ?? [])
+      t.is(after.street, 'complete')
+      const won = after.players[0].stack > hero.stack
+      t.is(question.answer, won ? 'you' : 'them', beat.id)
+      t.regex(question.because, /kicker/)
+      t.true(question.because.includes('A♥') && question.because.includes('J♠'))
+    }
+  }
+  t.deepEqual([...kinds].sort(), ['best-hand', 'cost-to-see', 'never-do', 'who-wins'])
+})
+
+test('a bet charges a draw when its price passes their chance, and not before', (t) => {
+  let n = 0
+  for (const { beat, ask, state, question } of asked()) {
+    if (ask.kind !== 'charge-draw') continue
+    n++
+    const villain = state.players.find((p) => p.id === ask.against)?.hole ?? []
+    t.true((beat.reveal ?? []).includes(ask.against), `${beat.id}: charging a hidden hand`)
+    // Counted from their side, by the plain showdown.
+    const { wins, unseen } = winners(villain, state.players[0].hole, state.community)
+    const pot = potSize(state)
+    for (const bet of ask.bets) {
+      const loses = bet / (pot + 2 * bet) > wins / unseen
+      t.is(loses, bet >= Number(question.answer), `${beat.id}: ${bet}`)
+    }
+    if (beat.playOn) t.is(String(beat.playOn[0].to), question.answer, beat.id)
+  }
+  t.is(n, 2)
 })
 
 test('the outs lesson catches the outs that are not outs', (t) => {

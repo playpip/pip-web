@@ -16,16 +16,22 @@ import { BLUFF_WEIGHTS, count, riverRange, weigh } from '@/lib/drills/riverRange
 import { UNSEEN } from '@/lib/drills/turnSpot'
 import { type Card, SUIT_GLYPH, cardFromString } from '@/lib/poker/cards'
 import { type HandState, potSize } from '@/lib/poker/engine'
+import { evaluateHand } from '@/lib/poker/handEval'
 import {
   bigBlinds,
   bluffChoices,
+  chargeOf,
   countChoices,
+  handChoices,
+  handLabel,
+  madeCards,
   pairsTheBoard,
   percent,
   priceChoices,
   priceOf,
   rangeVerdict,
   riverOuts,
+  settle,
   showdownShare,
   stackChoices,
 } from './reckon'
@@ -47,8 +53,11 @@ import { LESSON_BLINDS, OPEN_TO, type Scene, type SceneAction, lineOf } from './
 
 /** What a beat asks, if it asks anything. The answer is never written down. */
 export type Ask =
-  /** It is your turn with the scene's hand in the scene's seat: raise or fold? */
-  | { kind: 'open-or-fold'; prompt: string }
+  /**
+   * It is your turn with the scene's hand in the scene's seat: raise or fold?
+   * `plain` says why without the chart's shorthand, for somebody's first hand.
+   */
+  | { kind: 'open-or-fold'; plain?: boolean; prompt: string }
   /** Which of the six seats acts last, before the flop or after it? */
   | { kind: 'acts-last'; street: 'preflop' | 'postflop'; prompt: string }
   /** Of the players still in, whose turn is it? Read off the engine. */
@@ -91,6 +100,19 @@ export type Ask =
     }
   /** Of these regulars, who has the most of this trait at this room? Their dials, compared. */
   | { kind: 'which-regular'; trait: Trait; among: readonly string[]; room: string; prompt: string }
+  /** What have you got, with the board as it stands? The evaluator's own name for it. */
+  | { kind: 'best-hand'; prompt: string }
+  /** Nobody has bet: which of check, bet and fold only ever loses? Read off what you owe. */
+  | { kind: 'never-do'; bet: number; prompt: string }
+  /** What does it cost to see their cards? The chips you owe, off the engine. */
+  | { kind: 'cost-to-see'; prompt: string }
+  /** The board is out and both hands are up: who wins it? The showdown decides. */
+  | { kind: 'who-wins'; against: SeatId; prompt: string }
+  /**
+   * They are drawing, face up, with one card to come: which is the smallest of
+   * these bets that makes their call a losing one? Their outs against the price.
+   */
+  | { kind: 'charge-draw'; against: SeatId; bets: readonly number[]; prompt: string }
 
 /** The asks answered with a seat, which the felt lets you tap. */
 export const SEAT_ASKS: ReadonlySet<Ask['kind']> = new Set(['acts-last', 'acts-first'])
@@ -102,6 +124,8 @@ export const NUMERIC_ASKS: ReadonlySet<Ask['kind']> = new Set([
   'big-blinds',
   'raise-share',
   'bluff-price',
+  'cost-to-see',
+  'charge-draw',
 ])
 
 export interface Beat {
@@ -125,8 +149,10 @@ export interface Beat {
   ask?: Ask
   /** Played on the felt once you have answered: what happens next at the table. */
   playOn?: readonly SceneAction[]
-  /** Said after the answer, under it: what the table just showed. */
+  /** Said after the answer, under it: what the table just showed, in a line. */
   aside?: string
+  /** The rest of that thought, for "See more". */
+  more?: string
   /** Seats whose cards are face up: a hand Webb plays open so you can count against it. */
   reveal?: readonly SeatId[]
   /** Who sits where, by character id, where the beat is about who they are. */
@@ -146,7 +172,30 @@ export interface Question {
   prompt: string
   choices: Choice[]
   answer: string
+  /** The verdict and the one reason for it: what somebody reads before "Next". */
   because: string
+  /** The working behind it, for whoever asks. Behind "See more", in a sheet. */
+  more?: string
+}
+
+/** The most Webb says at once after an answer: three lines or so of a phone. */
+export const SAID_AT_ONCE = 150
+
+/**
+ * What the talk bubble shows after an answer, and what it folds away. The aside
+ * is said out loud when there is room for it beside the verdict, and joins the
+ * working when there is not (Will, 2026-12-24: two paragraphs of arithmetic, and
+ * "on mobile it's also a squeeze").
+ */
+export function saidAfter(
+  question: Question,
+  { aside, more }: Pick<Beat, 'aside' | 'more'>,
+): { shown: string[]; folded: string[] } {
+  const fits = !aside || question.because.length + aside.length <= SAID_AT_ONCE
+  return {
+    shown: aside && fits ? [question.because, aside] : [question.because],
+    folded: [fits ? undefined : aside, more, question.more].filter((line) => line !== undefined),
+  }
 }
 
 /** The six seats in the order they act before the flop, for a row of buttons. */
@@ -180,7 +229,7 @@ export function questionFor(beat: Beat, state: HandState): Question | null {
         { id: 'raise', label: `Raise to ${OPEN_TO}` },
       ],
       answer: openAnswer(seatById(seat), hand),
-      because: openVerdict(seat, hand),
+      because: ask.plain ? plainVerdict(state, seat, hand) : openVerdict(seat, hand),
     }
   }
 
@@ -194,8 +243,12 @@ export function questionFor(beat: Beat, state: HandState): Question | null {
       answer: last.id,
       because:
         ask.street === 'preflop'
-          ? `The ${last.name.toLowerCase()}. The blinds have chips in already, so before the flop they get the last word. From the flop on they speak first, every street.`
-          : `The ${last.name.toLowerCase()}. From the flop on it acts last on every street: the flop, the turn and the river, which is where the big pots are.`,
+          ? `The ${last.name.toLowerCase()}. The blinds have chips in already, so they get the last word.`
+          : `The ${last.name.toLowerCase()}. From the flop on it acts last on every street.`,
+      more:
+        ask.street === 'preflop'
+          ? 'Only before the flop. From the flop on the blinds speak first, every street.'
+          : 'That is the flop, the turn and the river, which is where the big pots are.',
     }
   }
 
@@ -208,7 +261,8 @@ export function questionFor(beat: Beat, state: HandState): Question | null {
         .filter((p) => p.status === 'active')
         .map((p) => ({ id: p.id, label: seatById(p.id as SeatId).short })),
       answer: actor.id,
-      because: `The ${seatById(actor.id as SeatId).name.toLowerCase()}. The first seat still in after the button speaks first, and it will on the turn and the river too.`,
+      because: `The ${seatById(actor.id as SeatId).name.toLowerCase()}. The first seat still in after the button speaks first.`,
+      more: 'It will on the turn and the river too.',
     }
   }
 
@@ -253,6 +307,17 @@ function holeOf(state: HandState, seat: SeatId, beat: Beat): Card[] {
   const hole = state.players.find((p) => p.id === seat)?.hole ?? []
   if (hole.length !== 2) throw new Error(`${beat.id}: nobody in ${seat}`)
   return hole
+}
+
+/** The chart's verdict in words a first-timer has: no "AKo", no "opens". */
+function plainVerdict(state: HandState, seat: OpeningSeat, hand: string): string {
+  const cards = holeText(state.players[0].hole)
+  if (!opensHand(seatById(seat), hand)) {
+    return `${cards} is not strong enough to put chips in with here, so it is a fold.`
+  }
+  return opensHand(seatById('utg'), hand)
+    ? `${cards} is strong enough to raise from any seat at the table, so it is a raise.`
+    : `${cards} is strong enough to raise from this seat, so it is a raise.`
 }
 
 /** What you owe and what is in the middle, when it is your turn facing a bet. */
@@ -318,7 +383,8 @@ function reckoned(beat: Beat, ask: Ask, state: HandState): Question {
       prompt: ask.prompt,
       choices: all.map((p) => ({ id: p, label: p })),
       answer: right,
-      because: `${right}. You put in ${toCall} to win a pot that will hold ${pot + toCall} once you have, so you need to win it ${right} of the time to break even. Dividing by the pot as it stands flatters the price.`,
+      because: `${right}. You put in ${toCall}, and the pot will hold ${pot + toCall} once you have.`,
+      more: `${toCall} out of ${pot + toCall} is ${right}, so win more often than that and the call pays. Dividing by the pot as it stands flatters the price.`,
     }
   }
 
@@ -340,7 +406,8 @@ function reckoned(beat: Beat, ask: Ask, state: HandState): Question {
         { id: 'call', label: `Call ${toCall}` },
       ],
       answer,
-      because: `You win on ${wins} of the ${UNSEEN} cards left: ${percent(chance)}, or about ${2 * wins}% by the rule of two. The call needs ${percent(price)}, so it is a ${answer}.`,
+      because: `You win ${percent(chance)} of the time and the call needs ${percent(price)}, so it is a ${answer}.`,
+      more: `That is ${wins} of the ${UNSEEN} cards left, or about ${2 * wins}% by the rule of two.`,
     }
   }
 
@@ -357,7 +424,8 @@ function reckoned(beat: Beat, ask: Ask, state: HandState): Question {
           spoken: `${n} big blinds`,
         })),
         answer: String(answer),
-        because: `${answer}. ${mine} chips over a big blind of ${bb}. The chips never changed what they are worth; this is the number that says how much poker you can play with them.`,
+        because: `${answer}. ${mine} chips over a big blind of ${bb}.`,
+        more: 'It is the number that says how much poker you can play with them.',
       }
     }
     const villain = state.players.find((p) => p.id === ask.against)
@@ -373,7 +441,8 @@ function reckoned(beat: Beat, ask: Ask, state: HandState): Question {
         spoken: `${n} big blinds`,
       })),
       answer: String(answer),
-      because: `${answer}, the shorter of the two stacks. Nobody can win more from a player than that player has, so the bigger stack’s extra ${bigBlinds(Math.abs(mine - theirs), bb)} big blinds are not in this pot, whoever holds them.`,
+      because: `${answer}, the shorter of the two stacks.`,
+      more: `Nobody can win more from a player than that player has, so the bigger stack’s extra ${bigBlinds(Math.abs(mine - theirs), bb)} big blinds are not in this pot, whoever holds them.`,
     }
   }
 
@@ -423,7 +492,8 @@ function reckoned(beat: Beat, ask: Ask, state: HandState): Question {
       prompt: ask.prompt,
       choices: hands.map((h, i) => ({ id: `h${i}`, label: holeText(h.hole) })),
       answer: `h${hands.indexOf(kept)}`,
-      because: `${holeText(kept.hole)}: ${why}. ${out.map((o) => `${o[0].toUpperCase()}${o.slice(1)}.`).join(' ')}`,
+      because: `${holeText(kept.hole)}: ${why}.`,
+      more: out.map((o) => `${o[0].toUpperCase()}${o.slice(1)}.`).join(' '),
     }
   }
 
@@ -453,7 +523,8 @@ function reckoned(beat: Beat, ask: Ask, state: HandState): Question {
         { id: 'call', label: `Call ${toCall}` },
       ],
       answer,
-      because: `A bet like this is ${typical.valueHands} hands for value, the weakest of them ${typical.weakestValue}, and some of the ${typical.missedHands} that missed. Against all of it you win ${percent(typical.equity)}, and the call needs ${percent(required)}, so it is a ${answer}.`,
+      because: `You win ${percent(typical.equity)} of the time against everything I bet like this, and the call needs ${percent(required)}, so it is a ${answer}.`,
+      more: `That is ${typical.valueHands} hands for value, the weakest of them ${typical.weakestValue}, and some of the ${typical.missedHands} that missed.`,
     }
   }
 
@@ -467,7 +538,8 @@ function reckoned(beat: Beat, ask: Ask, state: HandState): Question {
       prompt: ask.prompt,
       choices: all.map((p) => ({ id: p, label: p })),
       answer: right,
-      because: `${right}. You risk ${ask.bet} to win the ${pot} already there, so ${ask.bet} out of ${ask.bet + pot}. Get more folds than that and the bet makes money on its own, whatever you are holding.`,
+      because: `${right}. You risk ${ask.bet} to win the ${pot} already there, so ${ask.bet} out of ${ask.bet + pot}.`,
+      more: 'Get more folds than that and the bet makes money on its own, whatever you are holding.',
     }
   }
 
@@ -486,7 +558,8 @@ function reckoned(beat: Beat, ask: Ask, state: HandState): Question {
       prompt: ask.prompt,
       choices: hands.map((h, i) => ({ id: `h${i}`, label: holeText(h.hole) })),
       answer: `h${hands.indexOf(bluff)}`,
-      because: `${holeText(bluff.hole)}. Checked down, it beats ${bluff.share === 0 ? 'none' : percent(bluff.share)} of the hands I can have here; ${holeText(other.hole)} beats ${percent(other.share)}. Bluff with the hand that cannot win any other way, and let the other one get to a showdown.`,
+      because: `${holeText(bluff.hole)}. Bluff with the hand that cannot win any other way.`,
+      more: `Checked down, it beats ${bluff.share === 0 ? 'none' : percent(bluff.share)} of the hands I can have here; ${holeText(other.hole)} beats ${percent(other.share)}, so let that one get to a showdown.`,
     }
   }
 
@@ -500,7 +573,102 @@ function reckoned(beat: Beat, ask: Ask, state: HandState): Question {
       prompt: ask.prompt,
       choices: ask.among.map((id) => ({ id, label: characterById(id)?.name ?? id })),
       answer,
-      because: traitBecause(ask.trait, answer, room),
+      ...traitBecause(ask.trait, answer, room),
+    }
+  }
+
+  if (ask.kind === 'best-hand') {
+    if (board.length < 3) throw new Error(`${beat.id}: there is no board to read`)
+    const hand = evaluateHand(hero.hole, board)
+    return {
+      prompt: ask.prompt,
+      choices: handChoices(hand.name).map((name) => ({ id: name, label: handLabel(name) })),
+      answer: hand.name,
+      because: `${handLabel(hand.name)}: ${madeCards(hand).map(cardText).join(' ')}.`,
+      more: 'Your hand is the best five cards out of yours and the board’s. Those are the ones doing the work.',
+    }
+  }
+
+  if (ask.kind === 'never-do') {
+    if (state.toActIndex !== 0 || state.currentBet > hero.committedThisStreet) {
+      throw new Error(`${beat.id}: checking is not free here`)
+    }
+    return {
+      prompt: ask.prompt,
+      choices: [
+        { id: 'check', label: 'Check' },
+        { id: 'bet', label: `Bet ${ask.bet}` },
+        { id: 'fold', label: 'Fold' },
+      ],
+      answer: 'fold',
+      because: `Fold. You owe nothing, so a check is free. Folding gives up a pot of ${potSize(state)} to save nothing.`,
+    }
+  }
+
+  if (ask.kind === 'cost-to-see') {
+    const { toCall, pot } = facingBet(state, beat)
+    const all = [toCall / 2, toCall, pot]
+    if (new Set(all).size !== 3) throw new Error(`${beat.id}: two costs read the same`)
+    return {
+      prompt: ask.prompt,
+      choices: all.map((n) => ({ id: String(n), label: String(n), spoken: `${n} chips` })),
+      answer: String(toCall),
+      because: `${toCall}. You match the bet, not the pot.`,
+      more: `That is a call: ${toCall} to win the ${pot} already in the middle.`,
+    }
+  }
+
+  if (ask.kind === 'who-wins') {
+    if (board.length !== 5) throw new Error(`${beat.id}: the river is not out`)
+    const result = settle(hero.hole, holeOf(state, ask.against, beat), board)
+    const mine = handLabel(result.mine.name).toLowerCase()
+    const theirs = handLabel(result.theirs.name).toLowerCase()
+    const why =
+      result.winner === 'split'
+        ? `A split. The same five cards play for both of us, so the pot is cut in half.`
+        : result.decider
+          ? `${result.winner === 'you' ? 'You do' : 'I do'}. We both have ${mine}, so the next card settles it: your ${cardText(result.decider.mine)} against my ${cardText(result.decider.theirs)}. That spare card is called a kicker.`
+          : `${result.winner === 'you' ? 'You do' : 'I do'}. You have ${mine} and I have ${theirs}.`
+    return {
+      prompt: ask.prompt,
+      choices: [
+        { id: 'you', label: 'You' },
+        { id: 'them', label: 'Webb' },
+        { id: 'split', label: 'Split it' },
+      ],
+      answer: result.winner,
+      because: why,
+    }
+  }
+
+  if (ask.kind === 'charge-draw') {
+    if (state.toActIndex !== 0 || state.currentBet > hero.committedThisStreet) {
+      throw new Error(`${beat.id}: it is not your bet to make`)
+    }
+    const pot = potSize(state)
+    const { outs, chance, prices, answer } = chargeOf(
+      holeOf(state, ask.against, beat),
+      hero.hole,
+      board,
+      ask.bets,
+      pot,
+    )
+    const at = prices.findIndex((p) => p.bet === answer)
+    const smaller = prices[at - 1]
+    return {
+      prompt: ask.prompt,
+      choices: prices.map(({ bet }) => ({
+        id: String(bet),
+        label: String(bet),
+        spoken: `Bet ${bet}`,
+      })),
+      answer: String(answer),
+      because: `${answer}. It asks me to win ${percent(prices[at].price)} of the time, and I only do ${percent(chance)}.`,
+      more:
+        `I get there on ${outs} of the ${UNSEEN} cards left.` +
+        (smaller
+          ? ` Bet ${smaller.bet} and I only need ${percent(smaller.price)}, so I am right to call.`
+          : ''),
     }
   }
 

@@ -8,11 +8,13 @@ import {
   BAND_SYMBOL,
   CHART_RANKS,
   chartHand,
+  cumulativeShare,
   dealtOdds,
   HAND_BANDS,
   HAND_NOTES,
   handCards,
 } from '@/config/startingHands'
+import { SEATS, type SeatId, opensHand, seatById } from '@/config/positions'
 import { cn } from '@/lib/utils'
 
 /**
@@ -33,71 +35,115 @@ import { cn } from '@/lib/utils'
  */
 
 /**
- * Cell backgrounds, green through amber to red as the band narrows. Colour is
- * never the only signal: the symbol stays in the cell and the band is spelled
- * out for a screen reader, so the chart survives being printed in grey or read
- * by somebody who cannot separate red from green.
+ * Cell backgrounds, one hue getting quieter as the band narrows. It was green,
+ * amber and red, and red on a chart of what to play reads as "don't" when it
+ * meant "from the button, yes" (2026-12-24). Brightness carries it now, which
+ * also survives being printed in grey, and the band is spelled out for a screen
+ * reader either way.
  */
 const BAND_TINT: Record<Band, string> = {
-  any: 'bg-emerald-500/20',
-  middle: 'bg-amber-500/20',
-  late: 'bg-suit-red/20',
+  any: 'bg-pip text-background',
+  middle: 'bg-pip/45 text-foreground',
+  late: 'bg-pip/20 text-foreground',
 }
 
-const FOLD_TINT = 'bg-foreground/[0.03]'
+const FOLD_TINT = 'bg-foreground/[0.04] text-muted-foreground/60'
 
-export function StartingHandChart() {
+/** The seats that open, in the order they act. The blinds defend instead. */
+const OPENERS = SEATS.filter((seat) => seat.opens !== null)
+
+/**
+ * `startSeat` opens the chart on one seat's hands rather than on every band at
+ * once. "Which of these do I play from here?" is the question at a table, and
+ * walking the seats along is what shows the answer growing.
+ */
+export function StartingHandChart({ startSeat = null }: { startSeat?: SeatId | null }) {
   const [selected, setSelected] = useState<string | null>(null)
+  const [seatId, setSeatId] = useState<SeatId | null>(startSeat)
+  const seat = seatId === null ? null : seatById(seatId)
 
   return (
-    <div className="mt-5">
-      <Legend />
+    <div className="@container mt-5">
+      <div data-mirror="skip">
+        <p className="text-sm font-medium">Where are you sitting?</p>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {OPENERS.map((option) => (
+            <SeatPill
+              key={option.id}
+              label={option.id === 'utg' ? 'First' : option.name}
+              on={seatId === option.id}
+              onPick={() => setSeatId(option.id)}
+            />
+          ))}
+          <SeatPill label="All" on={seatId === null} onPick={() => setSeatId(null)} />
+        </div>
+      </div>
 
-      {/* Scrolls inside its own box rather than pushing the page sideways,
-          which is the whole difficulty of 13 columns on a phone. */}
-      <div className="-mx-6 mt-4 overflow-x-auto px-6 md:mx-0 md:px-0">
-        <table className="w-full min-w-md border-separate border-spacing-[2px] text-center text-2xs leading-none sm:text-[0.8125rem]">
-          <thead>
-            <tr>
-              <th scope="col" className="w-5">
-                <span className="sr-only">Higher card</span>
+      {/* One height for both, so changing seat never moves the grid. */}
+      <div className="mt-4 flex min-h-12 items-center">
+        {/* The legend is always in the markup, for the mirror. */}
+        <div className={cn(seat && 'hidden')}>
+          <Legend />
+        </div>
+        {seat?.opens && (
+          <p data-mirror="skip" aria-live="polite" className="text-md text-muted-foreground">
+            <span className="text-2xl font-semibold tracking-tight tabular-nums text-foreground">
+              {Math.round(cumulativeShare(seat.opens))}%
+            </span>{' '}
+            of hands are a raise from here, when everybody before you has folded.
+          </p>
+        )}
+      </div>
+
+      {/* Thirteen columns that fit a phone. Every cell names its own hand, so
+          the row and column headings are for a screen reader and the mirror
+          only, and the type is capped in vw like a card's: it has to stay
+          inside a cell that is a thirteenth of the screen. The panel under the
+          grid is where the hand is said at reading size. */}
+      <table className="mt-3 block w-full text-center leading-none">
+        <thead className="sr-only">
+          <tr>
+            <th scope="col">Higher card</th>
+            {CHART_RANKS.map((rank) => (
+              <th key={rank} scope="col">
+                {rank}
               </th>
-              {CHART_RANKS.map((rank) => (
-                <th key={rank} scope="col" className="pb-1 font-medium text-muted-foreground">
-                  {rank}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {CHART_RANKS.map((rowRank, row) => (
-              <tr key={rowRank}>
-                <th scope="row" className="pr-1 text-right font-medium text-muted-foreground">
-                  {rowRank}
-                </th>
-                {CHART_RANKS.map((colRank, col) => {
-                  const hand = chartHand(row, col)
-                  const band = HAND_BANDS[hand]
-                  return (
-                    <td key={colRank} className="p-0">
-                      <button
-                        type="button"
-                        onClick={() => setSelected(hand)}
-                        aria-pressed={selected === hand}
-                        className={cn(
-                          'w-full rounded-[4px] px-0.5 py-1.5 whitespace-nowrap transition',
-                          band ? `${BAND_TINT[band]} font-medium` : FOLD_TINT,
-                          'hover:brightness-110 active:scale-[0.96]',
-                          selected === hand && 'ring-2 ring-foreground',
-                        )}
-                      >
+            ))}
+          </tr>
+        </thead>
+        <tbody className="grid gap-0.5">
+          {CHART_RANKS.map((rowRank, row) => (
+            <tr key={rowRank} className="grid grid-cols-[repeat(13,minmax(0,1fr))] gap-0.5">
+              <th scope="row" className="sr-only">
+                {rowRank}
+              </th>
+              {CHART_RANKS.map((colRank, col) => {
+                const hand = chartHand(row, col)
+                const band = HAND_BANDS[hand]
+                const lit = seat ? opensHand(seat, hand) : band !== undefined
+                return (
+                  <td key={colRank} className="p-0">
+                    <button
+                      type="button"
+                      onClick={() => setSelected(hand)}
+                      aria-pressed={selected === hand}
+                      className={cn(
+                        'grid aspect-square w-full place-items-center rounded-[4px] text-[min(0.625rem,2.55vw)] transition-colors duration-300 sm:aspect-[4/3] sm:rounded-md sm:text-[min(0.8125rem,2vw)]',
+                        lit
+                          ? cn(seat ? BAND_TINT.any : band && BAND_TINT[band], 'font-semibold')
+                          : FOLD_TINT,
+                        'hover:brightness-110 motion-reduce:transition-none',
+                        selected === hand && 'ring-2 ring-foreground',
+                      )}
+                    >
+                      <span>
                         {hand}
                         {band ? (
                           <>
-                            {/* The symbol is a key a screen reader cannot use,
-                                so the band is spelled out and the glyph hidden. */}
-                            <span className="ml-0.5 text-[0.5625rem]" aria-hidden="true">
-                              {BAND_SYMBOL[band]}
+                            {/* For the mirror and for print; on the screen the
+                                shade says it, and the seat picker says it better. */}
+                            <span className="hidden" aria-hidden="true">
+                              {` ${BAND_SYMBOL[band]}`}
                             </span>
                             {/* Dropped from the Markdown mirror: 169 repeats of
                                 "Late only, the cutoff or the button" is noise to
@@ -111,18 +157,39 @@ export function StartingHandChart() {
                             , fold
                           </span>
                         )}
-                      </button>
-                    </td>
-                  )
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+                      </span>
+                    </button>
+                  </td>
+                )
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p data-mirror="skip" className="mt-2 text-xs text-muted-foreground">
+        s is suited, o is offsuit, T is a ten.
+      </p>
 
       <Detail hand={selected} />
     </div>
+  )
+}
+
+function SeatPill({ label, on, onPick }: { label: string; on: boolean; onPick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onPick}
+      aria-pressed={on}
+      className={cn(
+        'rounded-full px-2.5 py-1.5 text-sm font-medium transition active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100',
+        on
+          ? 'bg-foreground text-background'
+          : 'bg-foreground/[0.06] text-muted-foreground hover:bg-foreground/[0.12] hover:text-foreground',
+      )}
+    >
+      {label}
+    </button>
   )
 }
 

@@ -98,7 +98,12 @@ export function SceneTable({
   // smaller on the board and in your hand is the cheapest room there is, and a
   // phone, which fits already, keeps its vw-sized cards.
   const shortDesk = compact && !isMobile
-  const cardSize = shortDesk ? 'drill' : 'board'
+  // **And a short phone gives its cards up a notch too** (Will, 2026-12-24: "on
+  // mobile it's also a squeeze"). An iPhone SE, or any iPhone with the browser's
+  // bars showing, has about 660px, and the board was cut off along the bottom on
+  // most beats: the thing the question is about. A tall phone changes nothing.
+  const shortPhone = useMediaQuery('(max-height: 740px)') && isMobile
+  const cardSize = shortDesk ? 'drill' : shortPhone ? 'felt' : 'board'
   const money = useMoney()
   const avatar = useProfile((s) => s.avatar) ?? FALLBACK_AVATAR
   const ring = avatarRingById(useProfile((s) => s.avatarRing))
@@ -174,7 +179,10 @@ export function SceneTable({
       <CountUp
         value={pot}
         format={money}
-        className={cn('font-semibold tabular-nums', isMobile ? 'text-xl' : 'text-2xl')}
+        className={cn(
+          'font-semibold tabular-nums',
+          shortPhone ? 'text-base' : isMobile ? 'text-xl' : 'text-2xl',
+        )}
       />
     </div>
   )
@@ -189,19 +197,24 @@ export function SceneTable({
           )}
         >
           {compact ? (
-            <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col gap-2 px-2 pb-1">
+            <div
+              className={cn(
+                'mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col px-2',
+                shortPhone ? 'gap-1' : 'gap-2 pb-1',
+              )}
+            >
               {/* The seats and the board give way first, by scrolling. At 150%
                   text on a phone (the felt's cap) the names, the stacks and the
                   talk outgrow the room above your hand, and the column used to
                   spill down over your cards. The question and your hand are
                   what a decision needs, so they stay put. */}
-              <div className="flex min-h-0 flex-1 flex-col justify-evenly gap-2 overflow-y-auto overscroll-contain">
+              <div className="flex min-h-0 flex-1 flex-col justify-evenly gap-1 overflow-y-auto overscroll-contain">
                 <div className="flex items-start justify-evenly">
                   {opponents.map((p) => (
                     <div key={p.id}>{seat(p, 'row', 'right')}</div>
                   ))}
                 </div>
-                <div className="flex flex-col gap-2">
+                <div className={cn('flex flex-col', shortPhone ? 'gap-0.5' : 'gap-2')}>
                   {board}
                   <div className="flex justify-center">{potLine}</div>
                 </div>
@@ -249,9 +262,14 @@ export function SceneTable({
               board-size cards beside a plate of no fixed width, and the second
               card landed on top of it (Will, 2026-09-24). */}
           {isMobile ? (
-            <div className="z-10 flex w-full items-stretch gap-3 px-3 pt-3 pb-3">
+            <div
+              className={cn(
+                'z-10 flex w-full items-stretch gap-3 px-3',
+                shortPhone ? 'pt-1.5 pb-1' : 'pt-3 pb-3',
+              )}
+            >
               <div className="flex flex-1 basis-0 items-end justify-start pl-2">
-                <HeroCards hero={hero} hand={state} size="hero" fanned />
+                <HeroCards hero={hero} hand={state} size={shortPhone ? 'drill' : 'hero'} fanned />
               </div>
               <div className="flex flex-1 basis-0">
                 <HeroPlate

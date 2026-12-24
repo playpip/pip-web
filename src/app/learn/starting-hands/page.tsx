@@ -92,9 +92,9 @@ export default function StartingHandsGuide() {
 
       <Section title="The chart">
         <p>
-          The action has folded to you and you are deciding whether to come in. Find your two cards,
-          and the colour and symbol tell you the earliest seat you should open them from. Tap any
-          hand for the detail.
+          The action has folded to you and you are deciding whether to come in. Pick your seat and
+          the hands worth raising from it light up. On all seats at once, the brighter the hand, the
+          earlier you can open it. Tap any hand for the detail.
         </p>
         <p>Suited hands are above the diagonal, pairs are on it, offsuit hands are below.</p>
         <StartingHandChart />

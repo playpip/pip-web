@@ -434,8 +434,9 @@ An interactive course in Webb's Learn area, played on the real felt: Webb deals 
 to ask, you act with the real buttons, he explains, and the lesson ends in a practice pack.
 Five levels (`COURSE` in `src/config/lessons.ts`).
 
-- **Level 1 (first hands) is free, and so is every written guide.** Level 1 is the tour and
-  the two free drills; charging somebody to learn what a flush is would be the meanest page
+- **Level 1 (first hands) is free, and so is every written guide.** Level 1 is the tour, one
+  whole lesson (*Your first hand*, 2026-12-24, so everybody plays one with Webb before being
+  asked to pay) and the two free drills; charging somebody to learn what a flush is would be the meanest page
   on the site and the one most often shared. Rule 4 allows a whole level to be free — it
   forbids a free *slice* of a paid thing, which this is not.
 - **Levels 2–5 are the membership**, lesson by lesson, each carrying `membersOnly` in the
@@ -448,6 +449,15 @@ Five levels (`COURSE` in `src/config/lessons.ts`).
   `opensHand` chart the free guides teach from), *Calling the river*, *Bet or check* (calling
   shares measured from the bots) and *Shove or fold* (multiway Nash push/fold, verified to
   0.05 bb). Nothing on the course is "Not built yet".
+- **Added 2026-12-24:** *Bet sizing* (Level 3, the membership's, into *Bet or check*), which
+  makes nine paid lessons, and *Your first hand* (Level 1, free).
+- **An answer is a verdict, and the working folds** (2026-12-24). `saidAfter` in
+  `lib/lessons/beats.ts` shows the reason and, if both fit in `SAID_AT_ONCE`, the beat's aside;
+  the rest is under "See more", in the app's sheet. Write an aside to fit beside its verdict: a test fails if not.
+- **In the app a guide is a brief** (`components/learn/briefs.tsx`): the answer, one thing to
+  tap, three things to remember, then the lesson. The website's guides stay long, for search,
+  and `/game/learn/<slug>/full` is the long one inside the app. `tests/briefs.test.ts` holds
+  the length.
 - **The Regulars lesson is pinned to the cast.** Every claim about a character comes from
   their `delta` in `config/cast.ts`, checked by simulation; `tests/lessons.test.ts` fails if a
   retune makes a sentence false.

@@ -2,6 +2,8 @@ import type { Metadata } from 'next'
 import { BestFive } from '@/components/learn/BestFive'
 import { CanYouCheck } from '@/components/learn/CanYouCheck'
 import { GuideLink, GuidePage, GuideTable, Lead, TryIt } from '@/components/learn/Guide'
+import { DoItWithWebb } from '@/components/learn/DoItWithWebb'
+import { WebbFace } from '@/components/learn/WebbFace'
 import { Section } from '@/components/marketing/LegalPage'
 import { guideBySlug, guideCardImage } from '@/config/learn'
 import { contentAlternates, contentSocial } from '@/config/site'
@@ -264,6 +266,8 @@ export default function HowToPlayGuide() {
           identical in both.
         </p>
       </Section>
+
+      <DoItWithWebb lesson="first-hand" face={<WebbFace />} />
 
       <TryIt>
         <p>

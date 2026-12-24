@@ -40,20 +40,6 @@ function Art({
 }
 
 /**
- * A guide's in-body chart, placed by the page rather than by this frame,
- * because only the page knows which passage it illustrates.
- */
-export function GuideChart({ slug }: { slug: string }) {
-  const art = guideBySlug(slug)?.chart
-  if (!art) return null
-  return (
-    <figure className="mt-6">
-      <Art art={art} />
-    </figure>
-  )
-}
-
-/**
  * A guide's page chrome: the marketing column, the Article structured data,
  * and the sibling links at the foot. Siblings that haven't been written yet
  * are dropped by relatedGuides(), so the block simply gets shorter.
@@ -177,14 +163,16 @@ export function Lead({ children }: { children: React.ReactNode }) {
 }
 
 /**
- * A guide's table. Scrolls inside its own box rather than pushing the page
- * sideways, which is the whole difficulty on a phone. Cell styling is applied
- * from here so the pages stay plain markup.
+ * A guide's table. Fits a phone: it had a floor of 28rem, wider than the screen,
+ * so every table on the site lost its last column off the side (2026-12-24). Now
+ * it wraps to the width it is given, a size smaller there, and only a big text
+ * size still scrolls it inside its own box. Cell styling is applied from here so
+ * the pages stay plain markup.
  */
 export function GuideTable({ children }: { children: React.ReactNode }) {
   return (
     <div className="-mx-6 mt-5 overflow-x-auto px-6 md:mx-0 md:px-0">
-      <table className="w-full min-w-md border-collapse text-left text-md [&_td]:border-t [&_td]:border-foreground/10 [&_td]:py-2.5 [&_td]:pr-4 [&_td]:align-top [&_th]:pb-2 [&_th]:pr-4 [&_th]:font-medium [&_th]:text-foreground">
+      <table className="w-full border-collapse text-left text-sm tabular-nums sm:text-md [&_td]:border-t [&_td]:border-foreground/10 [&_td]:py-2.5 [&_td]:pr-3 [&_td]:align-top [&_td:last-child]:pr-0 [&_th]:pb-2 [&_th]:pr-3 [&_th]:align-bottom [&_th]:font-medium [&_th]:text-foreground [&_th:last-child]:pr-0 sm:[&_td]:pr-4 sm:[&_th]:pr-4">
         {children}
       </table>
     </div>
@@ -198,20 +186,21 @@ export function GuideTable({ children }: { children: React.ReactNode }) {
  * it is the same fact on all of them, and because a guide is where a stranger
  * from search first meets Pip. It sits under the page's own prose and above the
  * button, in the muted text, and it is a sentence rather than a second button:
- * `PlayCta` is deliberately the only call to action these pages get.
+ * `PlayCta` is deliberately the only call to action these pages get. The website's
+ * only: somebody reading inside the app is already here.
  */
 export function TryIt({ children }: { children: React.ReactNode }) {
   return (
-    <section className="mt-12 rounded-2xl border border-foreground/10 bg-foreground/[0.03] p-6">
-      <div className="space-y-3 text-md leading-relaxed text-muted-foreground">
-        {children}
-        <SiteOnly>
+    <SiteOnly>
+      <section className="mt-12 rounded-2xl border border-foreground/10 bg-foreground/[0.03] p-6">
+        <div className="space-y-3 text-md leading-relaxed text-muted-foreground">
+          {children}
           <p>{ACCOUNT_OFFER}</p>
-        </SiteOnly>
-      </div>
-      <div className="mt-5">
-        <PlayCta />
-      </div>
-    </section>
+        </div>
+        <div className="mt-5">
+          <PlayCta />
+        </div>
+      </section>
+    </SiteOnly>
   )
 }

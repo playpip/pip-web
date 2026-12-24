@@ -83,14 +83,27 @@ const two = (n: number) => Math.abs(n).toFixed(2)
  * Why, in the lesson's words, with the dial's own number in it. Every clause is
  * the parameter or what policy.ts does with it.
  */
-export function traitBecause(trait: Trait, id: string, room: Venue): string {
+export function traitBecause(
+  trait: Trait,
+  id: string,
+  room: Venue,
+): { because: string; more: string } {
   const name = regular(id).name
   const by = two(lean(id, trait, room))
   if (trait === 'loose') {
-    return `${name}: tightness ${by} below the room’s, on a scale of nought to one. It is the bar a hand has to clear before chips go in, so ${name} plays hands the others fold.`
+    return {
+      because: `${name}, who puts chips in with hands the others fold.`,
+      more: `The dial is tightness, the bar a hand has to clear before chips go in. On a scale of nought to one, ${name}’s is ${by} below the room’s.`,
+    }
   }
   if (trait === 'tight') {
-    return `${name}: tightness ${by} above the room’s. A higher bar before the flop, and more asked of a price before calling.`
+    return {
+      because: `${name}, who sets a higher bar before the flop than anybody here.`,
+      more: `The dial is tightness, and ${name}’s is ${by} above the room’s. It asks more of a price before calling, too.`,
+    }
   }
-  return `${name}: bluff ${by} above the room’s. It is the chance of betting next to nothing when the pot is checked round, and nobody else here has it as high.`
+  return {
+    because: `${name}, who bets next to nothing more often than anybody here.`,
+    more: `The dial is bluff: the chance of betting air when the pot is checked round. ${name}’s is ${by} above the room’s.`,
+  }
 }

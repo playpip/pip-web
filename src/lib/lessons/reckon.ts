@@ -1,6 +1,11 @@
 import { breakevenFolds, pct, requiredEquity } from '@/config/potOdds'
 import { type Card, RANKS, SUITS, cardToString } from '@/lib/poker/cards'
-import { determineWinners, evaluateHand } from '@/lib/poker/handEval'
+import {
+  type EvaluatedHand,
+  HAND_CATEGORIES,
+  determineWinners,
+  evaluateHand,
+} from '@/lib/poker/handEval'
 import { holeStrength } from '@/lib/poker/range'
 import { UNSEEN } from '@/lib/drills/turnSpot'
 import { type Line, PLAYABLE, fastScore, hasSomething, riverRange } from '@/lib/drills/riverRange'
@@ -135,12 +140,15 @@ export function priceChoices(toCall: number, pot: number): { right: string; all:
  * How often a bet of `bet` into `pot` has to make them fold to break even, as
  * the bet-sizing guide prints it (`breakevenFolds`), beside the two numbers it
  * is most often confused with: the caller's price for the same bet, and the bet
- * as a share of the pot. Ascending.
+ * as a share of the pot. Past the size of the pot that last one stops being a
+ * share of anything ("fold 200% of the time"), so the pot's side of the same
+ * fraction stands in for it. Ascending.
  */
 export function bluffChoices(bet: number, pot: number): { right: string; all: string[] } {
   const fraction = bet / pot
   const right = percent(breakevenFolds(fraction))
-  const all = [right, percent(requiredEquity(fraction)), percent(fraction)]
+  const third = fraction > 1 ? 1 - breakevenFolds(fraction) : fraction
+  const all = [right, percent(requiredEquity(fraction)), percent(third)]
   if (new Set(all).size !== all.length) throw new Error('Two break-evens read the same')
   return { right, all: sortPercents(all) }
 }
@@ -208,4 +216,93 @@ export function stackChoices(answer: number, others: readonly number[]): number[
     if (picked.length === 4) break
   }
   return picked.sort((a, b) => a - b)
+}
+
+// --- reading hands: the first lesson's questions ------------------------------
+
+/** The solver says "Pair" and "Two Pair"; the guides say "One pair" and "Two pair". */
+export function handLabel(name: string): string {
+  if (name === 'Pair') return 'One pair'
+  return `${name[0]}${name.slice(1).toLowerCase()}`
+}
+
+/** Four neighbouring categories with the answer among them, weakest first. */
+export function handChoices(name: string): string[] {
+  const at = HAND_CATEGORIES.indexOf(name)
+  if (at === -1) throw new Error(`No such hand: ${name}`)
+  const from = Math.max(0, Math.min(at - 1, HAND_CATEGORIES.length - 4))
+  return HAND_CATEGORIES.slice(from, from + 4)
+}
+
+/** How many of the five cards make the hand, before the kickers start. */
+const MADE_OF: Record<string, number> = {
+  'High Card': 1,
+  Pair: 2,
+  'Two Pair': 4,
+  'Three of a Kind': 3,
+  'Four of a Kind': 4,
+}
+
+/** The cards that make the hand, kickers left off: the evaluator lists them first. */
+export function madeCards(hand: EvaluatedHand): Card[] {
+  return hand.best.slice(0, MADE_OF[hand.name] ?? 5)
+}
+
+export interface Settled {
+  winner: 'you' | 'them' | 'split'
+  mine: EvaluatedHand
+  theirs: EvaluatedHand
+  /** Same kind of hand on both sides: the first cards that differ, which settle it. */
+  decider: { mine: Card; theirs: Card } | null
+}
+
+/** A showdown, and the card it turned on when both hands are the same kind. */
+export function settle(
+  hero: readonly Card[],
+  villain: readonly Card[],
+  board: readonly Card[],
+): Settled {
+  const { winners, evaluations } = determineWinners(
+    [
+      { id: 'you' as const, hole: hero },
+      { id: 'them' as const, hole: villain },
+    ],
+    board,
+  )
+  const mine = evaluations.get('you') as EvaluatedHand
+  const theirs = evaluations.get('them') as EvaluatedHand
+  const winner = winners.length > 1 ? 'split' : winners[0]
+  const at = mine.best.findIndex((card, i) => card.rank !== theirs.best[i].rank)
+  const decider =
+    winner !== 'split' && mine.name === theirs.name && at !== -1
+      ? { mine: mine.best[at], theirs: theirs.best[at] }
+      : null
+  return { winner, mine, theirs, decider }
+}
+
+/**
+ * Betting into a draw you can see, with one card to come: what each size asks
+ * the caller to win, and the smallest that asks for more than they have. The
+ * outs are `riverOuts` from their side and the price is `requiredEquity`.
+ */
+export function chargeOf(
+  drawer: readonly Card[],
+  ahead: readonly Card[],
+  board: readonly Card[],
+  bets: readonly number[],
+  pot: number,
+) {
+  const { wins, chops } = riverOuts(drawer, ahead, board)
+  if (chops > 0) throw new Error('A river splits it, so the draw has no clean price')
+  const chance = wins.length / UNSEEN
+  const prices = [...bets]
+    .sort((a, b) => a - b)
+    .map((bet) => ({ bet, price: requiredEquity(bet / pot) }))
+  // The pot odds drill's margin again: a size within four points is not a question.
+  if (prices.some(({ price }) => Math.abs(price - chance) < 0.04)) {
+    throw new Error('One of these bets is too close to the price')
+  }
+  const answer = prices.find(({ price }) => price > chance)?.bet
+  if (answer === undefined) throw new Error('None of these bets charges the draw')
+  return { outs: wins.length, chance, prices, answer }
 }

@@ -155,13 +155,13 @@ test('a tap on a paid drill names its kind, and the page reads it back', (t) => 
   }
 })
 
-// "Lessons with Webb" covers eight lessons, so a tap on one names which, the
+// "Lessons with Webb" covers nine lessons, so a tap on one names which, the
 // same as a drill. The two places a lesson is locked must send the name; the
 // welcome flow's link is not a tap on a lesson and keeps the plain feature.
 test('a tap on a paid lesson names it, and the page reads it back', (t) => {
   const search = (href: string) => new URL(href, 'https://playpip.io').search
   const paid = LESSONS.filter((lesson) => lesson.membersOnly)
-  t.true(paid.length >= 8, `only ${paid.length} paid lessons`)
+  t.true(paid.length >= 9, `only ${paid.length} paid lessons`)
   for (const lesson of paid) {
     const href = membershipForLesson(lesson.id)
     t.is(tappedFeature(search(href))?.id, 'lessons', lesson.id)

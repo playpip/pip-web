@@ -3,23 +3,26 @@
 import Link from 'next/link'
 import { BookOpen, ChevronRight, CircleHelp, FileText, Lock, Play, Target } from 'lucide-react'
 import { drillHref } from '@/components/drills/exit'
+import { PlayingCard } from '@/components/PlayingCard'
 import { canPlayDrill, drillKind, membershipForDrill } from '@/config/drills'
 import { guideBySlug } from '@/config/learn'
 import {
   COURSE,
   type CourseItem,
   type CourseLevel,
+  type LessonId,
   canTakeLesson,
   lessonById,
+  lessonQuestions,
   membershipForLesson,
 } from '@/config/lessons'
+import { cardFromString } from '@/lib/poker/cards'
 import { sound } from '@/lib/sound'
 import { guideHref, useInApp } from './place'
 import { useHydrated } from '@/lib/useHydrated'
 import { cn } from '@/lib/utils'
 import { useEntitlement, useMembership } from '@/store/entitlement'
 import { useProfile } from '@/store/profile'
-import { membershipFor } from '@/config/membership'
 
 /**
  * Lessons with Webb, on the Learn shelf: five levels, and what is in each.
@@ -32,8 +35,13 @@ import { membershipFor } from '@/config/membership'
  * shelf too, greyed, labelled "Not built yet", and goes nowhere — the house rule
  * is that nothing unbuilt is sold, and a padlock on it would be selling it.
  *
- * **Level 1 is free and says so.** It is the tour and the two free drills,
- * composed here rather than rebuilt; nothing in it is gated or ever will be.
+ * **Level 1 is free and says so.** It is the tour, a first lesson and the two
+ * free drills; nothing in it is gated or ever will be.
+ *
+ * **The lessons lead.** Every row used to be the same shape, so the best thing
+ * here looked like the articles above it (Will, 2026-12-24). A lesson is a taller
+ * row now, with its line said in full and two of the cards it deals, and it comes
+ * first in its level. Still one list per level, not a card inside a card.
  *
  * Progress is the drills' own: the rating for a kind you have played, read off
  * the profile. The lessons keep nothing (see LessonScreen), so there is nothing
@@ -49,13 +57,18 @@ import { membershipFor } from '@/config/membership'
  * them, which is also what the Markdown mirror reads.
  */
 export function CourseShelf() {
+  const inApp = useInApp()
   return (
-    <section aria-labelledby="lessons-with-webb" className="mt-12">
-      <h2 id="lessons-with-webb" className="text-xl font-semibold tracking-tight sm:text-2xl">
+    <section aria-labelledby="lessons-with-webb" className={cn(!inApp && 'mt-12')}>
+      {/* The app's page is called "Learn with Webb" already, just above this. */}
+      <h2
+        id="lessons-with-webb"
+        className={inApp ? 'sr-only' : 'text-xl font-semibold tracking-tight sm:text-2xl'}
+      >
         Lessons with Webb
       </h2>
       <p className="mt-1 text-md text-muted-foreground">
-        Read it, then play it at the table, a level at a time. Level 1 and every guide are free.
+        Webb deals a hand and asks what you would do. Level 1 and every guide are free.
       </p>
       {/* A path, not a grid: five steps on one rail, each with a single grouped
           list. The first version was a card per level holding a card per item,
@@ -88,6 +101,13 @@ function Level({ level, last }: { level: CourseLevel; last: boolean }) {
   const built = level.items.filter((item) => item.kind !== 'planned')
   const planned = level.items.flatMap((item) => (item.kind === 'planned' ? [item.title] : []))
   const empty = built.length === 0
+  const inApp = useInApp()
+  // In the app the lessons and the tour are the rows, and what there is to read
+  // and practise folds under them: as a row each it was twenty more, and the
+  // shelf ran to six screens of a phone. The website keeps a row for every
+  // guide, because there the line under the title is what a reader (and a
+  // search) goes by.
+  const rows = inApp ? built.filter((i) => i.kind === 'lesson' || i.kind === 'tour') : built
   return (
     <li
       className={cn(
@@ -138,11 +158,12 @@ function Level({ level, last }: { level: CourseLevel; last: boolean }) {
 
       {!empty && (
         <ul className="mt-4 divide-y divide-foreground/[0.07] overflow-hidden rounded-2xl border border-foreground/10 bg-foreground/[0.02]">
-          {built.map((item) => (
+          {rows.map((item) => (
             <li key={itemKey(item)}>
               <Item item={item} />
             </li>
           ))}
+          {inApp && <Extras items={built} />}
         </ul>
       )}
 
@@ -167,7 +188,7 @@ const itemKey = (item: CourseItem) =>
 
 /** What a row on the shelf says and where it goes, before the membership is asked. */
 function rowFor(
-  item: Exclude<CourseItem, { kind: 'planned' }>,
+  item: Exclude<CourseItem, { kind: 'planned' | 'lesson' }>,
   /** On the app's shelf: every row opens inside the app and comes back to it. */
   inApp: boolean,
 ): {
@@ -204,18 +225,6 @@ function rowFor(
       drill: null,
     }
   }
-  if (item.kind === 'lesson') {
-    const lesson = lessonById(item.id)
-    return {
-      label: 'Lesson',
-      title: lesson.title,
-      blurb: lesson.blurb,
-      href: `/game/lessons/${lesson.id}`,
-      icon: Play,
-      paid: Boolean(lesson.membersOnly),
-      drill: null,
-    }
-  }
   const kind = drillKind(item.id)
   return {
     label: 'Practice',
@@ -228,34 +237,89 @@ function rowFor(
   }
 }
 
+/** What there is to read and to practise on a level, as links in a line each. */
+function Extras({ items }: { items: readonly CourseItem[] }) {
+  const guides = items.flatMap((i) => (i.kind === 'guide' ? [i] : []))
+  const drills = items.flatMap((i) => (i.kind === 'drill' ? [i] : []))
+  return (
+    <>
+      {guides.length > 0 && (
+        <ExtraLine title="Read" note="Free">
+          {guides.map((item) => (
+            <Chip key={item.slug} item={item} />
+          ))}
+        </ExtraLine>
+      )}
+      {drills.length > 0 && (
+        <ExtraLine title="Practise">
+          {drills.map((item) => (
+            <Chip key={item.id} item={item} />
+          ))}
+        </ExtraLine>
+      )}
+    </>
+  )
+}
+
+function ExtraLine({
+  title,
+  note,
+  children,
+}: {
+  title: string
+  note?: string
+  children: React.ReactNode
+}) {
+  return (
+    <li className="px-4 py-3.5">
+      <p className="text-xs font-medium text-muted-foreground">
+        {title}
+        {note && <span className="ml-1.5 text-emerald-400">{note}</span>}
+      </p>
+      <div className="mt-2 flex flex-wrap gap-1.5">{children}</div>
+    </li>
+  )
+}
+
+function Chip({ item }: { item: Extract<CourseItem, { kind: 'guide' | 'drill' }> }) {
+  const { row, href, gated } = useRow(item)
+  return (
+    <Link
+      href={href}
+      onClick={() => sound.play('tap')}
+      aria-label={gated ? `${row.title} — what the membership is` : undefined}
+      className="flex items-center gap-1.5 rounded-xl bg-foreground/[0.06] px-3 py-2 text-sm font-medium leading-snug transition hover:bg-foreground/[0.12] active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
+    >
+      {gated && <Lock aria-hidden className="size-3 shrink-0 text-muted-foreground" />}
+      {row.title}
+      {!gated && row.drill && <Rating id={row.drill.id} />}
+    </Link>
+  )
+}
+
 function Item({ item }: { item: Exclude<CourseItem, { kind: 'planned' }> }) {
+  return item.kind === 'lesson' ? <LessonRow id={item.id} /> : <PlainRow item={item} />
+}
+
+/** A row's words, whether it is locked, and where a tap on it goes. */
+function useRow(item: Exclude<CourseItem, { kind: 'planned' | 'lesson' }>) {
   const hydrated = useHydrated()
   const member = useEntitlement()
   const settled = useMembership((state) => state.checked)
   const row = rowFor(item, useInApp())
   const known = hydrated && (!row.paid || settled)
-  const open =
-    item.kind === 'tour'
-      ? true
-      : item.kind === 'lesson'
-        ? canTakeLesson(lessonById(item.id), member)
-        : row.drill
-          ? canPlayDrill(row.drill, member)
-          : true
-  const gated = known && !open
+  const gated = known && row.drill !== null && !canPlayDrill(row.drill, member)
+  const href = gated && row.drill ? membershipForDrill(row.drill.id) : row.href
+  return { row, href, gated }
+}
+
+function PlainRow({ item }: { item: Exclude<CourseItem, { kind: 'planned' | 'lesson' }> }) {
+  const { row, href, gated } = useRow(item)
   const Icon = row.icon
 
   return (
     <Link
-      href={
-        gated
-          ? row.drill
-            ? membershipForDrill(row.drill.id)
-            : item.kind === 'lesson'
-              ? membershipForLesson(item.id)
-              : membershipFor('lessons')
-          : row.href
-      }
+      href={href}
       onClick={() => sound.play('tap')}
       aria-label={gated ? `${row.title} — what the membership is` : undefined}
       className="group flex items-center gap-3.5 px-4 py-3.5 transition hover:bg-foreground/[0.03] active:bg-foreground/[0.06] motion-reduce:transition-none"
@@ -265,17 +329,11 @@ function Item({ item }: { item: Exclude<CourseItem, { kind: 'planned' }> }) {
           'hidden size-8 shrink-0 place-items-center rounded-full @[17rem]:grid',
           gated
             ? 'bg-foreground/[0.05] text-muted-foreground'
-            : item.kind === 'lesson'
-              ? 'bg-primary text-primary-foreground'
-              : 'bg-foreground/[0.07] text-foreground',
+            : 'bg-foreground/[0.07] text-foreground',
         )}
         aria-hidden
       >
-        {gated ? (
-          <Lock className="size-3.5" />
-        ) : (
-          <Icon className={cn('size-3.5', item.kind === 'lesson' && 'fill-current')} />
-        )}
+        {gated ? <Lock className="size-3.5" /> : <Icon className="size-3.5" />}
       </span>
       <span className="min-w-0 flex-1">
         {/* The title wraps rather than truncating: at 390px an ellipsis ate
@@ -301,16 +359,77 @@ function Item({ item }: { item: Exclude<CourseItem, { kind: 'planned' }> }) {
           </span>
         </span>
       </span>
-      {hydrated && row.drill && !gated && <Rating id={row.drill.id} />}
+      {row.drill && !gated && <Rating id={row.drill.id} />}
       <ChevronRight className="hidden size-4 shrink-0 text-muted-foreground/60 transition @[17rem]:block group-hover:translate-x-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0" />
+    </Link>
+  )
+}
+
+/**
+ * A lesson on the shelf: its two cards, what you will be able to do, and how
+ * often it stops to ask. The cards are the ones its first question deals, so the
+ * row shows the hand you are about to play. Locked, the cards stay and the
+ * padlock says why; the tap goes where every locked row goes.
+ */
+function LessonRow({ id }: { id: LessonId }) {
+  const lesson = lessonById(id)
+  const hydrated = useHydrated()
+  const member = useEntitlement()
+  const settled = useMembership((state) => state.checked)
+  const known = hydrated && (!lesson.membersOnly || settled)
+  const gated = known && !canTakeLesson(lesson, member)
+  const cards = (lesson.beats.find((beat) => beat.ask) ?? lesson.beats[0]).scene.hero
+  return (
+    <Link
+      href={gated ? membershipForLesson(id) : `/game/lessons/${id}`}
+      onClick={() => sound.play('tap')}
+      aria-label={gated ? `${lesson.title} — what the membership is` : undefined}
+      className="group flex items-center gap-4 bg-foreground/[0.02] px-4 py-4 transition hover:bg-foreground/[0.05] active:bg-foreground/[0.08] motion-reduce:transition-none"
+    >
+      <span className="min-w-0 flex-1">
+        <span className="block text-lg font-semibold leading-snug tracking-tight">
+          {lesson.title}
+        </span>
+        <span className="mt-1 block text-sm leading-relaxed text-muted-foreground text-pretty">
+          {lesson.hook}
+        </span>
+        <span className="mt-2.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs font-medium">
+          {gated ? (
+            <Lock aria-hidden className="size-3.5 text-muted-foreground" />
+          ) : (
+            <Play aria-hidden className="size-3.5 fill-current text-pip" />
+          )}
+          <span className={gated ? 'text-muted-foreground' : 'text-pip'}>
+            {gated ? 'Members' : 'Play'}
+          </span>
+          <span className="font-normal text-muted-foreground">
+            · {lessonQuestions(lesson)} questions
+          </span>
+        </span>
+      </span>
+      <span
+        aria-hidden
+        data-mirror="skip"
+        className="hidden shrink-0 pr-2 transition-transform duration-300 group-hover:-translate-y-0.5 @[17rem]:flex motion-reduce:transition-none motion-reduce:group-hover:translate-y-0"
+      >
+        {cards.map((code, i) => (
+          <PlayingCard
+            key={code}
+            card={cardFromString(code)}
+            size="sm"
+            className={i === 0 ? '-rotate-6' : '-ml-4 mt-1 rotate-6'}
+          />
+        ))}
+      </span>
     </Link>
   )
 }
 
 /** Your rating on a kind, once you have answered one. The drills' own mirror. */
 function Rating({ id }: { id: string }) {
+  const hydrated = useHydrated()
   const record = useProfile((s) => s.drills[id])
-  if (!record || record.answered === 0) return null
+  if (!hydrated || !record || record.answered === 0) return null
   return (
     <span className="shrink-0 rounded-full bg-foreground/[0.06] px-2 py-0.5 text-xs font-semibold tabular-nums">
       {record.rating}

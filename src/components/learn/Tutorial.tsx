@@ -11,7 +11,6 @@ import { useRouter } from 'next/navigation'
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { LESSONS } from './lessons'
-import { drillHref } from '@/components/drills/exit'
 import { firstSeatHref } from '@/components/onboarding/firstSeat'
 import { sound } from '@/lib/sound'
 import { cn } from '@/lib/utils'
@@ -155,11 +154,11 @@ export function Tutorial({ inApp = false }: { inApp?: boolean }) {
                 {fromLearn ? (
                   <div className="flex flex-col items-center gap-3">
                     <Link
-                      href={drillHref('whats-your-hand', inApp ? 'app' : 'learn')}
+                      href="/game/lessons/first-hand"
                       onClick={() => sound.play('call')}
                       className="rounded-2xl bg-primary px-7 py-3.5 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 active:scale-[0.98]"
                     >
-                      Next: What have you got?
+                      Next: Your first hand
                     </Link>
                     <Link
                       href={home}

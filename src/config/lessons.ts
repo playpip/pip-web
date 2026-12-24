@@ -14,9 +14,10 @@ import type { DrillKindId } from '@/lib/drills/types'
 // guides under /learn are the reading half and stay free and unchanged; this is
 // the doing half.
 //
-// **The lessons are the membership's, except Level 1.** Level 1 is the tour and
-// the two free drills that already existed — composed onto the shelf, not
-// rebuilt, and never gated (the drills are free forever by ruling, technology#38).
+// **The lessons are the membership's, except Level 1.** Level 1 is the tour, one
+// whole lesson ("Your first hand", Will, 2026-12-24: so everybody plays one with
+// Webb before being asked to pay for the rest) and the two free drills, never
+// gated (the drills are free forever by ruling, technology#38).
 // Every lesson from Level 2 up carries `membersOnly` from the commit that
 // registers it, like a drill kind (rule #8): absent means free forever.
 //
@@ -26,10 +27,12 @@ import type { DrillKindId } from '@/lib/drills/types'
 // The same rule `shipped` enforces on the membership page (config/membership.ts).
 
 export type LessonId =
+  | 'first-hand'
   | 'position'
   | 'starting-hands'
   | 'outs'
   | 'pot-odds'
+  | 'bet-sizing'
   | 'stack-sizes'
   | 'ranges'
   | 'bluffing'
@@ -39,7 +42,9 @@ export interface Lesson extends MembersOnly {
   /** Route segment under /game/lessons, and stable: links and the shelf use it. */
   id: LessonId
   title: string
-  /** One line on the shelf. What you will be able to do. */
+  /** The shelf's few words: short enough for two lines of a phone. */
+  hook: string
+  /** What you will be able to do, in a sentence, wherever there is room for one. */
   blurb: string
   /**
    * The drill kind the last beat hands you into, or null for a lesson whose
@@ -63,6 +68,7 @@ export interface Lesson extends MembersOnly {
 const POSITION: Lesson = {
   id: 'position',
   title: 'Position',
+  hook: 'Same cards, different seat, different answer.',
   blurb:
     'Why the last seat to act is worth money, and why the same two cards are a fold in one seat and a raise in another.',
   practice: OPEN_PACK_ID,
@@ -120,8 +126,8 @@ const POSITION: Lesson = {
       webb: 'bb',
       ask: { kind: 'acts-first', prompt: 'Whose turn is it?' },
       playOn: [{ seat: 'bb', type: 'check' }],
-      aside:
-        'So I check, and now you know something about my hand and I know nothing about yours. You can bet, or take a free card. I have to guess first again on the turn, and on the river.',
+      aside: 'I check. Now you know something about my hand, and I know nothing about yours.',
+      more: 'You can bet, or take a free card. I have to guess first again on the turn, and on the river.',
     },
     {
       id: 'early-with-j9',
@@ -144,8 +150,8 @@ const POSITION: Lesson = {
         { seat: 'sb', type: 'fold' },
         { seat: 'bb', type: 'fold' },
       ],
-      aside:
-        'We both fold, and the blinds are yours. That is stealing the blinds: nobody had to hold worse, they only had to not hold anything good, and with two players left that is most of the time.',
+      aside: 'We both fold. That is stealing the blinds.',
+      more: 'Nobody had to hold worse, they only had to not hold anything good, and with two players left that is most of the time.',
     },
     {
       id: 'not-any-two',
@@ -189,6 +195,138 @@ const CHECKED_TO_THE_TURN: SceneAction[] = [
 ]
 
 /**
+ * Level 1: your first hand. **Free, for everybody** (Will, 2026-12-24).
+ *
+ * One hand from the deal to the showdown, so the first thing anybody does with
+ * Webb is play. It teaches the order of a hand, what the board is for, the one
+ * move that is never right, and kickers — which is how it ends: you both have
+ * the same two pair and your ace is the difference.
+ */
+const FIRST_HAND_SCENE = {
+  heroSeat: 'btn',
+  hero: ['Ah', 'Kc'],
+  hands: { bb: ['Ks', 'Js'] },
+  board: ['Kd', '8s', '3c', '8h', '2d'],
+} as const
+
+/** You bet the flop, Webb calls, and the turn is out. */
+const FIRST_HAND_TO_THE_TURN: SceneAction[] = [
+  ...RAISED_AND_CALLED,
+  { seat: 'bb', type: 'check' },
+  { seat: 'btn', type: 'bet', to: 60 },
+  { seat: 'bb', type: 'call' },
+]
+
+/** ...you both check it, and Webb bets the river. */
+const FIRST_HAND_TO_THE_RIVER: SceneAction[] = [
+  ...FIRST_HAND_TO_THE_TURN,
+  { seat: 'bb', type: 'check' },
+  { seat: 'btn', type: 'check' },
+  { seat: 'bb', type: 'bet', to: 100 },
+]
+
+const FIRST_HAND: Lesson = {
+  id: 'first-hand',
+  title: 'Your first hand',
+  hook: 'One hand, deal to showdown. You make every decision.',
+  blurb: 'One hand with Webb, from the deal to the showdown. You make every decision.',
+  practice: 'which-hand-wins',
+  seed: 20_261_224,
+  beats: [
+    {
+      id: 'sit-down',
+      voice: 'webb',
+      say: 'Sit down. One hand, start to finish. I will talk, you will play, and one of us will be insufferable at the end of it.',
+      scene: FIRST_HAND_SCENE,
+      webb: 'bb',
+    },
+    {
+      id: 'your-two-cards',
+      voice: 'plain',
+      say: 'Two cards, and only you can see them. Two players had to put chips in before the deal, so there is already something to win. Everybody else has folded, and it is your turn with A♥K♣.',
+      scene: { ...FIRST_HAND_SCENE, actions: foldsTo('btn') },
+      webb: 'bb',
+      ask: { kind: 'open-or-fold', plain: true, prompt: 'Raise or fold?' },
+      playOn: [
+        { seat: 'btn', type: 'raise', to: OPEN_TO },
+        { seat: 'sb', type: 'fold' },
+        { seat: 'bb', type: 'call' },
+      ],
+      aside: 'I called: I matched your chips to stay in.',
+      more: 'Just the two of us now. Everybody else has folded, so they are out until the next hand.',
+    },
+    {
+      id: 'the-flop',
+      voice: 'plain',
+      say: 'Three cards go in the middle. That is the flop, and it belongs to both of us. You use it with your own two.',
+      scene: { ...FIRST_HAND_SCENE, actions: RAISED_AND_CALLED },
+      webb: 'bb',
+      ask: { kind: 'best-hand', prompt: 'What have you got?' },
+    },
+    {
+      id: 'nobody-has-bet',
+      voice: 'plain',
+      say: 'I check, which means I pass without giving up my cards. Now it is on you, and nobody has bet.',
+      scene: {
+        ...FIRST_HAND_SCENE,
+        actions: [...RAISED_AND_CALLED, { seat: 'bb', type: 'check' }],
+      },
+      webb: 'bb',
+      ask: { kind: 'never-do', bet: 60, prompt: 'Which of these is never right here?' },
+      playOn: [
+        { seat: 'btn', type: 'bet', to: 60 },
+        { seat: 'bb', type: 'call' },
+      ],
+      aside: 'You have the best pair, so you bet, and I pay you.',
+      more: 'Worse hands than yours can call, and that is where the chips come from.',
+    },
+    {
+      id: 'the-turn',
+      voice: 'plain',
+      say: 'One more card, the turn: the 8♥. Now there are two eights in the middle, and they belong to both of us.',
+      scene: { ...FIRST_HAND_SCENE, actions: FIRST_HAND_TO_THE_TURN },
+      webb: 'bb',
+      ask: { kind: 'best-hand', prompt: 'What have you got now?' },
+      playOn: [
+        { seat: 'bb', type: 'check' },
+        { seat: 'btn', type: 'check' },
+      ],
+      aside: 'We both check. No more chips go in, and we get the last card for nothing.',
+    },
+    {
+      id: 'the-river',
+      voice: 'plain',
+      say: 'The river, the last card, is the 2♦. It changes nothing, and this time I bet 100. Fold and the pot is mine. Call and we both turn our cards over.',
+      scene: { ...FIRST_HAND_SCENE, actions: FIRST_HAND_TO_THE_RIVER },
+      webb: 'bb',
+      ask: { kind: 'cost-to-see', prompt: 'How many chips to see my cards?' },
+    },
+    {
+      id: 'the-showdown',
+      voice: 'plain',
+      say: 'You call, so here they are: K♠J♠. I have kings and eights as well. Look at all seven cards before you answer.',
+      scene: { ...FIRST_HAND_SCENE, actions: FIRST_HAND_TO_THE_RIVER },
+      webb: 'bb',
+      reveal: ['bb'],
+      ask: { kind: 'who-wins', against: 'bb', prompt: 'Who wins the pot?' },
+      playOn: [{ seat: 'btn', type: 'call' }],
+      aside: 'The pot is yours.',
+    },
+    {
+      id: 'that-is-poker',
+      voice: 'webb',
+      say: 'That is the whole game. Everything else on my shelf is about doing it on purpose. Next, two hands side by side, and you say which one wins.',
+      scene: {
+        ...FIRST_HAND_SCENE,
+        actions: [...FIRST_HAND_TO_THE_RIVER, { seat: 'btn', type: 'call' }],
+      },
+      webb: 'bb',
+      reveal: ['bb'],
+    },
+  ],
+}
+
+/**
  * Level 2: starting hands.
  *
  * The starting-hands guide's argument, at the table: high cards, pairs,
@@ -199,6 +337,7 @@ const CHECKED_TO_THE_TURN: SceneAction[] = [
 const STARTING_HANDS: Lesson = {
   id: 'starting-hands',
   title: 'Starting hands',
+  hook: 'Which two cards to play, and which to throw away.',
   blurb:
     'What makes two cards worth playing, why most of them are a fold, and the chart that sorts them.',
   practice: OPEN_PACK_ID,
@@ -237,8 +376,7 @@ const STARTING_HANDS: Lesson = {
       scene: { heroSeat: 'utg', hero: ['7h', '6h'] },
       webb: 'bb',
       ask: { kind: 'first-seat', prompt: 'Where does the chart start raising it?' },
-      aside:
-        'Hands that need help want fewer players behind them, which is why they wait for a later seat.',
+      aside: 'Hands that need help want fewer players behind them.',
     },
     {
       id: 'the-suits-are-small',
@@ -247,8 +385,8 @@ const STARTING_HANDS: Lesson = {
       scene: { heroSeat: 'utg', hero: ['Ad', 'Tc'] },
       webb: 'bb',
       ask: { kind: 'first-seat', prompt: 'Where does the chart start raising A♦10♣?' },
-      aside:
-        'Suited, it opens from every seat. Offsuit it waits for the middle. That is about the size of what a suit does: one band on the chart.',
+      aside: 'Suited, it opens from every seat.',
+      more: 'That is about the size of what a suit does: one band on the chart.',
     },
     {
       id: 'any-ace',
@@ -258,8 +396,7 @@ const STARTING_HANDS: Lesson = {
       webb: 'bb',
       ask: { kind: 'open-or-fold', prompt: 'Raise or fold?' },
       playOn: [{ seat: 'mp', type: 'fold' }],
-      aside:
-        'When the ace pairs, the five is your kicker, and the hands that call a raise tend to have a better one.',
+      more: 'When the ace pairs, the five is your kicker, and the hands that call a raise tend to have a better one.',
     },
     {
       id: 'the-hammer',
@@ -291,6 +428,7 @@ const STARTING_HANDS: Lesson = {
 const OUTS: Lesson = {
   id: 'outs',
   title: 'Outs',
+  hook: 'Count the cards that win it for you.',
   blurb:
     'Counting the cards that win it for you, and spotting the ones that look like help and are not.',
   practice: 'count-your-outs',
@@ -325,8 +463,8 @@ const OUTS: Lesson = {
       webb: 'bb',
       reveal: ['bb'],
       ask: { kind: 'count-outs', against: 'bb', prompt: 'How many outs have you got?' },
-      aside:
-        'Thirteen hearts in the deck, two in your hand and two on the board. Every one of the other nine makes your flush, and nothing else you can hit beats a pair of kings.',
+      aside: 'Thirteen hearts, less your two and the board’s two.',
+      more: 'Every one of the nine makes your flush, and nothing else you can hit beats a pair of kings.',
     },
     {
       id: 'outs-that-are-not',
@@ -342,8 +480,7 @@ const OUTS: Lesson = {
       webb: 'bb',
       reveal: ['bb'],
       ask: { kind: 'count-outs', against: 'bb', prompt: 'How many outs now?' },
-      aside:
-        'The jack gives me a full house and the two gives me four of a kind. Count the cards that win, not the ones that look nice.',
+      more: 'The jack gives me a full house and the two gives me four of a kind. Count the cards that win, not the ones that look nice.',
     },
     {
       id: 'the-straight-draw',
@@ -359,8 +496,8 @@ const OUTS: Lesson = {
       webb: 'bb',
       reveal: ['bb'],
       ask: { kind: 'count-outs', against: 'bb', prompt: 'How many outs?' },
-      aside:
-        'Open at both ends: any jack or any six makes the straight. Four of each, and none of them helps me.',
+      aside: 'Open at both ends: any jack or any six.',
+      more: 'Four of each, and none of them helps me.',
     },
     {
       id: 'what-it-is-for',
@@ -404,6 +541,7 @@ const OUTS: Lesson = {
 const POT_ODDS: Lesson = {
   id: 'pot-odds',
   title: 'Pot odds',
+  hook: 'Know when a call pays, and when it does not.',
   blurb:
     'The price of a call as a share of the pot, your chance as a share of the deck, and calling when the chance is bigger.',
   practice: 'pot-odds',
@@ -442,7 +580,7 @@ const POT_ODDS: Lesson = {
     {
       id: 'the-chance',
       voice: 'plain',
-      say: 'Now your side of it. Nine hearts make your flush, out of forty-four cards you cannot see. The rule of two is the quick way: two per out, so about eighteen per cent. It runs a little low, and it is close enough to decide with.',
+      say: 'Now your side of it. Nine hearts make your flush. The rule of two is the quick way: two per cent for each out, so about eighteen. Close enough to decide with.',
       scene: {
         heroSeat: 'btn',
         hero: ['6h', '5h'],
@@ -454,8 +592,7 @@ const POT_ODDS: Lesson = {
       reveal: ['bb'],
       ask: { kind: 'call-or-fold', against: 'bb', prompt: 'Call or fold?' },
       playOn: [{ seat: 'btn', type: 'fold' }],
-      aside:
-        'Not by much. But a call that is short every time is short every time, and it adds up.',
+      aside: 'Not by much, but short is short, and it adds up.',
     },
     {
       id: 'a-smaller-bet',
@@ -472,8 +609,8 @@ const POT_ODDS: Lesson = {
       reveal: ['bb'],
       ask: { kind: 'call-or-fold', against: 'bb', prompt: 'Call or fold?' },
       playOn: [{ seat: 'btn', type: 'call' }],
-      aside:
-        'Same draw, same chance. The only thing that changed is the price, and the price decides.',
+      aside: 'Same draw, same chance. Only the price changed.',
+      more: 'And the price decides.',
     },
     {
       id: 'the-straight-draw-priced',
@@ -490,13 +627,13 @@ const POT_ODDS: Lesson = {
       reveal: ['bb'],
       ask: { kind: 'call-or-fold', against: 'bb', prompt: 'Call or fold?' },
       playOn: [{ seat: 'btn', type: 'fold' }],
-      aside:
-        'A bet of more than half the pot is more than any single draw can pay with one card to come. That is not an accident: it is what the bet is for.',
+      aside: 'A bet over half the pot is too much for any single draw.',
+      more: 'With one card to come, that is. It is not an accident: it is what the bet is for.',
     },
     {
       id: 'two-cards-to-come',
       voice: 'plain',
-      say: 'On the flop, with two cards to come, the quick rule is four per out instead of two. Only if you are sure to see both cards, which you are not when there is another bet coming on the turn. Price one card at a time.',
+      say: 'On the flop, with two cards to come, the quick rule is four per out instead of two. But only if you are sure to see both, and there is usually another bet on the turn. Price one card at a time.',
       scene: {
         heroSeat: 'btn',
         hero: ['6h', '5h'],
@@ -535,6 +672,7 @@ const POT_ODDS: Lesson = {
 const STACK_SIZES: Lesson = {
   id: 'stack-sizes',
   title: 'Stack sizes',
+  hook: 'What to do when your chips run short.',
   blurb:
     'Counting a stack in big blinds, why a short one has fewer moves, and what rising blinds do to the same chips.',
   // The shove-or-fold pack: the lesson counts the stack, the pack grades the shove.
@@ -556,8 +694,8 @@ const STACK_SIZES: Lesson = {
       scene: { heroSeat: 'btn', hero: ['Ks', 'Jh'], actions: foldsTo('btn') },
       webb: 'bb',
       ask: { kind: 'big-blinds', prompt: 'How many big blinds have you got?' },
-      aside:
-        'At a hundred big blinds there is room for everything: raise, get raised, call, see three streets and still fold.',
+      aside: 'At a hundred there is room for everything.',
+      more: 'Raise, get raised, call, see three streets and still fold.',
     },
     {
       id: 'the-blinds-go-up',
@@ -571,7 +709,7 @@ const STACK_SIZES: Lesson = {
       },
       webb: 'bb',
       ask: { kind: 'big-blinds', prompt: 'How many big blinds now?' },
-      aside: 'Nothing happened to your chips. They are worth a tenth of the poker they were.',
+      aside: 'Your chips are the same. They buy a tenth of the poker.',
     },
     {
       id: 'what-a-raise-costs',
@@ -585,8 +723,8 @@ const STACK_SIZES: Lesson = {
       },
       webb: 'bb',
       ask: { kind: 'raise-share', prompt: 'How much of your stack is a raise to 500?' },
-      aside:
-        'And if I raise you back, you are calling most of what is left or giving up a quarter of it. So a short stack stops raising small. It moves all in, or it folds.',
+      aside: 'So a short stack moves all in, or it folds.',
+      more: 'If I raise you back, you are calling most of what is left or giving up a quarter of it. That is why it stops raising small.',
     },
     {
       id: 'shove-or-fold',
@@ -622,8 +760,8 @@ const STACK_SIZES: Lesson = {
         against: 'bb',
         prompt: 'How deep is this pot between us, in big blinds?',
       },
-      aside:
-        'That is the effective stack, and it is the one to count. You play this hand as if you had twelve big blinds, because against me you do.',
+      aside: 'That is the effective stack, and it is the one to count.',
+      more: 'You play this hand as if you had twelve big blinds, because against me you do.',
     },
     {
       id: 'count-in-blinds',
@@ -657,6 +795,7 @@ const RANGE_SCENE = {
 const RANGES: Lesson = {
   id: 'ranges',
   title: 'Ranges',
+  hook: 'Work out what they have, one bet at a time.',
   blurb:
     'Thinking about every hand somebody could have instead of guessing one, and crossing hands off as they play.',
   practice: RIVER_PACK_ID,
@@ -730,11 +869,11 @@ const RANGES: Lesson = {
           ['Qs', 'Ts'],
           ['6c', '4c'],
         ],
-        prompt: 'And now?',
+        prompt: 'Which of these could I have now?',
       },
       playOn: [{ seat: 'btn', type: 'call' }],
-      aside:
-        'Two bets have taken out most of the hands with nothing. What is left is pairs, and the draws that were live on the flop.',
+      aside: 'What is left is mostly pairs.',
+      more: 'Two bets have taken out most of the hands with nothing. The draws that were live on the flop are still in there too.',
     },
     {
       id: 'the-river-bet',
@@ -789,6 +928,7 @@ const CHECKED_TO_THE_RIVER: SceneAction[] = [
 const BLUFFING: Lesson = {
   id: 'bluffing',
   title: 'Bluffing',
+  hook: 'Win with nothing, on purpose.',
   blurb:
     'Why a bet with the worst hand can win, how often it has to, and which hands to do it with.',
   practice: RIVER_PACK_ID,
@@ -813,8 +953,8 @@ const BLUFFING: Lesson = {
         { seat: 'btn', type: 'bet', to: 55 },
         { seat: 'bb', type: 'fold' },
       ],
-      aside:
-        'I fold. The chance that I fold is called fold equity, and it is the whole of a bluff’s value: your cards never had any.',
+      aside: 'I fold. How often I do is called fold equity.',
+      more: 'It is the whole of a bluff’s value: your cards never had any.',
     },
     {
       id: 'bigger-bets',
@@ -823,8 +963,8 @@ const BLUFFING: Lesson = {
       scene: { ...BLUFF_SCENE, actions: CHECKED_TO_THE_RIVER },
       webb: 'bb',
       ask: { kind: 'bluff-price', bet: 110, prompt: 'Bet the pot, 110. How often must I fold?' },
-      aside:
-        'Half the time, for the same pot. So the size is a trade: every extra chip has to buy enough extra folds to pay for itself.',
+      aside: 'Every extra chip has to buy enough extra folds to pay for itself.',
+      more: 'Half the time, for the same pot. The size is a trade.',
     },
     {
       id: 'which-hand',
@@ -841,8 +981,7 @@ const BLUFFING: Lesson = {
         ],
         prompt: 'Which is the better bluff?',
       },
-      aside:
-        'A bet with the eights makes the worse hands fold and gets called by the better ones, which is the wrong way round for a bet.',
+      more: 'A bet with the eights makes the worse hands fold and gets called by the better ones, which is the wrong way round for a bet.',
     },
     {
       id: 'the-caller',
@@ -874,6 +1013,7 @@ const REGULARS_ROOM = 'pub'
 const THE_REGULARS: Lesson = {
   id: 'the-regulars',
   title: 'The regulars',
+  hook: 'Who bluffs, who waits, and who plays anything.',
   blurb:
     'What the faces at the low tables really do differently, read off the settings that make them play.',
   practice: RIVER_PACK_ID,
@@ -911,8 +1051,7 @@ const THE_REGULARS: Lesson = {
         room: REGULARS_ROOM,
         prompt: 'Who plays the most hands?',
       },
-      aside:
-        'So when Doris is in a pot she can have almost anything, and your good hands beat more of it.',
+      aside: 'So your good hands beat more of what Doris can have.',
     },
     {
       id: 'tightest',
@@ -928,8 +1067,8 @@ const THE_REGULARS: Lesson = {
         room: REGULARS_ROOM,
         prompt: 'Who folds the most hands before the flop?',
       },
-      aside:
-        'When Marge is in a pot at all, her hand has cleared a higher bar than anybody else’s. A hand you would happily play against Doris is worth less against her.',
+      aside: 'A hand you would play against Doris is worth less here.',
+      more: 'When Marge is in a pot at all, her hand has cleared a higher bar than anybody else’s.',
     },
     {
       id: 'the-bluffer',
@@ -945,8 +1084,8 @@ const THE_REGULARS: Lesson = {
         room: REGULARS_ROOM,
         prompt: 'Who bets it the most?',
       },
-      aside:
-        'Frank bets air more often than anybody else here, most nights by a distance. He still checks it most of the time. More bluffs is not all bluffs.',
+      aside: 'More bluffs is not all bluffs.',
+      more: 'Frank bets air more often than anybody else here, most nights by a distance. He still checks it most of the time.',
     },
     {
       id: 'what-it-is-not',
@@ -967,11 +1106,132 @@ const THE_REGULARS: Lesson = {
   ],
 }
 
+/**
+ * Level 3: bet sizing.
+ *
+ * The bet-sizing guide's two prices at the table: what a size charges a draw
+ * you can see (`chargeOf`: their outs against `requiredEquity`), and what it
+ * asks of a bluff (`breakevenFolds`). It hands into the bet-or-check pack.
+ */
+const TOP_PAIR_VS_FLUSH = {
+  heroSeat: 'btn',
+  hero: ['Ad', 'Kc'],
+  hands: { bb: ['6h', '5h'] },
+  board: ['Kh', '7h', '2c', 'Js'],
+} as const
+
+const TOP_PAIR_VS_EVERYTHING = {
+  heroSeat: 'btn',
+  hero: ['As', 'Qc'],
+  hands: { bb: ['Jh', 'Th'] },
+  board: ['Qh', '9h', '2c', '4s'],
+} as const
+
+/** Checked to you on the turn: your bet to make. */
+const CHECKED_TO_YOU: SceneAction[] = [...CHECKED_TO_THE_TURN, { seat: 'bb', type: 'check' }]
+
+const BET_SIZING: Lesson = {
+  id: 'bet-sizing',
+  title: 'Bet sizing',
+  hook: 'How much to bet, and why it matters.',
+  blurb:
+    'How much to bet: what a size charges somebody who is drawing, and what it asks of you when you are bluffing.',
+  practice: BET_PACK_ID,
+  seed: 20_261_225,
+  membersOnly: true,
+  beats: [
+    {
+      id: 'a-price-tag',
+      voice: 'webb',
+      say: 'People size a bet by how much they like their cards. It is a price tag, not a diary. My cards are up again, so you can see who is paying.',
+      scene: { ...TOP_PAIR_VS_FLUSH, actions: CHECKED_TO_YOU },
+      webb: 'bb',
+      reveal: ['bb'],
+    },
+    {
+      id: 'charge-the-flush',
+      voice: 'plain',
+      say: 'You have a pair of kings. I have four hearts and one card to come. There are 110 in the pot. Bet too little and I am right to call.',
+      scene: { ...TOP_PAIR_VS_FLUSH, actions: CHECKED_TO_YOU },
+      webb: 'bb',
+      reveal: ['bb'],
+      ask: {
+        kind: 'charge-draw',
+        against: 'bb',
+        bets: [20, 55, 110],
+        prompt: 'What is the smallest bet that makes my call a mistake?',
+      },
+      playOn: [
+        { seat: 'btn', type: 'bet', to: 55 },
+        { seat: 'bb', type: 'fold' },
+      ],
+      aside: 'Half the pot does it.',
+      more: 'You can bet more, and if I still call I am making a bigger mistake.',
+    },
+    {
+      id: 'charge-everything',
+      voice: 'plain',
+      say: 'Now I have a flush draw and a straight draw at once: any heart, any king, any eight. You have a pair of queens. The pot is 110 again.',
+      scene: { ...TOP_PAIR_VS_EVERYTHING, actions: CHECKED_TO_YOU },
+      webb: 'bb',
+      reveal: ['bb'],
+      ask: {
+        kind: 'charge-draw',
+        against: 'bb',
+        bets: [30, 55, 220],
+        prompt: 'And the smallest bet now?',
+      },
+      aside: 'The more ways I can get there, the bigger you have to bet.',
+      more: 'Even a bet the size of the pot would have given me the right price.',
+    },
+    {
+      id: 'betting-to-be-called',
+      voice: 'plain',
+      say: 'With the best hand and hardly a draw about, turn it round. You want a call, so pick the most a worse hand will still pay. Bet twice the pot with one pair and only better hands stay to see it.',
+      scene: {
+        heroSeat: 'btn',
+        hero: ['Ad', 'Kc'],
+        board: ['Kh', '7s', '2c', '4d'],
+        actions: CHECKED_TO_YOU,
+      },
+      webb: 'bb',
+    },
+    {
+      id: 'the-small-bluff',
+      voice: 'plain',
+      say: 'The other price is yours. Your hearts have missed, you have six high, and I have checked. A bluff has to work often enough to pay for itself.',
+      scene: { ...BLUFF_SCENE, actions: CHECKED_TO_THE_RIVER },
+      webb: 'bb',
+      ask: { kind: 'bluff-price', bet: 40, prompt: 'You bet 40 into 110. How often must I fold?' },
+    },
+    {
+      id: 'the-big-bluff',
+      voice: 'plain',
+      say: 'The same bluff, the same pot, and a much bigger bet.',
+      scene: { ...BLUFF_SCENE, actions: CHECKED_TO_THE_RIVER },
+      webb: 'bb',
+      ask: { kind: 'bluff-price', bet: 220, prompt: 'Bet 220 instead. How often now?' },
+      aside: 'Two folds in every three, to win the same 110.',
+      more: 'A big bluff needs a very good reason. A small one only needs me to have nothing.',
+    },
+    {
+      id: 'pick-a-size',
+      voice: 'webb',
+      say: 'That is bet sizing. Half the pot when you are not sure, more when they are drawing, and never by how pleased you are. The practice is ten hands of bet or check.',
+      scene: { ...TOP_PAIR_VS_FLUSH, actions: CHECKED_TO_YOU },
+      webb: 'bb',
+      reveal: ['bb'],
+    },
+  ],
+}
+
 export const LESSONS: readonly Lesson[] = [
+  FIRST_HAND,
   STARTING_HANDS,
   POSITION,
   OUTS,
   POT_ODDS,
+  BET_SIZING,
   STACK_SIZES,
   RANGES,
   BLUFFING,
@@ -1017,6 +1277,11 @@ export function tappedLesson(search: string): Lesson | null {
   return lesson?.membersOnly ? lesson : null
 }
 
+/** The lesson after this one, in the course's order, or null after the last. */
+export function nextLesson(id: LessonId): Lesson | null {
+  return LESSONS[LESSONS.findIndex((entry) => entry.id === id) + 1] ?? null
+}
+
 /** How many times a lesson stops to ask you something: its beats with a question. */
 export function lessonQuestions(lesson: Lesson): number {
   return lesson.beats.filter((beat) => beat.ask).length
@@ -1054,8 +1319,7 @@ export interface CourseLevel {
 }
 
 /**
- * The five levels. Level 1 is free and made entirely of things that already
- * existed free; the rest are the membership's, and hold what is built today
+ * The five levels, each led by its lessons. Level 1 is free; the rest are the membership's, and hold what is built today
  * alongside what is not, honestly labelled.
  */
 export const COURSE: readonly CourseLevel[] = [
@@ -1065,6 +1329,7 @@ export const COURSE: readonly CourseLevel[] = [
     blurb: 'The order of play, what beats what, and reading the board.',
     items: [
       { kind: 'tour' },
+      { kind: 'lesson', id: 'first-hand' },
       { kind: 'guide', slug: 'hand-rankings' },
       { kind: 'guide', slug: 'how-to-play-texas-holdem' },
       { kind: 'guide', slug: 'three-pair-in-texas-holdem' },
@@ -1077,10 +1342,10 @@ export const COURSE: readonly CourseLevel[] = [
     title: 'Choosing hands',
     blurb: 'Which two cards to play, and why the seat matters as much as the cards.',
     items: [
-      { kind: 'guide', slug: 'starting-hands' },
-      { kind: 'guide', slug: 'position' },
       { kind: 'lesson', id: 'starting-hands' },
       { kind: 'lesson', id: 'position' },
+      { kind: 'guide', slug: 'starting-hands' },
+      { kind: 'guide', slug: 'position' },
       { kind: 'drill', id: OPEN_PACK_ID },
     ],
   },
@@ -1089,11 +1354,12 @@ export const COURSE: readonly CourseLevel[] = [
     title: 'Pricing hands',
     blurb: 'Outs, pot odds, calling the river, and when to bet rather than check.',
     items: [
+      { kind: 'lesson', id: 'outs' },
+      { kind: 'lesson', id: 'pot-odds' },
+      { kind: 'lesson', id: 'bet-sizing' },
       { kind: 'guide', slug: 'pot-odds' },
       { kind: 'guide', slug: 'bet-sizing' },
       { kind: 'guide', slug: 'how-often-do-you-flop-a-set' },
-      { kind: 'lesson', id: 'outs' },
-      { kind: 'lesson', id: 'pot-odds' },
       { kind: 'drill', id: 'which-five-play' },
       { kind: 'drill', id: 'count-your-outs' },
       { kind: 'drill', id: 'hand-strength' },

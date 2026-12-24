@@ -90,7 +90,7 @@ a demo, and — the part that actually matters — **the core game is free forev
 metered.** Free, permanently: the whole ten-venue ladder, the Rail's cash
 games, the challenge tables, the Daily Deal, the Chip Shop economy, the Kitchen Table
 freeroll, the read on every hand as you finish it, the card at the end of a run, two drill
-kinds played as often as you like, Level 1 of Lessons with Webb, every written guide, the odds calculator, and moving your
+kinds played as often as you like, Level 1 of Lessons with Webb (a whole lesson in it), every written guide, the odds calculator, and moving your
 profile between devices. You can play Pip for years and never see a price.
 
 **There is also a membership, and it is a real fence.** It does not unlock the game above —

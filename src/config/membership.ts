@@ -293,14 +293,14 @@ export const MEMBERSHIP_FEATURES: readonly MembershipFeature[] = [
   },
   {
     // Lessons with Webb (2026-09-23). The whole course is built as of
-    // 2026-09-24: eight lessons across Levels 2–5, each ending in its practice
-    // pack, and Level 1 (the tour) free. The blurb counts what exists, so a
+    // 2026-12-24: nine lessons across Levels 2–5, each ending in its practice
+    // pack, and Level 1 (the tour and a first lesson) free. The blurb counts what exists, so a
     // lesson added later changes the number here in the same commit.
     id: 'lessons',
     title: 'Lessons with Webb',
     line: 'Webb deals a hand, asks what you would do, then tells you why.',
     blurb:
-      'Webb sits you down at the felt, deals a real hand, and stops to ask you what you would do before he tells you why. Eight lessons across four levels — starting hands and position, outs and pot odds, stack sizes, then ranges, bluffing and the regulars — each ending in ten hands of practice. Level 1, the first hands, is free for everyone.',
+      'Webb sits you down at the felt, deals a real hand, and stops to ask you what you would do before he tells you why. Nine lessons across four levels — starting hands and position, outs, pot odds and bet sizing, stack sizes, then ranges, bluffing and the regulars — each ending in ten hands of practice. Level 1, the first hands, is free for everyone.',
     shipped: true,
     place: { href: '/learn', name: 'the lessons' },
   },

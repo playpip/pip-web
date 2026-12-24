@@ -6,11 +6,12 @@ import { MotionConfig, motion } from 'framer-motion'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { AppBar } from '@/components/AppBar'
 import { PlayerAvatar } from '@/components/PlayerAvatar'
+import { PlayingCard } from '@/components/PlayingCard'
 import { ActionBar, Answer, Dealing, LockedAnswers, NextButton } from '@/components/drills/felt'
 import { drillHref } from '@/components/drills/exit'
 import { characterById } from '@/config/cast'
 import { BET_PACK_ID, OPEN_PACK_ID, RIVER_PACK_ID, SHOVE_PACK_ID, drillKind } from '@/config/drills'
-import { type Lesson, canTakeLesson, membershipForLesson } from '@/config/lessons'
+import { type Lesson, canTakeLesson, membershipForLesson, nextLesson } from '@/config/lessons'
 import { type SeatId, seatById } from '@/config/positions'
 import {
   type Beat,
@@ -19,12 +20,15 @@ import {
   SEAT_ASKS,
   isRight,
   questionFor,
+  saidAfter,
 } from '@/lib/lessons/beats'
 import { playActions, sceneState } from '@/lib/lessons/scene'
+import { type Card, cardFromString } from '@/lib/poker/cards'
 import { sound } from '@/lib/sound'
 import { useHydrated } from '@/lib/useHydrated'
 import { cn } from '@/lib/utils'
 import { useEntitlement, useMembership } from '@/store/entitlement'
+import { Sheet, SheetContent } from '@/components/ui/sheet'
 import { type SeatFace, SceneTable } from './SceneTable'
 
 /**
@@ -118,6 +122,7 @@ function Beats({ lesson, allowed }: { lesson: Lesson; allowed: boolean }) {
   const answered = picked !== null
   const waiting = question !== null && !answered
   const practice = lesson.practice ? drillKind(lesson.practice) : null
+  const next = nextLesson(lesson.id)
 
   // Timers are cancelled when the beat changes or the screen goes, and set only
   // by a tap: nothing here sets state from an effect.
@@ -171,6 +176,8 @@ function Beats({ lesson, allowed }: { lesson: Lesson; allowed: boolean }) {
     if (!allowed) return
     const onKey = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return
+      // A sheet or a dialog over the table has the keyboard while it is up.
+      if (document.querySelector('[role="dialog"]')) return
       const key = event.key
       if (waiting && question) {
         const n = Number(key)
@@ -236,6 +243,7 @@ function Beats({ lesson, allowed }: { lesson: Lesson; allowed: boolean }) {
             beat={beat}
             question={allowed ? question : null}
             picked={picked}
+            board={base.community}
           />
         }
       />
@@ -280,7 +288,7 @@ function Beats({ lesson, allowed }: { lesson: Lesson; allowed: boolean }) {
                 label={`${practice.title} · ${PACKS.includes(practice.id) ? 'ten hands' : 'practise'}`}
                 onClick={() => {
                   sound.play('deal')
-                  router.push(drillHref(practice.id, 'learn'))
+                  router.push(drillHref(practice.id, 'app'))
                 }}
               />
             ) : (
@@ -306,7 +314,23 @@ function Beats({ lesson, allowed }: { lesson: Lesson; allowed: boolean }) {
                   onClick={() => router.push('/game/learn')}
                   className="px-2 py-2 font-medium text-muted-foreground transition hover:text-foreground"
                 >
-                  Back to the shelf
+                  Shelf
+                </button>
+              )}
+              {/* A link, never a pop-up. For somebody without the membership it
+                  deals the next lesson's first hand behind its padlock, which
+                  is the same screen the shelf's own row goes to. */}
+              {next && (
+                <button
+                  type="button"
+                  aria-label={`Next lesson: ${next.title}`}
+                  onClick={() => {
+                    sound.play('tap')
+                    router.push(`/game/lessons/${next.id}`)
+                  }}
+                  className="px-2 py-2 font-medium text-muted-foreground transition hover:text-foreground"
+                >
+                  Next lesson
                 </button>
               )}
             </div>
@@ -379,19 +403,46 @@ function spokenFor(
 /**
  * Webb's line, under the board where the table's talk goes: his face, what he
  * says, and the question in bold. Once you have answered, the same place gives
- * the verdict — right or not, the reason, and what the table then showed.
+ * the verdict — right or not, and the one reason. "See more" brings the working up
+ * in the app's sheet, so nothing on the table moves to make room for it.
  */
 function WebbSays({
   beat,
   question,
   picked,
+  board,
 }: {
   beat: Beat
   question: Question | null
   picked: string | null
+  /** The board as it stood when the question was asked. */
+  board: readonly Card[]
 }) {
   const webb = characterById('webb')
   const right = question && picked !== null ? isRight(question, picked) : null
+  // Shut for every answer: the bubble is keyed by the beat, so this starts again.
+  const [open, setOpen] = useState(false)
+  const { shown, folded } = question ? saidAfter(question, beat) : { shown: [], folded: [] }
+  const spoken = shown[1]
+  // On the end of the last line rather than under it, where it cost a line.
+  const fold = folded.length > 0 && (
+    <button
+      type="button"
+      aria-haspopup="dialog"
+      onClick={() => {
+        sound.play('tap')
+        setOpen(true)
+      }}
+      // Enter and Space work this button while it has the focus;
+      // anywhere else on the screen they are "Next".
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') event.stopPropagation()
+      }}
+      className="-my-2 py-2 text-sm font-medium whitespace-nowrap text-pip transition hover:text-foreground"
+    >
+      See more
+    </button>
+  )
   return (
     <motion.div
       initial={{ opacity: 0, y: 6 }}
@@ -402,7 +453,10 @@ function WebbSays({
     >
       {webb && <PlayerAvatar spec={webb.avatar} size={30} className="mt-0.5 shrink-0" />}
       <div className="min-w-0 flex-1 rounded-2xl rounded-tl-md bg-foreground/[0.05] px-3.5 py-2.5">
-        <p className="text-2xs font-medium text-muted-foreground">Webb</p>
+        {/* His face says it. On a short phone the line goes to the board. */}
+        <p className="text-2xs font-medium text-muted-foreground [@media(max-height:740px)]:sr-only">
+          Webb
+        </p>
         {right === null ? (
           <>
             <p
@@ -424,21 +478,84 @@ function WebbSays({
                 {right ? 'That’s it. ' : 'Not this time. '}
               </span>
               <span className="text-foreground/90">{question?.because}</span>
+              {!spoken && <> {fold}</>}
             </p>
-            {beat.aside && (
+            {spoken && (
               <motion.p
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ delay: 0.5 + (beat.playOn?.length ?? 0) * (PACE / 1000) }}
                 className="mt-1.5 text-sm leading-snug text-muted-foreground"
               >
-                {beat.aside}
+                {spoken} {fold}
               </motion.p>
             )}
           </>
         )}
       </div>
+      {question && folded.length > 0 && (
+        <Working
+          beat={beat}
+          question={question}
+          board={board}
+          lines={[question.more, beat.aside, beat.more].filter((line) => line !== undefined)}
+          open={open}
+          onOpenChange={setOpen}
+        />
+      )}
     </motion.div>
+  )
+}
+
+/**
+ * The working behind an answer, in the sheet the rest of the app uses. It covers
+ * the table, so it brings the cards the sums are about up with it.
+ */
+function Working({
+  beat,
+  question,
+  board,
+  lines,
+  open,
+  onOpenChange,
+}: {
+  beat: Beat
+  question: Question
+  board: readonly Card[]
+  lines: readonly string[]
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
+  const theirs = beat.reveal?.includes(beat.webb) ? beat.scene.hands?.[beat.webb] : undefined
+  const rows = [
+    { label: 'You', cards: beat.scene.hero.map(cardFromString) },
+    { label: 'Webb', cards: (theirs ?? []).map(cardFromString) },
+    { label: 'The board', cards: board },
+  ].filter((row) => row.cards.length > 0)
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent title="Why" onClose={() => onOpenChange(false)}>
+        <p className="text-sm text-muted-foreground">{question.prompt}</p>
+        <div className="mt-4 flex flex-wrap gap-x-5 gap-y-3">
+          {rows.map((row) => (
+            <div key={row.label}>
+              <p className="text-xs text-muted-foreground">{row.label}</p>
+              <div className="mt-1.5 flex gap-1">
+                {row.cards.map((card) => (
+                  <PlayingCard key={`${card.rank}${card.suit}`} card={card} size="xs" />
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+        <p className="mt-5 text-base font-medium leading-relaxed text-pretty">{question.because}</p>
+        {lines.map((line) => (
+          <p key={line} className="mt-3 text-md leading-relaxed text-muted-foreground text-pretty">
+            {line}
+          </p>
+        ))}
+      </SheetContent>
+    </Sheet>
   )
 }
 
