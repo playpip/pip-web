@@ -19,7 +19,8 @@ export function AwardChip({
   size?: number
   className?: string
 }) {
-  const glyphSize = award.glyph.length > 2 ? 6 : award.glyph.length === 2 ? 7.5 : 9.5
+  // By length, so the longest ("100M") still sits inside the ring.
+  const glyphSize = [9.5, 7.5, 6, 4.9][Math.min(award.glyph.length, 4) - 1]
 
   if (!earned) {
     return (

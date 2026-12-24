@@ -304,7 +304,7 @@ const journeyChips: AwardDef[] = [
     name: '100K Roll',
     how: 'Reach a Roll of 100,000 chips',
     color: PIP,
-    glyph: '.1M',
+    glyph: '100K',
   },
   {
     id: 'journey-legend',
@@ -329,7 +329,7 @@ const journeyChips: AwardDef[] = [
     name: '100M Roll',
     how: 'Reach a Roll of 100,000,000 chips',
     color: GOLD,
-    glyph: '.1B',
+    glyph: '100M',
   },
   {
     id: 'journey-roll-1b',

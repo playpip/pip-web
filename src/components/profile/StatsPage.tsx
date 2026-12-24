@@ -71,11 +71,6 @@ export function StatsPage() {
   const decisions = rating.core.decisions
   const provisional = isProvisional(decisions)
   const { band } = bandProgress(value)
-  // The chips earned and the one after them, never the whole row: a new player
-  // has no use for being told about a billion.
-  const nextMilestone = MILESTONE_CHIPS.findIndex((chip) => awards[chip.id] === undefined)
-  const milestones =
-    nextMilestone < 0 ? MILESTONE_CHIPS : MILESTONE_CHIPS.slice(0, nextMilestone + 1)
   // The charts glow in the player's own colour — a darker take on their avatar swatch.
   const accent = avatar ? accentFromSwatch(avatar.backgroundColor) : 'var(--color-pip)'
 
@@ -293,9 +288,10 @@ export function StatsPage() {
                   </p>
                 </div>
               )}
-              {/* The Roll's milestones, as the award chips they are. */}
+              {/* The Roll's milestones, as the award chips they are. All of them, the
+                ones ahead faded: something to aim for (Will, 2026-12-24). */}
               <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2" aria-label="Roll milestones">
-                {milestones.map((chip) => {
+                {MILESTONE_CHIPS.map((chip) => {
                   const earned = awards[chip.id] !== undefined
                   return (
                     <li key={chip.id} title={chip.how} className="flex items-center gap-2">

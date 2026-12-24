@@ -113,7 +113,7 @@ first challenge win reads as a broken shelf.
 |----|------|-----------|
 | `journey-first` | "First Pot" | Win your first pot |
 | `journey-kitchen` | "Back From Broke" | Win the Kitchen Table freeroll, then **win any ladder venue** before going broke again |
-| `journey-regular` / `journey-shark` / `journey-pro` / `journey-legend` / `journey-roll-10m` / `journey-roll-100m` / `journey-roll-1b` | Roll milestones | Reach a Roll of 1,000 / 10,000 / 100,000 / 1M / 10M / 100M / 1B chips (`peakRoll`, `ROLL_MILESTONES`). Named by amount since 2026-12-23, when they stopped being the Roll's rank titles; the Stats page's Roll card shows the ones earned and the next |
+| `journey-regular` / `journey-shark` / `journey-pro` / `journey-legend` / `journey-roll-10m` / `journey-roll-100m` / `journey-roll-1b` | Roll milestones | Reach a Roll of 1,000 / 10,000 / 100,000 / 1M / 10M / 100M / 1B chips (`peakRoll`, `ROLL_MILESTONES`). Named by amount since 2026-12-23, when they stopped being the Roll's rank titles; the Stats page's Roll card shows all seven, the ones not earned yet faded |
 | `journey-scalps-5` / `journey-scalps-13` / `journey-scalps-all` | Scalp rungs | Beat 5, 13, and every challenger |
 
 The top scalp rung's threshold is the collection's *size*, not a literal 22, so a 23rd
