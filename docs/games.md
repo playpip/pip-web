@@ -29,7 +29,7 @@ and the ones a showdown turned over, never anyone's mucked hand.
 `supabase/migrations/20261127120000_games.sql`:
 
 - `games`: one row per game, with what the list shows (kind, table, when,
-  hands, net chips, outcome). Keyed by `(user_id, key)`: `solo:<startedAt>` or
+  hands, net chips, outcome, accuracy). Keyed by `(user_id, key)`: `solo:<startedAt>` or
   `room:<code>:<startedAt>`, so a resend is one row.
 - `game_hands`: one row per hand, holding the review's own `ReviewHand`
   (`{ record, decisions }`). At most 400 hands a game; a player keeps their
@@ -65,8 +65,17 @@ and the price's second opinion, which talks to "you", is left out.
 
 - `/game/games`: your game history. `/game/games?h=handle`: a player's.
 - The profile card: a **Games** section with the latest five and *All games*.
-- The stats page: *Game history* under *Review your last session*.
+- The stats page: **Game reviews** (`components/games/GameReviews.tsx`), your latest five with
+  each one's accuracy and a button (*Review*, or *Summary* once a free player's review of the
+  day has gone on another game), then *All games*. Signed out, it lists what this device keeps.
 - `/game/review?game=ID`: one game on the felt.
+
+## Accuracy in the list
+
+`games.accuracy` is worked out by the database as hands arrive (docs/review.md, "Accuracy"). Only
+your own list has it: `player_games` does not send it. To go live, `pnpm supabase:db:push:dry-run`,
+check it lists only `20261224120000_game_accuracy.sql`, then `pnpm supabase:db:push`. Either order
+with the app is safe: without the column the list asks again and shows no accuracy.
 
 ## Where to make changes
 

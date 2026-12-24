@@ -125,6 +125,20 @@ export function ReviewSummary({
             <h2 className="text-2xs font-medium uppercase tracking-wider text-muted-foreground">
               Your moves
             </h2>
+            {summary.accuracy !== null && (
+              <div className="mt-3 flex items-end justify-between gap-4 rounded-xl bg-foreground/[0.04] px-4 py-3">
+                <h3 className="text-sm font-semibold">Accuracy</h3>
+                <p className="text-4xl font-semibold leading-none tracking-tight">
+                  <TallyCount
+                    value={summary.accuracy}
+                    entrance={movesIn}
+                    align="right"
+                    duration={0.9}
+                    format={(n) => `${Math.round(n)}%`}
+                  />
+                </p>
+              </div>
+            )}
             <ul className="mt-2 flex flex-col">
               {moves.map((row, i) => (
                 <li
@@ -164,8 +178,10 @@ export function ReviewSummary({
               ))}
             </ul>
             <p className="mt-2 text-xs text-muted-foreground">
-              Graded on the cards you could see, not on how the hand turned out. The review shows
-              the best move for each mistake.
+              Graded on the cards you could see, not on how the hand turned out.
+              {summary.accuracy !== null &&
+                ' Only mistakes and blunders lower your accuracy, by how much of the pot they gave up.'}{' '}
+              The review shows the best move for each mistake.
             </p>
           </section>
         </div>
@@ -303,7 +319,7 @@ function StackChart({
   const up = stack[stack.length - 1] >= 0
 
   return (
-    <div className="relative mt-3 h-24 w-full lg:h-40">
+    <div className="relative mt-3 h-24 w-full lg:h-auto lg:min-h-40 lg:flex-1">
       <svg
         viewBox={`0 0 ${W} ${H}`}
         preserveAspectRatio="none"

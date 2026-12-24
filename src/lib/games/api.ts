@@ -22,6 +22,8 @@ export interface GameRow {
   outcome: SessionOutcome | null
   hands: number
   net: number
+  /** 0 to 100 (lib/review/accuracy). Null when too few moves could be judged, or for somebody else's. */
+  accuracy: number | null
 }
 
 /** A game opened for review, and whose it is. */
@@ -79,10 +81,12 @@ function parseRow(v: unknown): GameRow | null {
     outcome: parseOutcome(o.outcome),
     hands: Number(o.hands) || 0,
     net: Number(o.net) || 0,
+    accuracy: typeof o.accuracy === 'number' ? o.accuracy : null,
   }
 }
 
 const PAGE = 30
+const COLUMNS = 'id, kind, venue_id, title, accent, started_at, ended_at, outcome, hands, net'
 
 /**
  * A page of games, newest first: yours when `handle` is null, otherwise that
@@ -96,14 +100,19 @@ export async function listGames(
   const sb = await client()
   if (!sb) return undefined
   if (handle === null) {
-    let q = sb
-      .from('games')
-      .select('id, kind, venue_id, title, accent, started_at, ended_at, outcome, hands, net')
-      .gt('hands', 0)
-      .order('started_at', { ascending: false })
-      .limit(PAGE)
-    if (before !== null) q = q.lt('started_at', new Date(before).toISOString())
-    const { data, error } = await q
+    const page = (columns: string) => {
+      let q = sb
+        .from('games')
+        .select(columns)
+        .gt('hands', 0)
+        .order('started_at', { ascending: false })
+        .limit(PAGE)
+      if (before !== null) q = q.lt('started_at', new Date(before).toISOString())
+      return q
+    }
+    let { data, error } = await page(`${COLUMNS}, accuracy`)
+    // A database without 20261224120000_game_accuracy.sql yet: no such column.
+    if (error?.code === '42703') ({ data, error } = await page(COLUMNS))
     if (error) return undefined
     return (data ?? []).map(parseRow).filter((r): r is GameRow => r !== null)
   }

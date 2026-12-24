@@ -23,6 +23,7 @@
  */
 
 import { type Highlight, highlightsOf, PICKED_HIGHLIGHTS } from './highlights'
+import { accuracyOf } from './accuracy'
 import { countMoves, type MoveCounts } from './heroMove'
 import { MOVE_LABELS, type MoveVerdict } from './moveGrade'
 import { type SessionTally, tallySession } from './session'
@@ -39,6 +40,8 @@ export const MOVE_ROWS: readonly MoveVerdict[] = [
 
 export interface SessionSummary {
   tally: SessionTally
+  /** Out of 100 (`./accuracy`). Null when too few moves could be judged. */
+  accuracy: number | null
   /** One sentence on how the graded moves went. */
   headline: string
   /** How many of your moves landed on each rating, best first. All five, zeros included. */
@@ -63,6 +66,7 @@ export function summariseSession(session: ReviewSession): SessionSummary {
   }
   return {
     tally,
+    accuracy: accuracyOf(session.hands),
     headline: headlineOf(counts, session.owner?.name),
     moves: MOVE_ROWS.map((verdict) => ({
       verdict,

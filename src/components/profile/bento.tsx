@@ -39,9 +39,9 @@ export function Stat({ label, value, detail }: { label: string; value: string; d
 
 export function Mini({ label, value, sub }: { label: string; value: string; sub: string }) {
   return (
-    <div className="rounded-xl bg-foreground/[0.04] px-2 py-2.5 text-center">
+    <div className="rounded-xl bg-foreground/[0.04] px-1 py-2.5 text-center">
       <p className="text-lg font-semibold tabular-nums leading-none">{value}</p>
-      <p className="mt-1 text-3xs uppercase tracking-[0.1em] text-muted-foreground">{label}</p>
+      <p className="mt-1 text-3xs uppercase tracking-[0.06em] text-muted-foreground">{label}</p>
       <p className="text-3xs text-muted-foreground/60">{sub}</p>
     </div>
   )

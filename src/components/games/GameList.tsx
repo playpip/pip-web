@@ -15,9 +15,14 @@ import {
   listGames,
   resultOf,
 } from '@/lib/games/api'
+import { dailyDateKey } from '@/lib/daily'
+import { freeReviewState } from '@/lib/membership/freeReview'
 import { sound } from '@/lib/sound'
 import { useMoney } from '@/lib/useMoney'
 import { cn } from '@/lib/utils'
+import { devMember } from '@/lib/multiplayer/client'
+import { useEntitlement } from '@/store/entitlement'
+import { useProfile } from '@/store/profile'
 
 export const gameHref = (id: string) => `/game/review?game=${encodeURIComponent(id)}`
 
@@ -33,6 +38,7 @@ export function GameList({
   limit,
   empty,
   hidden,
+  onLoaded,
 }: {
   handle: string | null
   limit?: number
@@ -40,6 +46,8 @@ export function GameList({
   empty: string
   /** What to say when the player keeps them to themselves. Nothing, without it. */
   hidden?: string
+  /** The newest page, each time it is read, for a summary above the list. */
+  onLoaded?: (games: GameRow[]) => void
 }) {
   const [games, setGames] = useState<GameRow[] | null | undefined>(undefined)
   const [failed, setFailed] = useState(false)
@@ -61,10 +69,11 @@ export function GameList({
         setGames(null)
         return
       }
+      if (before === null) onLoaded?.(page)
       setMore(page.length >= GAMES_PAGE)
       setGames((prior) => (before === null || !prior ? page : [...prior, ...page]))
     },
-    [handle],
+    [handle, onLoaded],
   )
 
   useEffect(() => {
@@ -130,13 +139,13 @@ export function GameList({
           {empty}
         </p>
       ) : (
-        <ul className="divide-y divide-foreground/[0.07] overflow-hidden rounded-2xl border border-foreground/10 bg-foreground/[0.03]">
+        <GameRows>
           {shown.map((g) => (
             <li key={g.id}>
-              <GameRowLink game={g} />
+              <GameRowLink game={g} href={gameHref(g.id)} mine={handle === null} />
             </li>
           ))}
-        </ul>
+        </GameRows>
       )}
 
       {limit === undefined && more && games.length > 0 && (
@@ -157,14 +166,39 @@ export function GameList({
   )
 }
 
-function GameRowLink({ game }: { game: GameRow }) {
+/** The box the rows sit in. Its width, not the screen's, decides what a row has room for. */
+export function GameRows({ children }: { children: React.ReactNode }) {
+  return (
+    <ul className="@container divide-y divide-foreground/[0.07] overflow-hidden rounded-2xl border border-foreground/10 bg-foreground/[0.03]">
+      {children}
+    </ul>
+  )
+}
+
+/**
+ * One game. The whole row is the link; on your own games it ends in a button
+ * that says what it opens: the review, or only the summary once a free
+ * player's review of the day has gone on another game.
+ */
+export function GameRowLink({
+  game,
+  href,
+  mine = false,
+}: {
+  game: Omit<GameRow, 'id' | 'venueId'>
+  href: string
+  mine?: boolean
+}) {
   const money = useMoney()
+  const member = useEntitlement() || devMember()
+  const record = useProfile((s) => s.freeReview)
+  const spent = !member && freeReviewState(record, dailyDateKey(), game.startedAt) === 'used'
   const result = resultOf(game, money)
   return (
     <Link
-      href={gameHref(game.id)}
+      href={href}
       onClick={() => sound.play('tap')}
-      className="flex items-center gap-3 px-4 py-3 transition hover:bg-foreground/[0.04]"
+      className="group flex min-h-14 items-center gap-2 px-3 py-3 transition hover:bg-foreground/[0.04] @md:gap-3 @md:px-4"
     >
       <span
         className="size-2.5 shrink-0 rounded-full"
@@ -172,24 +206,39 @@ function GameRowLink({ game }: { game: GameRow }) {
         aria-hidden
       />
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-medium">{game.title}</span>
+        <span className="line-clamp-2 text-sm font-medium">{game.title}</span>
         <span className="block text-xs text-muted-foreground tabular-nums">
           {when(game.startedAt)} · {game.hands === 1 ? '1 hand' : `${game.hands} hands`}
         </span>
       </span>
-      <span
-        className={cn(
-          'shrink-0 text-sm font-semibold tabular-nums',
-          result.tone === 'good'
-            ? 'text-emerald-500'
-            : result.tone === 'bad'
-              ? 'text-suit-red'
-              : 'text-muted-foreground',
+      {/* Stacked on a phone, side by side in columns once there is room. */}
+      <span className="flex shrink-0 flex-col items-end tabular-nums @lg:flex-row-reverse @lg:items-center">
+        <span
+          className={cn(
+            'text-sm font-semibold @lg:w-28 @lg:text-right',
+            result.tone === 'good'
+              ? 'text-emerald-500'
+              : result.tone === 'bad'
+                ? 'text-suit-red'
+                : 'text-muted-foreground',
+          )}
+        >
+          {result.text}
+        </span>
+        {mine && game.accuracy !== null && (
+          <span className="text-xs text-muted-foreground @lg:text-sm">
+            <span className="@lg:font-semibold @lg:text-foreground">{game.accuracy}%</span> accuracy
+          </span>
         )}
-      >
-        {result.text}
       </span>
-      <ChevronRight className="size-4 shrink-0 text-muted-foreground/60" />
+      {mine && (
+        <span className="hidden w-24 shrink-0 items-center justify-center rounded-lg bg-foreground/[0.08] py-1.5 text-sm font-medium transition group-hover:bg-foreground/[0.14] @lg:flex">
+          {spent ? 'Summary' : 'Review'}
+        </span>
+      )}
+      <ChevronRight
+        className={cn('size-4 shrink-0 text-muted-foreground/60', mine && '@lg:hidden')}
+      />
     </Link>
   )
 }

@@ -89,6 +89,38 @@ right." "It worked out this time." A fold has its own two.
 A hand kept before 2026-12-21 has no `moves`; `heroMovesOf` gives it the calls, folds and first
 moves, which need no simulation.
 
+## Accuracy
+
+A game's accuracy, 0 to 100, as on a chess site (Will, 2026-12-24). On the review's summary, on
+each of your games in the list, and as an average on the stats page. `lib/review/accuracy.ts`
+(`tests/accuracy.test.ts`), read off the stored grades above, so it cannot disagree with the
+chips on the felt.
+
+- **Only a Mistake or a Blunder costs anything.** It scores `e^(-share / 0.1)`, `share` being how
+  much of the pot it gave up; every other judged move scores 1. No mistakes is always 100%.
+- **Each move weighs the square root of its pot** in big blinds, so easy folds before the flop do
+  not carry the number and one all in does not decide it.
+- **A bet that needed folds is left out**: nobody can judge it. Under 5 judged moves there is no
+  accuracy, and none is shown. Nor is a hand kept before 2026-12-21, which has no stored moves.
+
+`pnpm accuracy-sim` measures it: 300 hands a player, seed 1, and in brackets the lowest and
+highest of its 30-hand games. One game swings a lot; it is a game's number, not a rating.
+
+| Player | Friends' Garage | Downtown Casino | The Main Event |
+|---|---:|---:|---:|
+| Calls everything | 73 (66 to 79) | 60 (56 to 65) | 56 (40 to 68) |
+| Folds to any bet | 62 (47 to 71) | 77 (43 to 89) | 84 (78 to 96) |
+| Coin flip | 75 (66 to 86) | 71 (62 to 78) | 68 (59 to 75) |
+| Proxy “beginner” | 89 (82 to 94) | 90 (81 to 95) | 90 (83 to 95) |
+| Proxy “casual” | 88 (81 to 96) | 92 (86 to 97) | 95 (90 to 99) |
+| Proxy “competent” | 89 (84 to 94) | 94 (85 to 100) | 94 (89 to 100) |
+| Proxy “best” | 89 (78 to 96) | 95 (86 to 98) | 95 (92 to 100) |
+| The table's own regulars | 85 (79 to 95) | 94 (87 to 98) | 96 (90 to 100) |
+
+**Worked out twice.** The list cannot fetch every hand of thirty games, so the database keeps the
+number on each game (`game_accuracy`, `20261224120000_game_accuracy.sql`). Change one and change
+the other, in a new migration that works the kept games out again.
+
 ## Other players' moves, from their own seat
 
 `lib/review/seenMove.ts` (`tests/seenMove.test.ts`). The same graders, the same five words and
@@ -342,7 +374,7 @@ Fast and slow multiplayer games have a session review too
   `localStorage` `pip.roomReviews`. Not added to the career report.
 - **Where it is offered:** the end card and the leave dialog at the table (everybody, with the counts), a finished
   game's card in "Your games" (tap → *Session review*), a small button on a game
-  in play, and links on the stats page. The page does the member check.
+  in play, and *Game reviews* on the stats page. The page does the member check.
 
 ## Grades (the report's, on calls and folds only)
 
@@ -440,6 +472,7 @@ module may take a *type* from the free one and nothing else.
 | Which tables are reviewed | `reviewableVenue` in `config/venues.ts` (+ `tests/review.test.ts`) |
 | What counts as a mistake, in the report | `lib/review/grade.ts` |
 | How a move is rated, in the review | `lib/review/heroMove.ts`, and `seenMove.ts` for other seats |
+| A game's accuracy | `lib/review/accuracy.ts` and `game_accuracy` in the database (see [Accuracy](#accuracy)) |
 | When the aside is shown | `lib/review/moveGrade.ts` (+ `tests/moveGrade.test.ts`) |
 | Which hands get picked out | `lib/review/highlights.ts` |
 | What the report says | `lib/deepCoach.ts` (+ `tests/deepCoach.test.ts`) |

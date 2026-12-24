@@ -94,6 +94,8 @@ export const FREE_REVIEW_COPY = {
   short: 'One a day',
   /** Under Start review, while today's is unspent. */
   note: 'One full review a day is free. This is today’s.',
+  /** Above the list of games, while today's is unspent. */
+  list: 'Every summary is free, and one full review a day.',
   /** In place of Start review, once today's went on another game. */
   used: 'You’ve had today’s free review. Members review every game.',
   /** The button under that line. */

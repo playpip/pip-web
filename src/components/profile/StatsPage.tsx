@@ -7,6 +7,7 @@ import { PageShell } from '@/components/PageShell'
 import { Reveal } from '@/components/Reveal'
 import { LineGraph, RollGraph } from '@/components/RollGraph'
 import { CountUp } from '@/components/CountUp'
+import { GameReviews } from '@/components/games/GameReviews'
 import Link from 'next/link'
 import { ChevronRight } from 'lucide-react'
 import { AwardChip } from '@/components/AwardChip'
@@ -34,8 +35,6 @@ import { ratingEnabled } from '@/lib/rating/local'
 import { devMember } from '@/lib/multiplayer/client'
 import { sound } from '@/lib/sound'
 import { useEntitlement } from '@/store/entitlement'
-import { useHydrated } from '@/lib/useHydrated'
-import { listRoomReviews } from '@/lib/multiplayer/review'
 import { cn } from '@/lib/utils'
 
 /** The Roll's milestones as chips: the token of a big Roll, and never a rank. */
@@ -65,9 +64,6 @@ export function StatsPage() {
   } = useProfile()
   const ring = avatarRingById(avatarRing)
   const money = useMoney()
-  // Multiplayer games kept for review on this device (lib/multiplayer/review).
-  const hydrated = useHydrated()
-  const roomReviews = useMemo(() => (hydrated ? listRoomReviews().slice(0, 4) : []), [hydrated])
 
   const style = derivePlayStyle(tendencies)
   const rated = ratingEnabled()
@@ -166,180 +162,186 @@ export function StatsPage() {
         </motion.section>
       )}
 
+      <motion.section
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.04, duration: 0.4, ease: 'easeOut' }}
+        className="mb-4"
+      >
+        <GameReviews />
+      </motion.section>
+
       {/* bento */}
       <motion.div
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.05, duration: 0.4, ease: 'easeOut' }}
-        className="grid grid-cols-1 gap-4 lg:grid-cols-3"
+        className="@container"
       >
-        {/* play style — the centrepiece, full-height on the left */}
-        <Card className="flex flex-col lg:col-span-1">
-          <CardLabel>Your play style</CardLabel>
-          <PlayStyleChart style={style} className="mt-3" accent={accent} />
-          {style.ready ? (
-            <>
-              <div className="mt-4 text-center">
-                <p className="text-xl font-semibold" style={{ color: accent }}>
-                  {style.name}
-                </p>
-                <p className="mx-auto mt-1 max-w-xs text-sm leading-snug text-muted-foreground">
-                  {style.blurb}
-                </p>
+        {/* Columns by the room there is, not the window: the sidebar takes 16rem
+            of it, and at 1024px three columns left the play style 11rem wide
+            (Will, 2026-12-24). */}
+        <div className="grid grid-cols-1 gap-4 @[60rem]:grid-cols-3">
+          {/* play style — the centrepiece: full-height on the left with room for
+            three columns, and the chart beside its words in between. */}
+          <Card className="flex flex-col">
+            <CardLabel>Your play style</CardLabel>
+            <div className="flex flex-1 flex-col @[36rem]:flex-row @[36rem]:items-center @[36rem]:gap-6 @[60rem]:flex-col @[60rem]:items-stretch @[60rem]:gap-0">
+              <div className="mt-3 @[36rem]:w-72 @[36rem]:shrink-0 @[60rem]:w-auto">
+                <PlayStyleChart style={style} accent={accent} />
               </div>
-              <div className="mt-auto grid grid-cols-3 gap-2 pt-5">
-                <Mini label="Hands" value={`${Math.round(style.looseness * 100)}%`} sub="VPIP" />
-                <Mini
-                  label="Aggression"
-                  value={`${Math.round(style.aggression * 100)}%`}
-                  sub="bet/call"
-                />
-                <Mini
-                  label="Fold to bet"
-                  value={`${Math.round(style.foldToBet * 100)}%`}
-                  sub="discipline"
-                />
-              </div>
-            </>
-          ) : (
-            <p className="mt-4 text-center text-sm text-muted-foreground">
-              {Math.max(0, 20 - style.hands)} more hands and your style earns a name.
-            </p>
-          )}
-          {/* The chart says where you are; the report says what it is costing
-              you and what to do about it. Two text links, and the second one is the same rule as the first:
-              the page is already about your own play, so this is the one place
-              a way into the coaching belongs. Not a banner, and nowhere near a
-              hand. */}
-          <div className="mt-4 flex flex-col items-center gap-1.5">
-            <Link
-              href="/game/report"
-              className="text-sm text-muted-foreground underline underline-offset-4 transition hover:text-foreground"
-            >
-              Read the full report
-            </Link>
-            <Link
-              href="/game/review"
-              className="text-sm text-muted-foreground underline underline-offset-4 transition hover:text-foreground"
-            >
-              Review your last session
-            </Link>
-            <Link
-              href="/game/games"
-              className="text-sm text-muted-foreground underline underline-offset-4 transition hover:text-foreground"
-            >
-              Game history
-            </Link>
-            {roomReviews.map((r) => (
-              <Link
-                key={r.room.code}
-                href={`/game/review?room=${r.room.code}`}
-                className="text-sm text-muted-foreground underline underline-offset-4 transition hover:text-foreground"
-              >
-                Review {r.room.kind === 'slow' ? 'your slow game' : 'your multiplayer game'} ·{' '}
-                {r.hands.length === 1 ? '1 hand' : `${r.hands.length} hands`}
-              </Link>
-            ))}
-          </div>
-        </Card>
-
-        {/* right column: roll graph over a grid of numbers */}
-        <div className="flex flex-col gap-4 lg:col-span-2">
-          <Card>
-            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-              <CardLabel>Your Roll</CardLabel>
-              <div className="text-right">
-                <p className="text-2xl font-semibold tabular-nums">{money(roll)}</p>
-                <p className="text-xs tabular-nums text-muted-foreground">Peak {money(peakRoll)}</p>
+              <div className="flex min-w-0 flex-1 flex-col">
+                {style.ready ? (
+                  <>
+                    <div className="mt-4 text-center">
+                      <p className="text-xl font-semibold" style={{ color: accent }}>
+                        {style.name}
+                      </p>
+                      <p className="mx-auto mt-1 max-w-xs text-sm leading-snug text-muted-foreground">
+                        {style.blurb}
+                      </p>
+                    </div>
+                    <div className="mt-auto grid grid-cols-3 gap-2 pt-5">
+                      <Mini
+                        label="Hands"
+                        value={`${Math.round(style.looseness * 100)}%`}
+                        sub="VPIP"
+                      />
+                      <Mini
+                        label="Aggression"
+                        value={`${Math.round(style.aggression * 100)}%`}
+                        sub="bet/call"
+                      />
+                      <Mini
+                        label="Fold to bet"
+                        value={`${Math.round(style.foldToBet * 100)}%`}
+                        sub="discipline"
+                      />
+                    </div>
+                  </>
+                ) : (
+                  <p className="mt-4 text-center text-sm text-muted-foreground">
+                    {Math.max(0, 20 - style.hands)} more hands and your style earns a name.
+                  </p>
+                )}
+                {/* The chart says where you are; the report says what it is costing
+              you and what to do about it. A button, and the only one in the
+              card: as one of a stack of text links nobody could tell what to
+              press (Will, 2026-12-24). */}
+                <Link
+                  href="/game/report"
+                  onClick={() => sound.play('tap')}
+                  className="mt-5 flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 active:scale-[0.98]"
+                >
+                  Read your full report
+                  <ChevronRight className="size-4" />
+                </Link>
               </div>
             </div>
-            {rollHistory.length >= 2 ? (
-              <>
-                <RangePicker
-                  className="mt-3"
-                  points={rollHistory}
-                  now={now}
-                  value={range}
-                  onPick={setRange}
-                />
-                {shown.length >= 2 ? (
-                  <div className="mt-3">
-                    {/* Keyed on the span so switching redraws the line. */}
-                    <RollGraph
-                      key={range.id}
-                      points={shown}
-                      format={money}
-                      className="h-40 w-full"
-                      accent={accent}
-                    />
-                    {/* Low and high are of what is drawn, not of the career:
-                        a span that hides a crash must not keep reporting it. */}
-                    <div className="mt-1 flex justify-between text-2xs tabular-nums text-muted-foreground/70">
-                      <span>low {money(Math.min(...shown.map((p) => p.roll)))}</span>
-                      <span>high {money(Math.max(...shown.map((p) => p.roll)))}</span>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="mt-3 flex h-40 items-center justify-center rounded-xl bg-foreground/[0.03]">
-                    <p className="text-sm text-muted-foreground">Nothing recorded in this span.</p>
-                  </div>
-                )}
-              </>
-            ) : (
-              <div className="mt-3 flex h-40 items-center justify-center rounded-xl bg-foreground/[0.03]">
-                <p className="text-sm text-muted-foreground">
-                  Win a few, lose a few. Your story starts here.
-                </p>
-              </div>
-            )}
-            {/* The Roll's milestones, as the award chips they are. */}
-            <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2" aria-label="Roll milestones">
-              {milestones.map((chip) => {
-                const earned = awards[chip.id] !== undefined
-                return (
-                  <li key={chip.id} title={chip.how} className="flex items-center gap-2">
-                    <AwardChip award={chip} earned={earned} size={26} />
-                    <span
-                      className={cn(
-                        'text-xs',
-                        earned ? 'text-foreground' : 'text-muted-foreground/60',
-                      )}
-                    >
-                      {chip.name}
-                      <span className="sr-only">{earned ? ', earned' : `, ${chip.how}`}</span>
-                    </span>
-                  </li>
-                )
-              })}
-            </ul>
           </Card>
 
-          {/* Columns by the room in rem rather than the viewport, so the
+          {/* right column: roll graph over a grid of numbers */}
+          <div className="flex flex-col gap-4 @[60rem]:col-span-2">
+            <Card>
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                <CardLabel>Your Roll</CardLabel>
+                <div className="text-right">
+                  <p className="text-2xl font-semibold tabular-nums">{money(roll)}</p>
+                  <p className="text-xs tabular-nums text-muted-foreground">
+                    Peak {money(peakRoll)}
+                  </p>
+                </div>
+              </div>
+              {rollHistory.length >= 2 ? (
+                <>
+                  <RangePicker
+                    className="mt-3"
+                    points={rollHistory}
+                    now={now}
+                    value={range}
+                    onPick={setRange}
+                  />
+                  {shown.length >= 2 ? (
+                    <div className="mt-3">
+                      {/* Keyed on the span so switching redraws the line. */}
+                      <RollGraph
+                        key={range.id}
+                        points={shown}
+                        format={money}
+                        className="h-40 w-full"
+                        accent={accent}
+                      />
+                      {/* Low and high are of what is drawn, not of the career:
+                        a span that hides a crash must not keep reporting it. */}
+                      <div className="mt-1 flex justify-between text-2xs tabular-nums text-muted-foreground/70">
+                        <span>low {money(Math.min(...shown.map((p) => p.roll)))}</span>
+                        <span>high {money(Math.max(...shown.map((p) => p.roll)))}</span>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="mt-3 flex h-40 items-center justify-center rounded-xl bg-foreground/[0.03]">
+                      <p className="text-sm text-muted-foreground">
+                        Nothing recorded in this span.
+                      </p>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className="mt-3 flex h-40 items-center justify-center rounded-xl bg-foreground/[0.03]">
+                  <p className="text-sm text-muted-foreground">
+                    Win a few, lose a few. Your story starts here.
+                  </p>
+                </div>
+              )}
+              {/* The Roll's milestones, as the award chips they are. */}
+              <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2" aria-label="Roll milestones">
+                {milestones.map((chip) => {
+                  const earned = awards[chip.id] !== undefined
+                  return (
+                    <li key={chip.id} title={chip.how} className="flex items-center gap-2">
+                      <AwardChip award={chip} earned={earned} size={26} />
+                      <span
+                        className={cn(
+                          'text-xs',
+                          earned ? 'text-foreground' : 'text-muted-foreground/60',
+                        )}
+                      >
+                        {chip.name}
+                        <span className="sr-only">{earned ? ', earned' : `, ${chip.how}`}</span>
+                      </span>
+                    </li>
+                  )
+                })}
+              </ul>
+            </Card>
+
+            {/* Columns by the room in rem rather than the viewport, so the
               labels keep their tiles at a bigger text size. */}
-          <div className="@container flex flex-1 flex-col">
-            <div className="grid flex-1 grid-cols-1 gap-4 @[19rem]:grid-cols-2 @[37rem]:grid-cols-3">
-              <Stat label="Hands played" value={stats.handsPlayed.toLocaleString()} />
-              <Stat
-                label="Hands won"
-                value={stats.handsWon.toLocaleString()}
-                detail={winRate !== null ? `${winRate}%` : undefined}
-              />
-              <Stat
-                label="Showdowns won"
-                value={stats.showdownsWon.toLocaleString()}
-                detail={showdownRate !== null ? `${showdownRate}%` : undefined}
-              />
-              <Stat label="Biggest pot" value={money(stats.biggestPot)} />
-              <Stat
-                label="Tournaments won"
-                value={stats.tournamentsWon.toLocaleString()}
-                detail={tourneyRate !== null ? `${tourneyRate}%` : undefined}
-              />
-              <Stat
-                label="Best rating"
-                value={rating.peak === null ? '–' : points(rating.peak)}
-                detail={rating.peak === null ? undefined : bandProgress(rating.peak).band.name}
-              />
+            <div className="@container flex flex-1 flex-col">
+              <div className="grid flex-1 grid-cols-1 gap-4 @[19rem]:grid-cols-2 @[37rem]:grid-cols-3">
+                <Stat label="Hands played" value={stats.handsPlayed.toLocaleString()} />
+                <Stat
+                  label="Hands won"
+                  value={stats.handsWon.toLocaleString()}
+                  detail={winRate !== null ? `${winRate}%` : undefined}
+                />
+                <Stat
+                  label="Showdowns won"
+                  value={stats.showdownsWon.toLocaleString()}
+                  detail={showdownRate !== null ? `${showdownRate}%` : undefined}
+                />
+                <Stat label="Biggest pot" value={money(stats.biggestPot)} />
+                <Stat
+                  label="Tournaments won"
+                  value={stats.tournamentsWon.toLocaleString()}
+                  detail={tourneyRate !== null ? `${tourneyRate}%` : undefined}
+                />
+                <Stat
+                  label="Best rating"
+                  value={rating.peak === null ? '–' : points(rating.peak)}
+                  detail={rating.peak === null ? undefined : bandProgress(rating.peak).band.name}
+                />
+              </div>
             </div>
           </div>
         </div>
