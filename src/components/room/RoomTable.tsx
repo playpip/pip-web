@@ -20,6 +20,7 @@ import { HeroCards, HeroPanel, TableStyleContext } from '@/components/table/part
 import { FeltSeat } from '@/components/table/seat'
 import { FeltStage } from '@/components/table/stage'
 import { TableFelt, TableRoom } from '@/components/table/surface'
+import { usePeek } from '@/components/table/usePeek'
 import { useSeatActions } from '@/components/table/useSeatActions'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { cardBackById } from '@/config/cardBacks'
@@ -133,6 +134,7 @@ export function RoomTable({
   const meta = new Map(view.players.map((p) => [p.id, p]))
   const me = view.you ? meta.get(view.you) : undefined
   const hero = hand.players.find((p) => p.id === view.you)
+  const look = usePeek(hand, hero)
 
   // You at the near rail, everybody else round the table in seat order from
   // your left. Out of the hand (busted), you watch with every seat on the arc.
@@ -417,6 +419,8 @@ export function RoomTable({
                 className={cn('flex items-end justify-center', isMobile && 'flex-1 basis-0 pl-2')}
               >
                 <HeroCards
+                  peek={look}
+                  back={cardBack}
                   hero={hero}
                   hand={hand}
                   size={isMobile ? 'hero' : 'board'}
@@ -437,6 +441,7 @@ export function RoomTable({
                   hand={hand}
                   equity={equity}
                   hideOdds={!showOdds}
+                  covered={look?.down && !look.looking}
                   isButton={hero.id === buttonId}
                   isActive={activeId === hero.id}
                   corners={{

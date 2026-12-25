@@ -220,6 +220,59 @@ export function PlayingCard({
   )
 }
 
+/**
+ * The face as it shows on a corner bent up to look (`table/PeekCard`): the suit
+ * and the rank side by side in the top right. The usual face keeps its suit at
+ * the foot, which a bent corner never reaches, and the bent part is wider than
+ * it is tall, so a suit under the rank would be lost in the crease. Every deck
+ * draws both, as above.
+ */
+export function CornerFace({ card, size }: { card: Card; size: CardSize }) {
+  const s = SIZES[size]
+  const deckFace = useProfile((st) => st.deckFace)
+  const ink = inkFor(card.suit, deckFace)
+  const weight =
+    deckFace === 'face-contrast'
+      ? 'font-black'
+      : deckFace === 'face-minimal'
+        ? 'font-light'
+        : 'font-semibold'
+  const gilded = deckFace === 'face-gilded'
+  return (
+    <div
+      className={cn(
+        s.w,
+        s.h,
+        s.pad,
+        s.r,
+        'relative flex select-none flex-col items-end bg-cardface',
+      )}
+      style={gilded ? GILT_STOCK : undefined}
+    >
+      {gilded && <GiltEdge />}
+      <span
+        className={cn(
+          'flex items-center leading-none',
+          deckFace === 'face-bigindex' ? 'gap-2.5' : 'gap-0.5',
+          ink,
+        )}
+      >
+        <span className={cn(s.suit, 'leading-none')}>{SUIT_GLYPH[card.suit]}</span>
+        <span
+          className={cn(
+            s.rank,
+            'leading-none tracking-tight',
+            weight,
+            deckFace === 'face-bigindex' && 'inline-block origin-top-right scale-[1.2]',
+          )}
+        >
+          {rankLabel(card.rank)}
+        </span>
+      </span>
+    </div>
+  )
+}
+
 /** Fixed colours, as a card back's are: the picture is the item. */
 const GILT_STOCK = { backgroundImage: 'linear-gradient(150deg, #FFFDF6, #F7E9C3)' }
 

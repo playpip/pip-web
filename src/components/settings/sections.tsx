@@ -9,6 +9,7 @@ import { motion } from 'framer-motion'
 import {
   ArrowLeftRight,
   ChevronRight,
+  EyeOff,
   Lightbulb,
   MessageCircle,
   Percent,
@@ -55,10 +56,11 @@ export function SoundGroup() {
   )
 }
 
-/** The cast and the coach. */
+/** How your cards lie, the cast and the coach. */
 export function TableGroup() {
   return (
     <SettingsGroup label="At the table">
+      <CardsFaceDownRow />
       <TableTalkRow />
       <HandCoachingRow />
     </SettingsGroup>
@@ -229,6 +231,25 @@ function HapticsRow() {
         sound.play('tap')
         setHaptics(next)
         if (next) haptics.fire('bet')
+      }}
+    />
+  )
+}
+
+/** Hole cards face down until you hold them (table/usePeek). Off by default. */
+function CardsFaceDownRow() {
+  const cardsFaceDown = useProfile((s) => s.cardsFaceDown)
+  const setCardsFaceDown = useProfile((s) => s.setCardsFaceDown)
+  return (
+    <SwitchRow
+      icon={EyeOff}
+      tint="blue"
+      label="Cards face down"
+      hint="Your cards stay down until you press and hold to look, like at a real table."
+      checked={cardsFaceDown}
+      onChange={() => {
+        sound.play('tap')
+        setCardsFaceDown(!cardsFaceDown)
       }}
     />
   )

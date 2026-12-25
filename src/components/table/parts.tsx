@@ -20,8 +20,10 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { PlayerAvatar } from '@/components/PlayerAvatar'
 import { TableRating } from '@/components/rating/TableRating'
 import { DealtCard, PlayingCard, type CardSize } from '@/components/PlayingCard'
-import type { CardBackDesign } from '@/config/cardBacks'
+import { type CardBackDesign, DEFAULT_CARD_BACK } from '@/config/cardBacks'
 import { MysteryCard } from './MysteryCard'
+import { PeekCard } from './PeekCard'
+import type { Peek } from './usePeek'
 import { evaluateHand } from '@/lib/poker/handEval'
 import type { HandState, Player } from '@/lib/poker/engine'
 import { nicknameFor } from '@/config/handNames'
@@ -250,11 +252,14 @@ export function HeroCards({
   onToggle,
   back,
   flipMystery = true,
+  peek = null,
 }: {
   hero: Player
   hand: HandState
   size: CardSize
-  /** The player's card back, for a Mystery Card still face down. */
+  /** "Cards face down", at a live table. Null draws them face up, as ever. */
+  peek?: Peek | null
+  /** The player's card back, for a card that is face down. */
   back?: CardBackDesign
   /** Mystery Card: turn the card over as it arrives (false: just show it). */
   flipMystery?: boolean
@@ -299,10 +304,35 @@ export function HeroCards({
     <div className={cn('flex flex-col items-center gap-1.5', folded && 'opacity-40')}>
       {/* Not fanned while you are choosing: overlapping cards are lovely to
           look at and impossible to tap one of. */}
-      <div className={cn('flex items-end', fanned && !discarding ? '-space-x-6' : 'gap-2')}>
+      <motion.div
+        className={cn(
+          'flex items-end',
+          fanned && !discarding ? '-space-x-6' : 'gap-2',
+          peek?.down &&
+            'cursor-grab touch-none select-none rounded-xl [-webkit-touch-callout:none] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/50 active:cursor-grabbing',
+        )}
+        // Held by a finger the cards come up clear of it.
+        animate={{ y: peek?.looking && peek.touch ? -28 : 0 }}
+        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+        {...(peek?.down && {
+          role: 'button',
+          tabIndex: 0,
+          'aria-label': 'Your cards, face down. Hold to look.',
+          onPointerDown: (e: React.PointerEvent) => {
+            if (e.button === 0) peek.hold({ pointerId: e.pointerId, pointerType: e.pointerType })
+          },
+          onKeyDown: (e: React.KeyboardEvent) => {
+            if (e.key !== ' ' && e.key !== 'Enter') return
+            e.preventDefault()
+            if (!e.repeat) peek.hold('key')
+          },
+          // A long press is the gesture here, not a request for a menu.
+          onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
+        })}
+      >
         {hero.hole.map((card, i) => {
           const isMarked = discarding && marked?.includes(i)
-          if (hand.mystery && i === 1) {
+          if (hand.mystery && i === 1 && !peek) {
             const key = `${card.rank}${card.suit}`
             return lift(
               <MysteryCard
@@ -317,7 +347,19 @@ export function HeroCards({
             )
           }
           // Key by the card so a new deal re-mounts and replays the animation.
-          const dealt = (
+          const dealt = peek ? (
+            <PeekCard
+              key={`${card.rank}${card.suit}`}
+              index={i}
+              card={card}
+              size={size}
+              back={back ?? DEFAULT_CARD_BACK}
+              down={peek.down}
+              looking={peek.looking}
+              flat={folded}
+              className={cn(fan(i), isMarked && 'translate-y-3 opacity-40 saturate-50')}
+            />
+          ) : (
             <DealtCard
               key={`${card.rank}${card.suit}`}
               index={i}
@@ -361,17 +403,18 @@ export function HeroCards({
             'mystery',
           )}
         <span className="sr-only">{hand.street}</span>
-      </div>
+      </motion.div>
       {/* The nickname's line is always there, empty for a hand without one.
           Only some hands have a name, and a line that came and went moved the
           cards and changed the felt's height from one hand to the next. */}
       <span className="h-4 text-2xs leading-4 text-muted-foreground/70">
-        {nickname && (
+        {peek?.hint && 'Hold to look'}
+        {nickname && (!peek?.down || peek.looking) && (
           <motion.span
             key={nickname}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ delay: 0.5 }}
+            transition={{ delay: peek ? 0 : 0.5 }}
           >
             {nickname}
           </motion.span>
@@ -409,6 +452,7 @@ export function HeroPanel({
   defaultPage = 0,
   oddsLabel = 'to win',
   hideOdds = false,
+  covered = false,
   result = null,
   corners,
   face,
@@ -430,6 +474,12 @@ export function HeroPanel({
    * dash in its place would read as "still working it out".
    */
   hideOdds?: boolean
+  /**
+   * Your cards are face down and you are not looking (table/usePeek). The
+   * hand's name and the win % would say what they are, so both are blanked
+   * in place: nothing on the panel moves when you look.
+   */
+  covered?: boolean
   /**
    * Chips up or down on the session, worked out the way the stand-up dialog
    * does (`cashOutValue` less what went in). Null where there is none to show:
@@ -508,7 +558,12 @@ export function HeroPanel({
               {/* The other page's number, kept quiet, so a glance doesn't need
                   a swipe. */}
               {equity !== null && !hideOdds && (
-                <span className="whitespace-nowrap text-3xs tabular-nums text-muted-foreground">
+                <span
+                  className={cn(
+                    'whitespace-nowrap text-3xs tabular-nums text-muted-foreground',
+                    covered && 'invisible',
+                  )}
+                >
                   {formatWinPct(equity)} {oddsLabel}
                 </span>
               )}
@@ -523,7 +578,9 @@ export function HeroPanel({
               transition={{ duration: 0.16 }}
               className="pointer-events-none flex flex-col items-center"
             >
-              <span className="text-2xs text-muted-foreground">{label ?? '—'}</span>
+              <span className="text-2xs text-muted-foreground">
+                {covered ? 'Face down' : (label ?? '—')}
+              </span>
               {/* **Nothing shares this line with the number.** The panel is a
                   third of a phone's width, and an "about" mark beside a
                   two-digit percentage squeezed both against the edges. The
@@ -531,10 +588,20 @@ export function HeroPanel({
                   is room for it. */}
               {!hideOdds && (
                 <>
-                  <span className="whitespace-nowrap text-2xl font-semibold tabular-nums">
+                  <span
+                    className={cn(
+                      'whitespace-nowrap text-2xl font-semibold tabular-nums',
+                      covered && 'invisible',
+                    )}
+                  >
                     {formatWinPct(equity)}
                   </span>
-                  <span className="whitespace-nowrap px-1 text-3xs uppercase tracking-wider text-muted-foreground">
+                  <span
+                    className={cn(
+                      'whitespace-nowrap px-1 text-3xs uppercase tracking-wider text-muted-foreground',
+                      covered && 'invisible',
+                    )}
+                  >
                     {oddsLabel}
                   </span>
                 </>

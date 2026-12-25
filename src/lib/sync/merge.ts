@@ -168,6 +168,8 @@ export function mergeProfiles(local: ProfileData, remote: ProfileData, side: Sid
     tableTalk: winner.tableTalk,
     handCoaching: winner.handCoaching,
     showOdds: winner.showOdds,
+    // `??`: a copy written before v43 has no such field.
+    cardsFaceDown: winner.cardsFaceDown ?? loser.cardsFaceDown ?? false,
     haptics: winner.haptics,
     cameFromFreeroll: winner.cameFromFreeroll,
     // Put away on either device is put away.
@@ -498,6 +500,7 @@ function pickUnhandled(winner: ProfileData, loser: ProfileData): Partial<Profile
     'tableTalk',
     'handCoaching',
     'showOdds',
+    'cardsFaceDown',
     'haptics',
     'cameFromFreeroll',
     'gettingStartedDismissed',

@@ -18,6 +18,7 @@ import { HeroCards, HeroPanel, TableStyleContext } from './parts'
 import { FeltSeat } from './seat'
 import { TableFelt, TableRoom } from './surface'
 import { FeltStage } from './stage'
+import { usePeek } from './usePeek'
 import { useSeatActions } from './useSeatActions'
 import { HandHistoryDialog } from './HandHistoryDialog'
 import { HandsHelpDialog } from './HandsHelpDialog'
@@ -182,11 +183,16 @@ export function Table() {
     setKeysOpen(true)
   })
 
+  const own = hand?.players.find((p) => p.id === 'hero')
+  // Five-Card Draw's discards are picked by tapping the cards, so they turn up for it.
+  const discarding = hand?.street === 'draw' && hand.players[hand.toActIndex]?.id === 'hero'
+  const look = usePeek(hand, own, discarding)
+
   if (!hand || !venue) return <div className="min-h-dvh" />
 
   const buttonPlayerId = hand.players[hand.buttonIndex]?.id
   const activeId = hand.players[hand.toActIndex]?.id
-  const hero = hand.players.find((p) => p.id === 'hero')
+  const hero = own
   // Up or down on the session, the same sum the stand-up dialog shows. A
   // freeroll or the Daily has none: the stack is the house's.
   const sessionResult =
@@ -349,8 +355,6 @@ export function Table() {
       </div>
     )
   })
-
-  const drawing = hand.street === 'draw' && hand.players[hand.toActIndex]?.id === 'hero'
 
   const actionArea = peeking ? (
     // The final hand, face up where it was dealt, with the line that says who
@@ -540,11 +544,12 @@ export function Table() {
                 <div className="relative z-20 flex flex-col gap-2 px-3 pt-1">
                   <div className="flex justify-center">
                     <HeroCards
+                      peek={look}
                       back={cardBack}
                       hero={hero}
                       hand={hand}
                       size="drill"
-                      discarding={drawing}
+                      discarding={discarding}
                       marked={marked}
                       onToggle={toggleMark}
                     />
@@ -557,6 +562,7 @@ export function Table() {
                       hand={hand}
                       equity={heroEquity}
                       hideOdds={!showOdds}
+                      covered={look?.down && !look.looking}
                       isButton={hero.id === buttonPlayerId}
                       isActive={activeId === hero.id}
                       result={sessionResult}
@@ -570,13 +576,14 @@ export function Table() {
                   the first card's tilt so its corner doesn't poke past) */}
                   <div className="flex flex-1 basis-0 items-end justify-center pl-2">
                     <HeroCards
+                      peek={look}
                       back={cardBack}
                       hero={hero}
                       hand={hand}
                       size="hero"
                       fanned
                       tactile
-                      discarding={drawing}
+                      discarding={discarding}
                       marked={marked}
                       onToggle={toggleMark}
                     />
@@ -588,6 +595,7 @@ export function Table() {
                     hand={hand}
                     equity={heroEquity}
                     hideOdds={!showOdds}
+                    covered={look?.down && !look.looking}
                     isButton={hero.id === buttonPlayerId}
                     isActive={activeId === hero.id}
                     result={sessionResult}
@@ -598,12 +606,13 @@ export function Table() {
             ) : (
               <div className="relative z-20 flex items-stretch justify-center gap-6 px-6">
                 <HeroCards
+                  peek={look}
                   back={cardBack}
                   hero={hero}
                   hand={hand}
                   size="board"
                   tactile
-                  discarding={drawing}
+                  discarding={discarding}
                   marked={marked}
                   onToggle={toggleMark}
                 />
@@ -615,6 +624,7 @@ export function Table() {
                     hand={hand}
                     equity={heroEquity}
                     hideOdds={!showOdds}
+                    covered={look?.down && !look.looking}
                     isButton={hero.id === buttonPlayerId}
                     isActive={activeId === hero.id}
                     result={sessionResult}

@@ -248,6 +248,20 @@ blips in keeping with the anti-casino aesthetic, not casino jingles.
 - **Cards:** `PlayingCard` (face, sizes `sm|md|lg`), `DealtCard` (animated), `CardBack`
   (customizable face-down). Ten renders as "10" though the engine uses `T`.
 
+### Cards face down
+
+A setting (Settings → At the table, `cardsFaceDown`, off by default): your hole cards lie face
+down and the near corner bends up while you press and hold, at every live table, rooms included.
+
+- `lib/peek.ts` is the fold (pure geometry, tested), `table/PeekCard` draws it, and
+  `table/usePeek` holds the state once per table, because the cards and `HeroPanel` must agree.
+- **Nothing else on the felt may say what you hold.** While the cards are down the hand's name,
+  the nickname and the win % are blanked in place, and come back while you look. Anything new
+  that reads the hero's hand takes `covered` too (`tests/peek.test.ts`).
+- The cards turn over when the hand ends, unless you folded, and for Five-Card Draw's discards.
+- Held by a finger, the cards rise clear of it. By keyboard: focus the cards, hold Space.
+- The bent corner is its own face (`CornerFace`): suit beside rank, in the equipped deck.
+
 ### The table's keyboard
 
 On desktop the action bar takes **F** fold, **C** call/check, **R** the sizer (never a bet

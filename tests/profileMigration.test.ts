@@ -265,6 +265,7 @@ test('an ancient profile survives the whole chain', (t) => {
   t.is(p.challengesPlayed, 0)
   t.true(p.handCoaching)
   t.true(p.showOdds)
+  t.false(p.cardsFaceDown)
   t.false(p.haptics)
   t.deepEqual(p.drills, {})
   t.is(p.reviewStats.hands, 0)
@@ -340,6 +341,12 @@ test('v25 → v26 keeps the win odds on for an existing player', (t) => {
 test('a player who switched the win odds off keeps them off', (t) => {
   const current = { ...v11(), showOdds: false }
   t.false(migrateProfile(current, PERSIST_VERSION).showOdds)
+})
+
+test('v42 → v43 leaves the cards face up for an existing player', (t) => {
+  const v42 = { created: true, name: 'Ada', roll: 900 } as Record<string, unknown>
+  t.false(migrateProfile(v42, 42).cardsFaceDown)
+  t.true(migrateProfile({ ...v42, cardsFaceDown: true }, PERSIST_VERSION).cardsFaceDown)
 })
 
 test('v36: stats saved before the reads were split keep their counts and gain the new counters at zero', (t) => {

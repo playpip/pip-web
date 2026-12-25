@@ -192,6 +192,8 @@ export interface ProfileState {
    * off is for practising without the number.
    */
   showOdds: boolean
+  /** Your hole cards stay face down until you hold them to look (table/usePeek). Off by default. */
+  cardsFaceDown: boolean
   /** Short vibration on the physical moments (see lib/haptics). Off by default. */
   haptics: boolean
   /** The most recent Daily Deal played (only today's gates anything). */
@@ -384,6 +386,7 @@ export interface ProfileState {
   setTableTalk: (value: boolean) => void
   setHandCoaching: (value: boolean) => void
   setShowOdds: (value: boolean) => void
+  setCardsFaceDown: (value: boolean) => void
   setHaptics: (value: boolean) => void
   /** Buy a Chip Shop item: deducts the price, records ownership. No-op if owned or short. */
   buyItem: (id: string, price: number) => void
@@ -491,7 +494,7 @@ export function plainWhere(s: Worn, gone: (id: string) => boolean): Partial<Worn
   }
 }
 
-export const PERSIST_VERSION = 42
+export const PERSIST_VERSION = 43
 const PERSIST_KEY = 'pip.profile'
 
 /** A kind you have never answered a spot from. */
@@ -527,6 +530,7 @@ export const useProfile = create<ProfileState>()(
       tableTalk: true,
       handCoaching: true,
       showOdds: true,
+      cardsFaceDown: false,
       haptics: false,
       daily: null,
       streak: emptyStreak(),
@@ -658,6 +662,7 @@ export const useProfile = create<ProfileState>()(
       setTableTalk: (value) => set({ tableTalk: value }),
       setHandCoaching: (value) => set({ handCoaching: value }),
       setShowOdds: (value) => set({ showOdds: value }),
+      setCardsFaceDown: (value) => set({ cardsFaceDown: value }),
       setHaptics: (value) => set({ haptics: value }),
       buyItem: (id, price) =>
         set((s) => {
@@ -868,6 +873,7 @@ export const useProfile = create<ProfileState>()(
           tableTalk: true,
           handCoaching: true,
           showOdds: true,
+          cardsFaceDown: false,
           haptics: false,
           daily: null,
           streak: emptyStreak(),
@@ -1154,6 +1160,8 @@ export function migrateProfile(persisted: unknown, fromVersion: number): Profile
       },
     }
   }
+  // v42 → v43: cards face down until you look (table/usePeek). Off for everyone.
+  if (fromVersion < 43) s.cardsFaceDown = false
   // v39 → v40: raises before the flop, counted once a hand (lib/reads), for the
   // report's comparison with a strong player. Nothing counted so far says which
   // hands were raised, so both counters start at zero.

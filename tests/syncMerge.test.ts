@@ -42,6 +42,7 @@ function profile(over: Partial<ProfileData> = {}): ProfileData {
     tableTalk: true,
     handCoaching: true,
     showOdds: true,
+    cardsFaceDown: false,
     haptics: false,
     daily: null,
     owned: [],
@@ -430,6 +431,13 @@ test('merge › the win odds setting follows the chosen side', (t) => {
   const remote = profile({ showOdds: true })
   t.false(mergeProfiles(local, remote, 'local').showOdds)
   t.true(mergeProfiles(local, remote, 'remote').showOdds)
+})
+
+test('merge › cards face down follows the chosen side, off included', (t) => {
+  const local = profile({ cardsFaceDown: false })
+  const remote = profile({ cardsFaceDown: true })
+  t.false(mergeProfiles(local, remote, 'local').cardsFaceDown)
+  t.true(mergeProfiles(local, remote, 'remote').cardsFaceDown)
 })
 
 test('merge › a created profile on either side wins', (t) => {
