@@ -53,7 +53,7 @@ export function PeekCard({
   }, [looking, still, lift, index])
 
   const fold = useTransform(lift, (p) => foldAt(p))
-  // Flat, the back is not clipped at all, so it keeps its own shadow.
+  // Flat, the back is not clipped at all, so its rounded edge stays crisp.
   const backClip = useTransform(lift, (p) => (p <= 0.001 ? 'none' : foldAt(p).back))
   const flapClip = useTransform(fold, (f) => f.flap)
   const flapMove = useTransform(fold, (f) => f.transform)
@@ -92,14 +92,14 @@ export function PeekCard({
           style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}
           aria-hidden={!looking}
         >
-          <motion.div style={{ clipPath: backClip }}>
-            <CardBack
-              design={back}
-              size={size}
-              className={cn(flat && 'shadow-none dark:shadow-none')}
-            />
-          </motion.div>
-          {/* The shadow is on the wrapper: a clipped element clips its own. */}
+          {/* Shadows sit on wrappers outside the clips, never on the card: a
+              clipped card loses its own, and it popped back in the moment the
+              corner landed. Out here it follows the card's shape all the way. */}
+          <div className={cn(!flat && 'drop-shadow-[0_6px_7px_rgba(0,0,0,0.4)]')}>
+            <motion.div style={{ clipPath: backClip }}>
+              <CardBack design={back} size={size} className="shadow-none dark:shadow-none" />
+            </motion.div>
+          </div>
           <motion.div
             className={cn(
               'pointer-events-none absolute inset-0',
