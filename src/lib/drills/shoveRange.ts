@@ -309,6 +309,58 @@ export function equityVs(
   }
 }
 
+/** A first-in shove the chart covers, as the caller sees it. */
+export interface ShoveCallSpot {
+  /** The seat that shoved. */
+  shover: ShoveSeat
+  /** The caller's seat, one of the seats behind the shover. */
+  seat: SeatId
+  /** The smaller of the two stacks, in big blinds. */
+  effectiveBb: number
+}
+
+/**
+ * Calling a first-in shove of fifteen big blinds or fewer: the equilibrium
+ * calling range for the caller's seat against the equilibrium shoving range
+ * for the shover's, at the smaller of the two stacks. Null when the chart has
+ * no such spot.
+ *
+ * `verdict` is the range's answer, and `close` when it mixes the hand or the
+ * call's value is inside the chart's own sampling margin. `value` is what
+ * calling wins over folding against that shoving range with nobody else coming
+ * in, in big blinds: a seat with players still behind it calls tighter than
+ * that number alone says, which the verdict already allows for. `equity` is the
+ * hand's share of the pot against the shoving range.
+ *
+ * The read on a finished hand and the review grade a call or a fold off this
+ * (lib/coach), the same chart the bots call a shove from.
+ */
+export function shoveCall(
+  h: number,
+  spot: ShoveCallSpot,
+): { stack: number; verdict: 'call' | 'fold' | 'close'; value: number; equity: number } | null {
+  if (spot.effectiveBb > MAX_STACK + 0.5) return null
+  const at = behind(spot.shover).indexOf(spot.seat)
+  if (at < 0) return null
+  const stack = Math.min(MAX_STACK, Math.max(MIN_STACK, Math.round(spot.effectiveBb)))
+  const nash = nashFor({ seat: spot.shover, stack })
+  const calls = nash.call[at]?.[h]
+  if (calls === undefined) return null
+  // The pot if the caller calls and nobody else does, and what the call adds to it.
+  const pot = 2 * stack + (BLINDS - posted(spot.shover) - posted(spot.seat))
+  const risk = stack - posted(spot.seat)
+  const against = equityVs(h, nash.shove)
+  const value = against.weight === 0 ? -risk : against.equity * pot - risk
+  const mixed = calls > 0.01 && calls < 0.99
+  return {
+    stack,
+    verdict:
+      mixed || Math.abs(value) <= against.band * pot ? 'close' : calls >= 0.99 ? 'call' : 'fold',
+    value,
+    equity: against.equity,
+  }
+}
+
 /** How many of the 1,326 two-card hands a range holds, before anybody's cards are seen. */
 export function rangeCombos(range: Range): number {
   let n = 0

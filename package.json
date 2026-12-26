@@ -47,6 +47,7 @@
     "ai-bench": "tsx scripts/ai-bench.ts",
     "persona-stats": "tsx scripts/persona-stats.ts",
     "win-read": "tsx scripts/win-read.ts",
+    "win-read-preflop": "tsx scripts/win-read-preflop.ts",
     "cash-sim": "tsx scripts/cash-sim.ts",
     "art": "tsx scripts/art/render.ts",
     "build:ios": "cd mobile && npx eas-cli@latest build --platform ios --profile production --auto-submit"
