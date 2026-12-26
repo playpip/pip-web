@@ -351,6 +351,37 @@ simplification `lib/coach.ts` makes. A raise is read as a bet of what it added,
 and a hand with no recorded pot or chips in front is not graded at all rather
 than graded at zero.
 
+## Exporting the hands
+
+Hands leave Pip as a text file in the PokerStars hand-history format, which is
+what trackers and analysers read (`lib/handHistory.ts`, pure).
+
+- **Two buttons.** *Export hands* in the review's hand list writes the session
+  on screen. *Export every hand* in Settings writes everything the device has
+  kept (below), across sessions, as one file.
+- **Every hand is kept, in IndexedDB** (`lib/handArchive.ts`, database
+  `pip-hands`). `appendReviewHand` writes each finished hand there as well as to
+  the session, cut down by `slimHand` to what the format has a line for: about a
+  kilobyte a hand. No cap and no pruning; Settings shows the count and can clear
+  it. The review still holds one session, and the next one replaces it; the
+  archive holds all of them. Multiplayer rooms are not archived. Not in the
+  backup, not synced.
+- **On a phone it goes through the share sheet** (`saveTextFile` in
+  `lib/handHistoryFile.ts`). A home-screen web app on an iPhone has no
+  downloads; the sheet has "Save to Files". Elsewhere it is a download.
+- **Exact or left out.** Each hand is checked before it is written: the chips
+  that went in must equal the chips paid out. A hand that fails, a Mystery Card
+  hand, one recorded before `HandRecord.payouts` existed, or one a reload
+  interrupted (its opening stacks are only known at the deal) is skipped, and
+  the screen says how many.
+- **Play money, no currency.** A tournament is written as a freeroll with levels
+  counted from the blinds; a cash table as a play-money ring game. No `$` appears.
+- **Only what the table showed.** The hero's cards and hands turned over at a
+  showdown. Folded opponents' cards, which the review itself can show, are not in
+  the file or the archive: the format has no place for them.
+- **What the record carries for it:** `payouts` (who was paid what) and `at` (when
+  the hand finished), both recorded at the table rather than worked out later.
+
 ## Multiplayer games
 
 Fast and slow multiplayer games have a session review too

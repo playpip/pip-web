@@ -13,6 +13,7 @@
  * your stack, and a dot for the worst thing the price found in it.
  */
 
+import { Download } from 'lucide-react'
 import {
   Dialog,
   DialogContent,
@@ -29,6 +30,7 @@ import { isMistake } from '@/lib/review/grade'
 import { handGrade, tallySession, type ReviewHand, type ReviewSession } from '@/lib/review/session'
 import { countMoves } from '@/lib/review/heroMove'
 import { highlightsOf, PICKED_HIGHLIGHTS } from '@/lib/review/highlights'
+import { useHandExport } from '@/lib/useHandExport'
 import { outcomeLine } from '@/lib/review/summary'
 import { useMoney } from '@/lib/useMoney'
 import { cn } from '@/lib/utils'
@@ -207,8 +209,30 @@ export function HandPicker({
             </p>
           )}
         </div>
+
+        <ExportHands session={session} />
       </DialogContent>
     </Dialog>
+  )
+}
+
+/** The session as a text file other poker software reads. */
+function ExportHands({ session }: { session: ReviewSession }) {
+  const { run, busy, note, ready } = useHandExport(() => [session], false)
+  return (
+    <div className="flex items-center justify-between gap-3 border-t border-foreground/10 pt-3">
+      <p className="text-xs text-muted-foreground">
+        {note ?? 'A text file in the PokerStars format, for trackers and analysers.'}
+      </p>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => void run()}
+        className="flex shrink-0 items-center gap-1.5 rounded-full bg-foreground/[0.06] px-3 py-1.5 text-xs font-medium transition hover:bg-foreground/10 active:scale-[0.98] disabled:opacity-50"
+      >
+        <Download className="size-3.5" /> {ready ? 'Save file' : 'Export hands'}
+      </button>
+    </div>
   )
 }
 
