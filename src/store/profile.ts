@@ -24,6 +24,7 @@ import type { ReviewHand } from '@/lib/review/session'
 import { track } from '@/lib/analytics'
 import { type PlayStreak, emptyStreak, recordPlay, streakFromDaily } from '@/lib/streak'
 import { dailyDateKey } from '@/lib/daily'
+import { localDayKey, openRollDay, type RollDay } from '@/lib/rollDay'
 import { spendTaste, type TasteRecord, type TasteTarget } from '@/lib/membership/taste'
 import { type FreeReportRecord, openFreeReport } from '@/lib/membership/freeReport'
 import { type FreeReviewRecord, spendFreeReview } from '@/lib/membership/freeReview'
@@ -169,6 +170,8 @@ export interface ProfileState {
   stats: LifetimeStats
   /** The Roll sampled at tournament results and cash-outs (drives the stats graph). */
   rollHistory: RollPoint[]
+  /** What the Roll was when today started, for "+300 today" (lib/rollDay). Null until it moves. */
+  rollDay: RollDay | null
   /** Per-venue records: entries, wins, best finish, fastest win. */
   venueRecords: Record<string, VenueRecord>
   /** Lifetime tendencies of the hero — feeds the play-style chart on /stats. */
@@ -494,8 +497,17 @@ export function plainWhere(s: Worn, gone: (id: string) => boolean): Partial<Worn
   }
 }
 
-export const PERSIST_VERSION = 43
+export const PERSIST_VERSION = 44
 const PERSIST_KEY = 'pip.profile'
+
+/**
+ * The Roll moved to `roll`, with today's opening Roll kept beside it. Every
+ * action that moves the Roll goes through this, or "today" on Home misses it.
+ */
+function movedRoll(s: ProfileState, roll: number): Pick<ProfileState, 'roll' | 'rollDay'> {
+  if (roll === s.roll) return { roll, rollDay: s.rollDay ?? null }
+  return { roll, rollDay: openRollDay(s.rollDay, s.roll, localDayKey()) }
+}
 
 /** A kind you have never answered a spot from. */
 export const emptyDrillRecord = (): DrillRecord => ({
@@ -520,6 +532,7 @@ export const useProfile = create<ProfileState>()(
       peakRoll: STARTING_ROLL,
       stats: emptyStats(),
       rollHistory: [],
+      rollDay: null,
       venueRecords: {},
       tendencies: emptySeatStats(),
       cardBack: DEFAULT_CARD_BACK.id,
@@ -577,12 +590,12 @@ export const useProfile = create<ProfileState>()(
       adjustRoll: (delta) =>
         set((s) => {
           const roll = Math.max(0, s.roll + delta)
-          return { roll, peakRoll: Math.max(s.peakRoll, roll) }
+          return { ...movedRoll(s, roll), peakRoll: Math.max(s.peakRoll, roll) }
         }),
       setRoll: (roll) =>
         set((s) => {
           const next = Math.max(0, Math.round(roll))
-          return { roll: next, peakRoll: Math.max(s.peakRoll, next) }
+          return { ...movedRoll(s, next), peakRoll: Math.max(s.peakRoll, next) }
         }),
       grantAwards: (ids) =>
         set((s) => {
@@ -670,7 +683,7 @@ export const useProfile = create<ProfileState>()(
           if (s.owned.includes(id) || s.roll < price) return s
           return {
             owned: [...s.owned, id],
-            roll: s.roll - price,
+            ...movedRoll(s, s.roll - price),
             // Bought is no longer being saved for.
             ...(s.savingFor === id ? { savingFor: null } : {}),
           }
@@ -770,7 +783,7 @@ export const useProfile = create<ProfileState>()(
         if (!escrow || escrow.deviceId === deviceId) return 0
         set((s) => {
           const roll = Math.max(0, s.roll + escrow.chips)
-          return { roll, peakRoll: Math.max(s.peakRoll, roll), escrow: null }
+          return { ...movedRoll(s, roll), peakRoll: Math.max(s.peakRoll, roll), escrow: null }
         })
         return escrow.chips
       },
@@ -841,7 +854,7 @@ export const useProfile = create<ProfileState>()(
           dailyReward: { lastClaim: today },
           chipmas: recordChipmas(s.chipmas, today),
           streak,
-          roll: s.roll + reward.chips,
+          ...movedRoll(s, s.roll + reward.chips),
           ...(gifts.length > 0 ? { owned: [...s.owned, ...gifts] } : {}),
           ...(lent?.item && lent.loanDays
             ? { loans: lend(s.loans, lent.item.id, today, lent.loanDays) }
@@ -863,6 +876,7 @@ export const useProfile = create<ProfileState>()(
           peakRoll: STARTING_ROLL,
           stats: emptyStats(),
           rollHistory: [],
+          rollDay: null,
           venueRecords: {},
           tendencies: emptySeatStats(),
           cardBack: DEFAULT_CARD_BACK.id,
@@ -1162,6 +1176,8 @@ export function migrateProfile(persisted: unknown, fromVersion: number): Profile
   }
   // v42 → v43: cards face down until you look (table/usePeek). Off for everyone.
   if (fromVersion < 43) s.cardsFaceDown = false
+  // v43 → v44: the Roll today started with (lib/rollDay). Opened by its next move.
+  if (fromVersion < 44) s.rollDay = null
   // v39 → v40: raises before the flop, counted once a hand (lib/reads), for the
   // report's comparison with a strong player. Nothing counted so far says which
   // hands were raised, so both counters start at zero.

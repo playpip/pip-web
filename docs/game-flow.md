@@ -19,7 +19,8 @@ Key: `pip.profile`, versioned (`PERSIST_VERSION`, currently **18**) with a `migr
 - `created`, `name`, `avatar`, `roll` (bankroll), **`peakRoll`** (the Roll's milestone chips),
   `stats` (hands, showdowns, tournaments, biggest pot), **`rollHistory`** (Roll
   sampled at tournament results/cash-outs, capped ring buffer — feeds the stats
-  graph), **`venueRecords`** (per-venue entries/wins/best finish/fastest win),
+  graph), **`rollDay`** (the Roll the local day started with, for "today" on Home:
+  every action that moves the Roll keeps it, `src/lib/rollDay.ts`), **`venueRecords`** (per-venue entries/wins/best finish/fastest win),
   `cardBack`, **`awards`** (earned chip ids → epoch ms), **`cameFromFreeroll`**
   (the comeback flag, see docs/awards.md), **`challengeWins`** (cast ids beaten in a
   challenge), **`botTable`** (who was last picked at Play Bots, and the stake) and **`challengesPlayed`** (completed challenges, win or lose: the two

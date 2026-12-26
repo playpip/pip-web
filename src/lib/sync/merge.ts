@@ -129,6 +129,9 @@ export function mergeProfiles(local: ProfileData, remote: ProfileData, side: Sid
     // cap is re-applied rather than assumed — the store caps what it writes,
     // but a row from another client is not this store's output.
     rollHistory: winner.rollHistory.slice(-ROLL_HISTORY_CAP),
+    // What today's change is measured from, so it follows the Roll too. Null is
+    // "nothing has moved it", which `pickUnhandled` would fill from the loser.
+    rollDay: winner.rollDay ?? null,
 
     // Per-key best-of.
     venueRecords: mergeVenueRecords(local.venueRecords, remote.venueRecords),
@@ -483,6 +486,7 @@ function pickUnhandled(winner: ProfileData, loser: ProfileData): Partial<Profile
     'awards',
     'owned',
     'rollHistory',
+    'rollDay',
     'venueRecords',
     'castRecords',
     'created',

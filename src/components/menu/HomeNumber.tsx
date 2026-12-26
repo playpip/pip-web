@@ -17,11 +17,12 @@ import { type HomeNumber as Shown, readHomeNumber, saveHomeNumber } from '@/lib/
 import { PROVISIONAL_DECISIONS, bandFor, bandProgress, isProvisional, ratingOf } from '@/lib/rating'
 import { ratingEnabled, ratingToday } from '@/lib/rating/local'
 import { sendRating } from '@/lib/rating/rate'
+import { localDayKey, rollToday } from '@/lib/rollDay'
 import { useHydrated } from '@/lib/useHydrated'
 import { useMoney } from '@/lib/useMoney'
 import { sound } from '@/lib/sound'
 import { cn } from '@/lib/utils'
-import { type RollPoint, useProfile } from '@/store/profile'
+import { useProfile } from '@/store/profile'
 import { useSync } from '@/store/sync'
 import { RollSparkline } from './RollSparkline'
 
@@ -42,6 +43,7 @@ export function HomeNumber({ accent }: { accent: string }) {
   const roll = useProfile((s) => s.roll)
   const peakRoll = useProfile((s) => s.peakRoll)
   const rollHistory = useProfile((s) => s.rollHistory)
+  const rollDay = useProfile((s) => s.rollDay)
   const rating = useProfile((s) => s.rating)
   const signedIn = useSync((s) => s.status === 'signed-in')
   const [sheetOpen, setSheetOpen] = useState(false)
@@ -57,7 +59,7 @@ export function HomeNumber({ accent }: { accent: string }) {
 
   const ready = hydrated && created
   const shown: Shown = !rated ? 'roll' : (picked ?? (hydrated ? readHomeNumber() : 'rating'))
-  const rollDelta = hydrated ? rollToday(rollHistory, roll) : 0
+  const rollDelta = hydrated ? rollToday(rollDay, roll, localDayKey()) : 0
 
   const decisions = rating.core.decisions
   const value = ratingOf(rating.core)
@@ -281,17 +283,4 @@ function RollToday({ delta, money }: { delta: number; money: (n: number) => stri
       {money(Math.abs(delta))} today
     </span>
   )
-}
-
-/** Net change in the Roll since the start of the local day, from the history. */
-function rollToday(history: RollPoint[], roll: number): number {
-  if (history.length === 0) return 0
-  const start = new Date()
-  start.setHours(0, 0, 0, 0)
-  const t0 = start.getTime()
-  for (let i = history.length - 1; i >= 0; i--) {
-    if (history[i].t < t0) return roll - history[i].roll
-  }
-  // No sample from before today — measure from the oldest we have.
-  return roll - history[0].roll
 }

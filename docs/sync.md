@@ -109,7 +109,7 @@ Field by field:
 | cosmetics (`name`, `avatar`, `cardBack`, `deckFace`, `tableFinish`, `tableTalk`) | chosen side |
 | `daily` | later day; same day, a played run beats an abandoned one |
 | `streak` | runs that touch or overlap join into one; otherwise the later run. `best` is the max |
-| **`roll`, `rollHistory`, `stats`, `tendencies`** | **the side the player picks** |
+| **`roll`, `rollHistory`, `rollDay`, `stats`, `tendencies`** | **the side the player picks** |
 
 **Why the drill rating is neither maxed nor averaged.** It is the one kept number that is
 *meant* to go down, so `max()` would ratchet it up every time two devices met, and the mean of
