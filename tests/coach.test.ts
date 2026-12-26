@@ -422,3 +422,117 @@ test('the hero bet is judged against the snapshot, never the showdown', (t) => {
   })
   t.deepEqual(shown, blind)
 })
+
+// --- calling a short all-in before the flop ---------------------------------
+
+/**
+ * Six-handed at 4,000/8,000, a real hand: under the gun folds, the next seat
+ * shoves 147,000 and the hero, with about twelve big blinds, is next. The
+ * button and both blinds have still to act.
+ */
+function facingShove(heroStack = 94_000) {
+  const seats: SeatConfig[] = [
+    { id: 'btn', name: 'Ingrid', stack: 90_000 },
+    { id: 'sb', name: 'Webb', stack: 12_500 },
+    { id: 'bb', name: 'Big Sal', stack: 136_000 },
+    { id: 'utg', name: 'Celeste', stack: 97_000 },
+    { id: 'mp', name: 'Kenji', stack: 147_000 },
+    { id: 'hero', name: 'Will', stack: heroStack },
+  ]
+  let s = startHand({ seats, buttonIndex: 0, smallBlind: 4000, bigBlind: 8000 })
+  s = applyAction(s, { type: 'fold' })
+  s = applyAction(s, { type: 'raise', amount: legalActions(s)!.maxRaiseTo })
+  return { state: s, toCall: legalActions(s)!.callAmount }
+}
+
+const shoveHand = (type: 'call' | 'fold', d: HeroDecision, hole: string[]) =>
+  hand(type, d, {
+    smallBlind: 4000,
+    bigBlind: 8000,
+    reveals: [{ ...HERO, cards: cards(...hole) }],
+  })
+
+test('facing an all-in before the flop, players yet to act are not priced as callers', (t) => {
+  const { state, toCall } = facingShove()
+  const d = heroDecision(state, 'hero', toCall)!
+  t.is(d.opponents, 1, 'the button and the blinds were counted as hands at showdown')
+  t.is(d.selectivity.length, 1)
+  t.deepEqual(d.facingShove, { shover: 'mp', seat: 'co', effectiveBb: 11.75 })
+})
+
+test('an ordinary raise before the flop is still priced against everybody left', (t) => {
+  // Measured (`pnpm win-read-preflop`): leaving them out here reads 14 points high.
+  const seats: SeatConfig[] = ['btn', 'sb', 'bb', 'utg', 'mp', 'hero'].map((id) => ({
+    id,
+    name: id,
+    stack: 800_000,
+  }))
+  let s = startHand({ seats, buttonIndex: 0, smallBlind: 4000, bigBlind: 8000 })
+  s = applyAction(s, { type: 'fold' })
+  s = applyAction(s, { type: 'raise', amount: 24_000 })
+  const d = heroDecision(s, 'hero', legalActions(s)!.callAmount)!
+  t.is(d.opponents, 4)
+  t.is(d.facingShove, undefined)
+})
+
+test('jacks calling a twelve big blind shove is a good call, as the chart says', (t) => {
+  // The read used to price this against four hands and call it the wrong side.
+  const { state, toCall } = facingShove()
+  const d = heroDecision(state, 'hero', toCall)!
+  const record = shoveHand('call', d, ['Js', 'Jd'])
+  t.is(analyseHand(record)!.chart, 'call')
+  const read = readHand(record)
+  t.truthy(read)
+  t.is(read!.verdict, 'good')
+  t.regex(read!.text, /^Good call before the flop\./)
+  t.regex(read!.text, /you needed to win 47% of the time, and you had about \d+%/)
+  // And folding them is the mistake, said the same way round.
+  t.is(readHand(shoveHand('fold', d, ['Js', 'Jd']))!.verdict, 'costly')
+})
+
+test('calling that shove with a hand the chart folds reads as the cheaper fold', (t) => {
+  const { state, toCall } = facingShove()
+  const d = heroDecision(state, 'hero', toCall)!
+  const record = shoveHand('call', d, ['7c', '2d'])
+  t.is(analyseHand(record)!.chart, 'fold')
+  t.is(readHand(record)!.verdict, 'costly')
+  t.is(readHand(shoveHand('fold', d, ['7c', '2d']))!.verdict, 'good')
+})
+
+test('where the chart and the price disagree, or the chart is close, nothing is said', (t) => {
+  const { state, toCall } = facingShove()
+  const d = heroDecision(state, 'hero', toCall)!
+  let quiet = 0
+  for (const hole of [
+    ['Ah', 'Td'],
+    ['Kh', 'Qd'],
+    ['8h', '8d'],
+    ['Ah', '9h'],
+    ['Kh', 'Jh'],
+    ['6h', '6d'],
+    ['Ah', 'Jd'],
+    ['Qh', 'Jh'],
+  ]) {
+    for (const type of ['call', 'fold'] as const) {
+      const record = shoveHand(type, d, hole)
+      const scored = analyseHand(record)!
+      const read = readHand(record)
+      if (!read) {
+        quiet++
+        continue
+      }
+      // Whatever is said agrees with the chart.
+      const saysCall = (type === 'call') === (read.verdict === 'good')
+      t.is(scored.chart, saysCall ? 'call' : 'fold', `${hole.join('')} ${type}`)
+    }
+  }
+  t.true(quiet > 0, 'no hand in the middle of the range went unsaid')
+})
+
+test('a deeper all-in has no chart and keeps the estimate', (t) => {
+  const { state, toCall } = facingShove(400_000)
+  const d = heroDecision(state, 'hero', toCall)!
+  t.is(d.facingShove, undefined)
+  t.is(d.opponents, 1)
+  t.is(analyseHand(shoveHand('call', d, ['Js', 'Jd']))!.chart, undefined)
+})

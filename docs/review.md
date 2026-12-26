@@ -180,6 +180,16 @@ six-handed player.
 A call or a fold the pot put a price on, judged against the equity the hero had
 at the moment they acted, out of the `HeroDecision` snapshot the store took then.
 
+- **Calling a short all-in before the flop is the shove chart's question.**
+  Where the chart covers the spot (one all-in in front, fifteen big blinds or
+  fewer at the smaller stack; `facingShoveSpot`), the equity is the hand's
+  against the shover's solved range (`shoveCall` in `lib/drills/shoveRange`),
+  and the chart's verdict has to agree with the price before anything is said:
+  where it is close, or the two disagree, the free read is silent and the
+  review marks the spot `close` (`unsettled` in `lib/coach.ts`). The bots call
+  a shove off the same chart. Before this, jacks calling a twelve big blind
+  shove with three players still to act, a call the chart makes every time,
+  read as the wrong side of the price.
 - **Bets and raises are never graded.** What makes them good is fold equity,
   which is a guess about an opponent rather than a number on the table. The
   screens say so out loud rather than letting a player infer their betting was
