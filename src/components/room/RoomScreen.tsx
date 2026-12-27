@@ -33,6 +33,7 @@ import {
 } from '@/lib/multiplayer/client'
 import type { ServerError } from '@/lib/multiplayer/protocol'
 import { hosted } from '@/lib/multiplayer/room'
+import { mediaLocked } from '@/lib/multiplayer/view'
 import { appSupports, inApp } from '@/lib/nativeApp'
 import { sound } from '@/lib/sound'
 import { useMoney } from '@/lib/useMoney'
@@ -178,7 +179,8 @@ export function RoomScreen() {
   // slow game. A room hosted without the membership has neither: its host
   // sees them locked in the lobby (a tap leads to the membership), and once
   // the cards are dealt nobody sees them, so the hands carry nothing about
-  // buying. A view from a server older than the rule has no `media`.
+  // buying. An open table has neither for anybody, member or not, so nothing
+  // is shown there. A view from a server older than the rule has no `media`.
   const canShow = hosted(view) && mediaSupported() && (!inApp() || appSupports('media'))
   const media = view.media !== false
   const live = canShow && media
@@ -189,7 +191,7 @@ export function RoomScreen() {
       {view.phase === 'lobby' ? (
         <RoomLobby
           view={view}
-          live={live || (canShow && view.isHost)}
+          live={live || (canShow && mediaLocked(view))}
           onLeave={goBack}
           onLeaveGame={leaveGame}
           onClose={closeForAll}

@@ -369,6 +369,11 @@ export function MultiplayerHub() {
                       setWho(w)
                     }}
                   />
+                  {who === 'anyone' && (
+                    <p className="text-xs text-muted-foreground">
+                      No camera or voice at a table anyone can join.
+                    </p>
+                  )}
                 </div>
                 {socialEnabled() && (
                   <div className="flex flex-col gap-2 px-4 py-3">

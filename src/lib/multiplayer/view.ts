@@ -179,3 +179,13 @@ export function viewFor(state: RoomState, userId: string | null): RoomView {
     })),
   }
 }
+
+/**
+ * Whether the host sees the camera and mic with a padlock, a tap leading to
+ * the membership. Only where the membership is what is missing: an open table
+ * has neither whoever hosts it, so a lock there would send a member off to buy
+ * what they already have.
+ */
+export function mediaLocked(view: Pick<RoomView, 'media' | 'isHost' | 'listed'>): boolean {
+  return view.media === false && view.isHost && !view.listed
+}
