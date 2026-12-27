@@ -68,6 +68,12 @@ export function HomeNumber({ accent }: { accent: string }) {
   const peak = rating.peak && rating.peak > value ? rating.peak : null
   const { next: nextBand, toNext } = bandProgress(value)
 
+  // What each number's line is drawn from. Under two points there is no line.
+  const lines: Record<Shown, number[]> = {
+    rating: provisional ? [] : rating.history.map((p) => p.rating),
+    roll: rollHistory.map((p) => p.roll),
+  }
+
   const faces: Shown[] = rated ? ['rating', 'roll'] : ['roll']
 
   const swap = () => {
@@ -109,7 +115,7 @@ export function HomeNumber({ accent }: { accent: string }) {
     <>
       {/* Both faces are always laid out, stacked in one grid cell, and the
           hidden one is faded out: the block is as tall as the taller face
-          whichever is showing, so a swap never moves what is below it. */}
+          whichever is showing, so a swap does not move what is below it. */}
       <div className="grid w-full">
         {faces.map((face) => (
           <motion.div
@@ -189,24 +195,35 @@ export function HomeNumber({ accent }: { accent: string }) {
                 <span className="tabular-nums">Peak {money(peakRoll)}</span>
               </p>
             )}
-
-            {/* the pulse — faint, unlabelled, and short enough to have a shape.
-          Its slot is kept when there is no line yet, so nothing jumps. */}
-            <div className="mt-3 h-8 w-40">
-              {ready && (face === 'rating' ? !provisional : true) && (
-                <RollSparkline
-                  values={
-                    face === 'rating'
-                      ? rating.history.map((p) => p.rating)
-                      : rollHistory.map((p) => p.roll)
-                  }
-                  accent={accent}
-                  className="size-full opacity-60"
-                />
-              )}
-            </div>
           </motion.div>
         ))}
+      </div>
+
+      {/* The pulse: faint, unlabelled, and short enough to have a shape. No line
+          yet means no space for one (Will, 2026-12-27). The slot is held only
+          until the store is read, and slides open or shut only on a swap
+          between a number with a line and one without. */}
+      <div
+        aria-hidden
+        className={cn(
+          'grid w-40 overflow-hidden',
+          !ready || lines[shown].length > 1 ? 'h-11 pt-3' : 'h-0',
+          picked &&
+            'transition-[height,padding] duration-150 ease-out motion-reduce:transition-none',
+        )}
+      >
+        {ready &&
+          faces.map((face) => (
+            <div
+              key={face}
+              className={cn(
+                'h-8 transition-opacity duration-150 [grid-area:1/1]',
+                face === shown ? 'opacity-60' : 'opacity-0',
+              )}
+            >
+              <RollSparkline values={lines[face]} accent={accent} className="size-full" />
+            </div>
+          ))}
       </div>
 
       {/* The quiet row: whichever number is not big, and the streak, the same
