@@ -431,21 +431,20 @@ export function NotSure({ on, onToggle }: { on: boolean; onToggle: () => void })
 /**
  * The button that deals the next one. The table's own primary, in the table's
  * own place, so the rhythm of a drill is the rhythm of a hand.
+ *
+ * **It is just there: no fade in.** It takes the place of the answer you have
+ * your finger on, so fading it up from nothing blanked that spot and then
+ * filled it with white, which read as the button flashing (Will, 2026-12-27).
  */
 export function NextButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <Calm>
-      <motion.button
-        type="button"
-        initial={{ opacity: 0, y: 6 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.2, ease: 'easeOut' }}
-        onClick={onClick}
-        className="w-full rounded-2xl bg-primary py-4 text-base font-semibold text-primary-foreground transition hover:bg-primary/90 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
-      >
-        {label}
-      </motion.button>
-    </Calm>
+    <button
+      type="button"
+      onClick={onClick}
+      className="w-full rounded-2xl bg-primary py-4 text-base font-semibold text-primary-foreground transition hover:bg-primary/90 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
+    >
+      {label}
+    </button>
   )
 }
 
