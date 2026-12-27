@@ -12,7 +12,7 @@ import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Check, ChevronDown, ChevronRight, Search, Swords, UserPlus } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight, Search, Swords, UserPlus, X } from 'lucide-react'
 import { PageShell } from '@/components/PageShell'
 import { VenueArt } from '@/components/menu/VenueArt'
 import { VENUES } from '@/config/venues'
@@ -37,6 +37,8 @@ import { sound } from '@/lib/sound'
 import { useHydrated } from '@/lib/useHydrated'
 import { useMediaQuery } from '@/lib/useMediaQuery'
 import { cn } from '@/lib/utils'
+import { inviteEnds } from '@/lib/multiplayer/client'
+import type { InviteEnd } from '@/lib/multiplayer/invites'
 import { useRoom } from '@/store/room'
 import { useSlowGames, useSlowGamesLive } from '@/store/slowGames'
 import { useSocial } from '@/store/social'
@@ -228,10 +230,24 @@ function Tabs({ tab, unread, onPick }: { tab: Tab; unread: number; onPick: (t: T
 }
 
 /** A grouped list: a hairline between rows, one rounded card around them. */
-function Group({ label, children }: { label?: string; children: React.ReactNode }) {
+function Group({
+  label,
+  action,
+  children,
+}: {
+  label?: string
+  /** A quiet button across from the label. */
+  action?: React.ReactNode
+  children: React.ReactNode
+}) {
   return (
     <section className="flex flex-col gap-2">
-      {label && <SectionLabel>{label}</SectionLabel>}
+      {label && (
+        <div className="flex items-center justify-between gap-3">
+          <SectionLabel>{label}</SectionLabel>
+          {action}
+        </div>
+      )}
       <motion.ul
         variants={LIST}
         initial="hidden"
@@ -650,7 +666,7 @@ function GameCard({ notice, now, index }: { notice: Notice; now: number; index: 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3 p-4">
         <Link
           href={profileHref(notice.from.handle)}
-          className="flex min-w-0 flex-1 basis-52 items-center gap-3"
+          className="flex min-w-0 flex-1 basis-44 items-center gap-3"
         >
           <span className="rounded-full ring-2 ring-white/20">
             <Face avatar={notice.from.avatar} ring={notice.from.ring} size={48} />
@@ -672,23 +688,41 @@ function GameCard({ notice, now, index }: { notice: Notice; now: number; index: 
             </span>
           </span>
         </Link>
-        <motion.button
-          type="button"
-          whileTap={{ scale: 0.95 }}
-          onClick={join}
-          className="min-h-10 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-lg shadow-black/30 transition-colors hover:bg-primary/90"
-        >
-          Join
-        </motion.button>
+        <div className="flex shrink-0 items-center gap-1">
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.95 }}
+            onClick={join}
+            className="min-h-10 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-lg shadow-black/30 transition-colors hover:bg-primary/90"
+          >
+            Join
+          </motion.button>
+          <button
+            type="button"
+            onClick={() => {
+              sound.play('tap')
+              useSocial.getState().clear([notice.id])
+            }}
+            aria-label={`Clear ${notice.from.name}’s invite`}
+            className="-mr-2 grid size-10 place-items-center rounded-full text-white/70 transition hover:bg-white/10 hover:text-white active:scale-95"
+          >
+            <X className="size-4" />
+          </button>
+        </div>
       </div>
     </motion.li>
   )
 }
 
 /** What a row under Earlier says happened. */
-function earlierNote(n: Notice): string {
-  if (n.kind === 'challenge') return 'Challenged you to a slow game'
-  if (n.kind === 'invite') return 'Invited you to a slow game'
+function earlierNote(n: Notice, end: InviteEnd | null | undefined): string {
+  if (n.kind === 'challenge' || n.kind === 'invite') {
+    const asked = n.kind === 'challenge' ? 'Challenged you' : 'Invited you'
+    // Short, so a phone's one line has room for it and the date.
+    if (end === 'over') return 'Invite ended'
+    if (end === 'started') return 'Started without you'
+    return n.slow ? `${asked} to a slow game` : asked
+  }
   return n.kind === 'friend-accepted' ? 'Accepted your request' : 'Now friends'
 }
 
@@ -706,14 +740,40 @@ function InboxTab() {
     return () => clearTimeout(t)
   }, [notices])
 
-  if (!notices) return <Skeleton />
+  // An invite outlives its game, so each game is asked about before it is
+  // offered: one that is over, or began without you, moves down to Earlier.
+  const [ends, setEnds] = useState<Record<string, InviteEnd | null>>({})
+  const codes = [...new Set((notices ?? []).flatMap((n) => (n.code ? [n.code] : [])))]
+  const unasked = codes.filter((c) => !(c in ends)).join(',')
+  useEffect(() => {
+    if (!unasked) return
+    let live = true
+    const asked = unasked.split(',')
+    void inviteEnds(asked).then((found) => {
+      if (!live) return
+      setEnds((had) => ({
+        ...had,
+        ...Object.fromEntries(asked.map((c) => [c, found[c] ?? null])),
+      }))
+    })
+    return () => {
+      live = false
+    }
+  }, [unasked])
+
+  // Held for a moment until the games have answered, so no card shows and goes.
+  if (!notices || (unasked && Object.keys(ends).length === 0)) return <Skeleton />
   if (notices.length === 0) {
     return <p className="px-1 text-sm text-muted-foreground">Nothing yet.</p>
   }
 
   const seated = new Set(slowGames.filter((g) => g.you !== null).map((g) => g.code))
   const games = notices.filter(
-    (n) => (n.kind === 'challenge' || n.kind === 'invite') && n.code && !seated.has(n.code),
+    (n) =>
+      (n.kind === 'challenge' || n.kind === 'invite') &&
+      n.code &&
+      !seated.has(n.code) &&
+      !ends[n.code],
   )
   const requests = notices.filter((n) => n.kind === 'friend-request' && n.relation === 'received')
   const rest = notices.filter((n) => !games.includes(n) && !requests.includes(n))
@@ -740,9 +800,27 @@ function InboxTab() {
         </Group>
       )}
       {rest.length > 0 && (
-        <Group label="Earlier">
+        <Group
+          label="Earlier"
+          action={
+            <button
+              type="button"
+              onClick={() => {
+                sound.play('tap')
+                useSocial.getState().clear(rest.map((n) => n.id))
+              }}
+              className="-my-3 min-h-11 rounded-full px-2 text-sm text-muted-foreground transition hover:text-foreground"
+            >
+              Clear all
+            </button>
+          }
+        >
           {rest.map((n) => (
-            <Person key={n.id} person={n.from} note={`${earlierNote(n)} · ${ago(n.at, now)}`} />
+            <Person
+              key={n.id}
+              person={n.from}
+              note={`${earlierNote(n, n.code && !seated.has(n.code) ? ends[n.code] : null)} · ${ago(n.at, now)}`}
+            />
           ))}
         </Group>
       )}

@@ -147,6 +147,7 @@ const DEFINERS_WITH_ARGUMENTS: Record<string, string> = {
   report_player: 'writes a report the caller makes',
   invite_friends: 'notifies only the caller’s friends, as the caller',
   read_notifications: 'marks only the caller’s own notifications',
+  clear_notifications: 'clears only the caller’s own notifications',
   ensure_player_profile: 'makes only the caller’s own profile, and only if they have none',
   pip_free_handle: 'helper, revoked from every client role',
   pip_badges: 'helper, revoked from every client role',
