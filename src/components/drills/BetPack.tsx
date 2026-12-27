@@ -25,9 +25,10 @@ import {
   Holding,
   LockedAnswers,
   NextButton,
+  NotSure,
   TalkLine,
 } from './felt'
-import { PackProgress, PackSummary } from './pack'
+import { PackProgress, type PackResult, PackSummary } from './pack'
 
 /**
  * Bet or check, the river pack's mirror: a short lesson, then ten spots.
@@ -89,7 +90,7 @@ export function BetPack({
     allowed && progress.answered === 0 ? 'lesson' : 'spots',
   )
   const [pack, setPack] = useState(0)
-  const [results, setResults] = useState<boolean[]>([])
+  const [results, setResults] = useState<PackResult[]>([])
   const [plan, setPlan] = useState(betPlan)
   const [ratingAtStart, setRatingAtStart] = useState(progress.rating)
 
@@ -129,7 +130,7 @@ export function BetPack({
             run={run}
             setRun={setRun}
             onRated={onRated}
-            onAnswered={(correct) => setResults((r) => [...r, correct])}
+            onAnswered={(result) => setResults((r) => [...r, result])}
             onFinished={() => {
               sound.play('turn')
               setPhase('done')
@@ -159,7 +160,7 @@ function Spot({
   run: number
   setRun: (run: number) => void
   onRated: (delta: number | null) => void
-  onAnswered: (correct: boolean) => void
+  onAnswered: (result: PackResult) => void
   onFinished: () => void
 }) {
   const router = useRouter()
@@ -182,6 +183,7 @@ function Spot({
       : nextDrill(BET_PACK_ID, randomSeed(), aim()),
   )
   const [picked, setPicked] = useState<string | null>(null)
+  const [unsure, setUnsure] = useState(false)
   const grade = picked === null ? null : gradeDrill(drill, picked)
   const opponent = useMemo(() => betOpponentFor(drill), [drill])
   const bet = drill.calling?.bet ?? 0
@@ -197,10 +199,21 @@ function Spot({
       setRun(next)
       recordDrill(BET_PACK_ID, result.correct, result.difficulty, next, drill.settledBy)
       onRated(useProfile.getState().drills[BET_PACK_ID].rating - was)
-      onAnswered(result.correct)
+      onAnswered({ correct: result.correct, unsure })
       sound.play(choiceId === 'bet' ? 'bet' : 'check')
     },
-    [drill, picked, allowed, run, setRun, progress.rating, recordDrill, onRated, onAnswered],
+    [
+      drill,
+      picked,
+      allowed,
+      run,
+      setRun,
+      progress.rating,
+      recordDrill,
+      onRated,
+      onAnswered,
+      unsure,
+    ],
   )
 
   const onward = useCallback(() => {
@@ -209,6 +222,7 @@ function Spot({
       return
     }
     setPicked(null)
+    setUnsure(false)
     onRated(null)
     setDrill(dealPlanned(BET_PACK_ID, plan[answered] ?? 'bet', aim(), randomSeed))
     sound.play('deal')
@@ -225,6 +239,7 @@ function Spot({
         }
         return
       }
+      if (key === 'n') setUnsure((on) => !on)
       const byKey: Record<string, string> = {
         c: 'check',
         x: 'check',
@@ -320,16 +335,19 @@ function Spot({
             onClick={onward}
           />
         ) : (
-          <div className="grid grid-cols-2 gap-2">
-            <Answer label="Check" shortcut="1" state="open" onPick={() => pick('check')} />
-            <Answer
-              label={`Bet ${formatChips(bet)}`}
-              spoken={`Bet ${formatChips(bet)} chips`}
-              shortcut="2"
-              state="open"
-              onPick={() => pick('bet')}
-            />
-          </div>
+          <>
+            <div className="grid grid-cols-2 gap-2">
+              <Answer label="Check" shortcut="1" state="open" onPick={() => pick('check')} />
+              <Answer
+                label={`Bet ${formatChips(bet)}`}
+                spoken={`Bet ${formatChips(bet)} chips`}
+                shortcut="2"
+                state="open"
+                onPick={() => pick('bet')}
+              />
+            </div>
+            <NotSure on={unsure} onToggle={() => setUnsure((on) => !on)} />
+          </>
         )}
       </ActionBar>
     </>

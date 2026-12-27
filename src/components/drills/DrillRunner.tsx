@@ -8,6 +8,7 @@ import { DealtCard } from '@/components/PlayingCard'
 import {
   BET_PACK_ID,
   type DrillKind,
+  FACING_PACK_ID,
   OPEN_PACK_ID,
   RIVER_PACK_ID,
   SHOVE_PACK_ID,
@@ -36,6 +37,7 @@ import {
 import { PickCounter, usePickFive } from './PickFive'
 import { PLAY_IT_OUT_KIND, PLAY_IT_OUT_MODE, PLAY_IT_OUT_RECORD, PlayItOut } from './PlayItOut'
 import { BetPack } from './BetPack'
+import { FacingPack } from './FacingPack'
 import { OpenPack } from './OpenPack'
 import { RiverPack } from './RiverPack'
 import { ShovePack } from './ShovePack'
@@ -176,6 +178,9 @@ export function DrillRunner({ kind }: { kind: DrillKind }) {
           // The second pack, asked before the flop: ten hands on the real table,
           // dealt by the engine, where the Position lesson leaves off.
           <OpenPack kind={kind} allowed={allowed} run={run} setRun={setRun} onRated={setDelta} />
+        ) : kind.id === FACING_PACK_ID ? (
+          // The same table with a raise already on it: fold, call or re-raise.
+          <FacingPack kind={kind} allowed={allowed} run={run} setRun={setRun} onRated={setDelta} />
         ) : kind.id === BET_PACK_ID ? (
           // The river pack's mirror: checked to you, bet for value or check.
           <BetPack kind={kind} allowed={allowed} run={run} setRun={setRun} onRated={setDelta} />

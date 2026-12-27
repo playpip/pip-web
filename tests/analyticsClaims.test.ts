@@ -73,6 +73,8 @@ const DESCRIBED_ON_PRIVACY: Record<string, string> = {
   'review-summary-seen': 'the review summary was shown',
   'review-started': 'a review was started',
   'free-review-started': 'the day’s free review was started',
+  'mistakes-started': 'someone played their mistakes again',
+  'mistakes-finished': 'they got to the end of them',
   'review-limit-seen': 'the note that the day’s free review is used was shown',
   'review-limit-tapped': 'its membership button was tapped',
   'member-welcome-row-tapped': 'a row on the member welcome was tapped',

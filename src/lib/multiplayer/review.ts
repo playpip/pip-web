@@ -20,6 +20,7 @@
 // this is still "the session you played", not a library.
 
 import type { HandState } from '@/lib/poker/engine'
+import { keepMistake } from '@/lib/mistakes/store'
 import { MAX_REVIEW_HANDS, type ReviewSession } from '@/lib/review/session'
 import { venueById } from '@/config/venues'
 import { reviewedHand, roomHandRecord, roomTitle } from './roomHand'
@@ -134,7 +135,9 @@ export function captureRoomView(view: RoomView): void {
     changed = true
     const record = roomHandRecord(h.hand, h.index, view)
     if (!record) continue
-    review.hands.push(reviewedHand(record))
+    const hand = reviewedHand(record)
+    review.hands.push(hand)
+    keepMistake(hand, review)
   }
   if (fresh.length > 0) {
     // Out of order is possible (a slow game's history arriving after a live

@@ -20,12 +20,21 @@ import { useMemo, useState } from 'react'
 import { Choice } from '@/components/membership/Pictures'
 import { BetOpponent, betOpponentFor } from '@/components/drills/BetPack'
 import { Board, Felt, Holding, Pot, TalkLine } from '@/components/drills/felt'
+import { facingState } from '@/components/drills/FacingPack'
 import { OPEN_WHERE, openFaces } from '@/components/drills/OpenPack'
 import { shoveFaces } from '@/components/drills/ShovePack'
 import { SceneTable } from '@/components/lessons/SceneTable'
 import { cardBackById } from '@/config/cardBacks'
-import { BET_PACK_ID, type DrillKind, OPEN_PACK_ID, SHOVE_PACK_ID } from '@/config/drills'
+import {
+  BET_PACK_ID,
+  type DrillKind,
+  FACING_PACK_ID,
+  OPEN_PACK_ID,
+  SHOVE_PACK_ID,
+} from '@/config/drills'
+import type { FacingSeat, RaisingSeat } from '@/config/facingRaise'
 import type { SeatId } from '@/config/positions'
+import { facingWhere } from '@/lib/drills/facingRaise'
 import { SHOVE_WHERE, shoveTable } from '@/lib/drills/shoveOrFold'
 import type { ShoveSeat } from '@/lib/drills/shoveRange'
 import { drillSample } from '@/lib/drills/sample'
@@ -43,6 +52,8 @@ export function TappedDrillSpot({ kind }: { kind: DrillKind }) {
       <div className="flex flex-col">
         {kind.id === OPEN_PACK_ID ? (
           <OpenSpot drill={drill} />
+        ) : kind.id === FACING_PACK_ID ? (
+          <FacingSpot drill={drill} />
         ) : kind.id === SHOVE_PACK_ID ? (
           <ShoveSpot drill={drill} />
         ) : kind.id === BET_PACK_ID ? (
@@ -119,6 +130,25 @@ function OpenSpot({ drill }: { drill: Drill }) {
       talk={
         <TalkLine>
           {OPEN_WHERE[seat]} <span className="font-medium text-foreground">Raise or fold?</span>
+        </TalkLine>
+      }
+    />
+  )
+}
+
+/** Facing a raise: the table as it is when the raise reaches you (FacingPack). */
+function FacingSpot({ drill }: { drill: Drill }) {
+  const state = useMemo(() => facingState(drill), [drill])
+  return (
+    <SceneTable
+      row
+      state={state}
+      faces={openFaces(drill)}
+      speaking={drill.raiser}
+      talk={
+        <TalkLine>
+          {facingWhere(drill.raiser as RaisingSeat, drill.seat as FacingSeat)}{' '}
+          <span className="font-medium text-foreground">Fold, call or re-raise?</span>
         </TalkLine>
       }
     />

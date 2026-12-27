@@ -14,7 +14,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, RotateCcw } from 'lucide-react'
 import { PageShell } from '@/components/PageShell'
 import { MOVE_INKS, MoveBadge } from './GradeChip'
 import { type Entrance, Pop, popDelay, TallyCount, useEntrance } from './Tally'
@@ -35,6 +35,8 @@ export function ReviewSummary({
   onBack,
   allowance = null,
   seen = false,
+  mistakes,
+  onMistakes,
 }: {
   session: ReviewSession
   /**
@@ -46,6 +48,9 @@ export function ReviewSummary({
   seen?: boolean
   /** Go to the felt, opened on this hand. */
   onStart: (hand: number) => void
+  /** How many of this game's mistakes can be played again (lib/mistakes). */
+  mistakes: number
+  onMistakes: () => void
   onBack?: () => void
 }) {
   useEffect(() => trackOnce('review-summary-seen'), [])
@@ -190,6 +195,29 @@ export function ReviewSummary({
           <p className="px-1 text-sm text-muted-foreground">{FREE_REVIEW_COPY.note}</p>
         )}
         {locked && <ReviewLimit />}
+
+        {mistakes > 0 && (
+          <button
+            type="button"
+            onClick={() => {
+              if (locked) return
+              sound.play('tap')
+              onMistakes()
+            }}
+            disabled={locked}
+            className="group flex min-h-11 w-full items-center gap-3 rounded-2xl border border-foreground/10 bg-foreground/[0.03] px-4 py-3.5 text-left transition hover:border-foreground/25 hover:bg-foreground/[0.05] active:scale-[0.99] disabled:pointer-events-none disabled:opacity-60"
+          >
+            <RotateCcw className="size-4 shrink-0 text-muted-foreground" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold">Play your mistakes again</span>
+              <span className="block text-sm text-muted-foreground">
+                {mistakes === 1 ? 'One hand' : `${mistakes} hands`} from this game, stopped at your
+                move.
+              </span>
+            </span>
+            <ChevronRight className="size-4 shrink-0 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-foreground" />
+          </button>
+        )}
 
         {highlights.length > 0 && (
           <section>

@@ -24,6 +24,7 @@
 import type { HandRecord } from '@/lib/handRecord'
 import type { Scored } from '@/lib/coach'
 import { gradeDecision, isGraded } from './grade'
+import { keepMistake } from '@/lib/mistakes/store'
 import { buildHeroMoves } from './heroMove'
 
 const REVIEW_KEY = 'pip.review'
@@ -117,6 +118,7 @@ export function appendReviewHand(record: HandRecord, scored: readonly Scored[]):
     moves: buildHeroMoves(record, scored, decisions),
   }
   session.hands.push(hand)
+  keepMistake(hand, session)
   while (session.hands.length > MAX_REVIEW_HANDS) {
     session.hands.shift()
     session.dropped++

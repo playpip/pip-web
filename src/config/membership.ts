@@ -309,7 +309,7 @@ export const MEMBERSHIP_FEATURES: readonly MembershipFeature[] = [
     title: 'Every drill',
     line: 'Real spots, marked by the engine: outs, odds, calls and shoves.',
     blurb:
-      'Open or fold, which five play, count your outs, pot odds, who gets there, calling the river, bet or check, shove or fold, and the play-it-out mode — graded by the engine, never metered, and pitched at the level you are actually reading at. "What have you got?" and "Which hand wins?" stay free for everyone, forever.',
+      'Your mistakes from your own games, open or fold, facing a raise, which five play, count your outs, pot odds, who gets there, calling the river, bet or check, shove or fold, and the play-it-out mode — graded by the engine, never metered, and pitched at the level you are actually reading at. "What have you got?" and "Which hand wins?" stay free for everyone, forever.',
     shipped: true,
     place: { href: '/game/drills', name: 'the drills' },
   },

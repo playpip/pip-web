@@ -28,6 +28,7 @@ src/
     page.tsx                # "/" — onboarding vs home (hydration-gated)
     play/[venue]/page.tsx   # sits the player down at a venue, renders <Table>
     game/drills/[kind]/     # the drills — one screen per kind, in the app, off the menu
+    game/drills/your-mistakes/ # your own mistakes, dealt again (docs/review.md)
     globals.css             # Tailwind + theme tokens (dark + pip palette)
 
   lib/poker/                # ── PURE ENGINE (no React, unit-tested) ──

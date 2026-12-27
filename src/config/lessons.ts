@@ -1,4 +1,10 @@
-import { BET_PACK_ID, OPEN_PACK_ID, RIVER_PACK_ID, SHOVE_PACK_ID } from '@/config/drills'
+import {
+  BET_PACK_ID,
+  FACING_PACK_ID,
+  OPEN_PACK_ID,
+  RIVER_PACK_ID,
+  SHOVE_PACK_ID,
+} from '@/config/drills'
 import { type MembersOnly, included, membershipFor } from '@/config/membership'
 import { SET_OR_BETTER_ON_THE_FLOP } from '@/config/startingHands'
 import type { Beat } from '@/lib/lessons/beats'
@@ -1347,6 +1353,7 @@ export const COURSE: readonly CourseLevel[] = [
       { kind: 'guide', slug: 'starting-hands' },
       { kind: 'guide', slug: 'position' },
       { kind: 'drill', id: OPEN_PACK_ID },
+      { kind: 'drill', id: FACING_PACK_ID },
     ],
   },
   {

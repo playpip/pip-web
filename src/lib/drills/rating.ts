@@ -226,6 +226,17 @@ export type ValueShape = 'clear-value' | 'close-value' | 'thin-value'
 export type ShoveShape = 'clear-shove' | 'close-shove' | 'thin-shove'
 
 /**
+ * How a "facing a raise" spot is shaped, easiest first. Read off the chart that
+ * set the answer.
+ *
+ * - `any-raise`: the same answer whoever raised and wherever you are: aces.
+ * - `raiser-decides`: the answer turns on who raised, or on your seat.
+ * - `habit-is-wrong`: a hand you would raise yourself if it folded to you, and
+ *   a fold now; or small cards that look like a fold and are not.
+ */
+export type FacingShape = 'any-raise' | 'raiser-decides' | 'habit-is-wrong'
+
+/**
  * Any spot's shape, whichever kind dealt it.
  *
  * One union rather than a field per kind, because everything downstream of a
@@ -244,6 +255,7 @@ export type SpotKind =
   | OpenShape
   | ValueShape
   | ShoveShape
+  | FacingShape
 
 /**
  * What each shape is rated.
@@ -534,6 +546,25 @@ export const EASIEST_SHOVE = SHOVE_BASE['clear-shove']
 export const HARDEST_SHOVE = SHOVE_BASE['thin-shove']
 
 /**
+ * What each shape of a "facing a raise" spot is rated. Same judgement and same
+ * caveat as every table above.
+ *
+ * **A step over open-or-fold**: the same kind of knowledge, with somebody
+ * else's seat to read as well as your own, and three answers instead of two.
+ */
+const FACING_BASE: Record<FacingShape, number> = {
+  'any-raise': 880,
+  'raiser-decides': 1040,
+  'habit-is-wrong': 1200,
+}
+
+/** The least a facing-a-raise spot can be rated. */
+export const EASIEST_FACING = FACING_BASE['any-raise']
+
+/** The most a facing-a-raise spot can be rated. */
+export const HARDEST_FACING = FACING_BASE['habit-is-wrong']
+
+/**
  * What this spot is worth. Splits take no decoy adjustment: with two winners
  * there is no losing hand to be misled by.
  */
@@ -579,6 +610,11 @@ export function openDifficulty(shape: OpenShape): number {
 /** What a bet-or-check spot is worth. Its shape, and nothing else. */
 export function valueDifficulty(shape: ValueShape): number {
   return VALUE_BASE[shape]
+}
+
+/** What a facing-a-raise spot is worth. Its shape, and nothing else. */
+export function facingDifficulty(shape: FacingShape): number {
+  return FACING_BASE[shape]
 }
 
 /** What a shove-or-fold spot is worth. Its shape, and nothing else. */

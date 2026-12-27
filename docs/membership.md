@@ -22,8 +22,8 @@ got?* and *Which hand wins?* — every written guide, the odds calculator, and s
 
 Behind the check: **every side table**, every game that is not Hold'em (Pot-Limit Omaha,
 Short Deck, Omaha Hi-Lo and blackjack; Five-Card Draw was one until it went free on
-2026-12-20), most of the roster at Play Bots and its table settings (below), eight more
-drill kinds (including the practice packs *Open or fold*, *Calling the river*, *Bet or check* and *Shove or fold*) plus the play-it-out mode, the across-sessions play report, the game review past one a day,
+2026-12-20), most of the roster at Play Bots and its table settings (below), nine more
+drill kinds (including the practice packs *Open or fold*, *Facing a raise*, *Calling the river*, *Bet or check* and *Shove or fold*) plus the play-it-out mode, **Your mistakes** (the drill made of your own games, [review.md](./review.md#your-mistakes-played-again)), the across-sessions play report, the game review past one a day,
 spectating after you bust, **building your avatar feature by feature** (below), **Lessons with Webb** from Level 2 up (interactive lessons on the felt — see below), the members' shelf, and **multiplayer**: opening a private room for friends (camera and mic included) and quick match. Joining a member's room with a code needs only a free account (see below and [multiplayer.md](./multiplayer.md)).
 
 **The free half of the drills is where a beginner learns to read a hand, and the paid half

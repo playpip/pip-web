@@ -47,6 +47,8 @@ and dates aren't listed on purpose. If something here matters to you,
   with a leaderboard. It moves hand by hand at the table, and multiplayer hands count
 - **Game review** — a game played back move by move, single player or multiplayer, with
   each of your moves rated on the cards you could see and the best move named on a mistake
+- **Your mistakes, played again** — the hands you got wrong come back stopped at your
+  move, with other cards each time, until you get them right
 - **A report on your own play** — leaks and strengths drawn from every hand you have
   played, each one showing the sample it came from
 - **Watching a tournament out after you bust**, with every hand face up
@@ -99,7 +101,7 @@ it adds rooms and tools beside it. We would rather say "fence" than pretend othe
 **Built and sitting behind the check today**: every side table and the games that are
 not Hold'em (Pot-Limit Omaha, Short Deck, Omaha Hi-Lo, Five-Card Draw, blackjack); the drills called
 "Which five play?", "Count your outs", "Pot odds" and "Who gets there?" plus the play-it-out
-mode; the practice packs "Calling the river", "Open or fold", "Bet or check" and "Shove or
+mode; playing the mistakes from your own games again; the practice packs "Calling the river", "Open or fold", "Facing a raise", "Bet or check" and "Shove or
 fold"; the interactive lessons with
 Webb from Level 2 up; Deep Stack at five prices, with three regulars of its own; most of
 the forty opponents at Play Bots (six are free, some at every level) and its table settings;
@@ -120,7 +122,7 @@ table a member gets. A non-member whose report has something to say also sees it
 top finding on the card at the end of a run, with a link to the rest.
 
 The drills that shipped free stay free and unmetered, which is the paragraph above applied
-to the thing most likely to test it. Two of the ten are free, and the free pair is the pair
+to the thing most likely to test it. Two of the eleven are free, and the free pair is the pair
 a beginner starts on: naming the hand you are holding, and reading two finished hands
 against each other. The full list, including which parts are real, is at
 [/membership](https://playpip.io/membership) — that page is generated from the same data

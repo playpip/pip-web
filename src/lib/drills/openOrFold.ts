@@ -93,7 +93,7 @@ function looksStrong(cards: readonly Card[]): boolean {
 }
 
 /** Nothing above a nine, small pairs included: the hands a beginner throws away. */
-function looksWeak(cards: readonly Card[]): boolean {
+export function looksWeak(cards: readonly Card[]): boolean {
   return !looksStrong(cards) && cards.every((c) => height(c.rank) <= height('9'))
 }
 

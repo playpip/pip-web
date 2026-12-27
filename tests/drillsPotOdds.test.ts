@@ -338,6 +338,7 @@ test('the membership has more than one kind in it, and the free ones are still f
     'bet-or-check',
     'calling-the-river',
     'count-your-outs',
+    'facing-a-raise',
     'hand-strength',
     'open-or-fold',
     'pot-odds',

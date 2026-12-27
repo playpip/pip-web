@@ -1,3 +1,4 @@
+import type { RaisingSeat } from '@/config/facingRaise'
 import type { SeatId } from '@/config/positions'
 import type { Card } from '@/lib/poker/cards'
 import type { SpotKind } from './rating'
@@ -81,6 +82,7 @@ export type DrillKindId =
   | 'open-or-fold'
   | 'bet-or-check'
   | 'shove-or-fold'
+  | 'facing-a-raise'
 
 /** One of the answers on offer. */
 export interface DrillChoice {
@@ -259,6 +261,8 @@ export interface Drill {
    * Absent everywhere else: a spot with a board has no seat that matters to it.
    */
   seat?: SeatId
+  /** Who raised in front of you, for the facing-a-raise kind. */
+  raiser?: RaisingSeat
   /** The id of the correct choice. */
   answer: string
   /**

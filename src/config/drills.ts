@@ -107,6 +107,20 @@ export const DRILL_KINDS: DrillKind[] = [
     boardCards: 0,
     membersOnly: true,
   },
+  // **Facing a raise** (2026-12-27). Open-or-fold's next question: somebody got
+  // there first, so fold, call or re-raise. A kind of its own because its answer
+  // key is: the opening chart has nothing to say once there is a raise in
+  // (config/facingRaise). Three answers and somebody else's seat to read put it
+  // one step up. The membership's, like the pack it follows, flagged in the
+  // commit that registers it (rule #8).
+  {
+    id: 'facing-a-raise',
+    title: 'Facing a raise',
+    blurb: 'Somebody raised before you. Look at who it was: fold, call or re-raise?',
+    question: 'Somebody has raised. Fold, call or re-raise?',
+    boardCards: 0,
+    membersOnly: true,
+  },
   {
     id: 'which-hand-wins',
     title: 'Which hand wins?',
@@ -238,6 +252,35 @@ export const BET_PACK_ID = 'bet-or-check' satisfies DrillKindId
 export const SHOVE_PACK_ID = 'shove-or-fold' satisfies DrillKindId
 
 /**
+ * The facing-a-raise pack's id, and its route is `/game/drills/${FACING_PACK_ID}`.
+ *
+ * **Stable for the same reasons as {@link RIVER_PACK_ID}**. Rename the title
+ * freely; never this.
+ */
+export const FACING_PACK_ID = 'facing-a-raise' satisfies DrillKindId
+
+/**
+ * Your mistakes: the drill made out of your own games (lib/mistakes).
+ *
+ * **Not a {@link DrillKind}.** A kind is a generator with a ladder and a
+ * rating, and these spots are not generated: they are the hands you played, and
+ * a rating of them would only measure which mistakes you happened to make. So
+ * it has its own route and its own place at the top of the shelf, and nothing
+ * that walks the registry has to make an exception for it.
+ *
+ * It reads your play across games, so it is the membership's, like the report.
+ * Mistakes are kept for everybody, so the deck is not empty on the day somebody
+ * joins; playing the ones from the game you just finished is part of that
+ * game's review, and as free as the review is.
+ */
+export const MISTAKES_DRILL: MembersOnly & { title: string; blurb: string; href: string } = {
+  title: 'Your mistakes',
+  blurb: 'Mistakes from your own games, asked again until you get them right.',
+  href: '/game/drills/your-mistakes',
+  membersOnly: true,
+}
+
+/**
  * May this player open this kind?
  *
  * One function, read by the room and by the screen, so the two cannot come to
@@ -281,6 +324,7 @@ export const SAMPLED_DRILLS: readonly DrillKindId[] = [
   'pot-odds',
   'hand-strength',
   OPEN_PACK_ID,
+  FACING_PACK_ID,
   SHOVE_PACK_ID,
   BET_PACK_ID,
 ]
@@ -288,7 +332,7 @@ export const SAMPLED_DRILLS: readonly DrillKindId[] = [
 /**
  * Where a tap on a locked drill goes: `/membership`, opened on its feature and
  * naming the kind. Calling the river is a feature of its own; every other paid
- * kind is "Every drill", whose blurb lists nine of them, so the page also says
+ * kind is "Every drill", whose blurb lists them all, so the page also says
  * which one was tapped (`tappedDrill`).
  */
 export function membershipForDrill(kind: DrillKindId): string {

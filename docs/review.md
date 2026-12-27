@@ -139,6 +139,31 @@ the same best move, for whoever acted.
 - Worked out for the step on screen, with `fastShowdown`, and cached per hand.
 - In a multiplayer game, only a player whose cards were turned over has a view to grade.
 
+## Your mistakes, played again
+
+`lib/mistakes/` (`tests/mistakes.test.ts`), 2026-12-27. The review names the better move; this
+asks for it. A hand is cut at your mistake and dealt again on the same table, with nothing on
+the screen you could not see then.
+
+- **From a game's summary**, *Play your mistakes again*: that game's, card for card. It is part of
+  the review, so it spends today's free one like *Start review* does, and opens again all day.
+- **As a drill**, *Your mistakes* at the top of the drills room (`/game/drills/your-mistakes`):
+  every game's, ten at a sitting. The membership's, like the report. It is not a `DrillKind`: it
+  has no generator, no ladder and no rating (`MISTAKES_DRILL` in `config/drills.ts`).
+- **What goes in**: the costliest Mistake or Blunder of a hand, when it has a named better move.
+  One hand is one spot. Solo and multiplayer games alike, kept for everybody, member or not.
+- **What does not**: a fold before the flop that the pot's price calls a mistake. That price
+  misses what a deep call loses later (docs/rating.md), so drilling it would teach calling too much.
+- **When it comes back**: after 1, 3, 7, 14 and 30 days, a right answer moving it on each time and
+  a miss starting it again. Right after the last, it is gone. *Not sure* and right keeps the same
+  wait. Nothing is ever overdue, and the deck holds the 30 dearest.
+- **The cards change** from the second time: every visible card moves up or down a rank or two and
+  the suits swap (`variantOf`). It goes back through the review's own graders and is used only when
+  the better move and the reason are still the same; otherwise only the suits change.
+- **A miss is asked once more at the end** of the sitting, uncounted.
+- **On this device** (`pip.mistakes`), not on the profile or the account.
+- Events: `mistakes-started`, `mistakes-finished`.
+
 ## One free review a day
 
 `lib/membership/freeReview.ts` (`tests/freeReview.test.ts`). The record is `profile.freeReview`,
@@ -477,6 +502,7 @@ module may take a *type* from the free one and nothing else.
 | How a move is rated, in the review | `lib/review/heroMove.ts`, and `seenMove.ts` for other seats |
 | A game's accuracy | `lib/review/accuracy.ts` and `game_accuracy` in the database (see [Accuracy](#accuracy)) |
 | When the aside is shown | `lib/review/moveGrade.ts` (+ `tests/moveGrade.test.ts`) |
+| Which mistakes come back, and when | `lib/mistakes/spot.ts`, `lib/mistakes/deck.ts` (+ `tests/mistakes.test.ts`) |
 | Which hands get picked out | `lib/review/highlights.ts` |
 | What the report says | `lib/deepCoach.ts` (+ `tests/deepCoach.test.ts`) |
 | Where a healthy number sits | `BANDS` in `lib/deepCoach.ts` — the meters draw from it |

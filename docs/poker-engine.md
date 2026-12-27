@@ -265,6 +265,44 @@ equity + pot odds + a personality.
   450 hands a player it cannot rank players, so it is not a rating.
 - Difficulty scales per venue via the profile (see `config/venues.ts`).
 
+## The facing-a-raise chart
+
+`src/config/facingRaise.ts` (2026-12-27): fold, call or re-raise when somebody raised first, at
+100 big blinds and a raise to 2.5. It grades the *Facing a raise* pack and nothing else: the Pip
+Rating and the review still price a preflop call by the pot's odds ([rating.md](./rating.md)).
+A taught chart, not solver output, cut four ways: an early or a late raise, and you in position
+or in the big blind. The small blind is not asked.
+
+`pnpm raise-cost` checks it. A seat raises a hand its opening chart raises; the same deal is
+played re-raised, called and folded, with the Main Event's AI in every seat afterwards. 60 to 240
+deals a hand and seating, seed 1; big blinds against folding, 95% intervals:
+
+| Raise, and you | The chart's | Re-raise | Call |
+|---|---|---:|---:|
+| Early, in position | re-raises | 13.4 ±3.3 | 12.6 ±3.0 |
+| | calls | -0.4 ±1.5 | 1.5 ±1.1 |
+| | folds | -2.9 ±0.7 | -0.8 ±0.5 |
+| Early, big blind | re-raises | 13.1 ±3.2 | 3.8 ±2.0 |
+| | calls | -3.1 ±0.7 | 0.5 ±0.4 |
+| | folds | -4.7 ±1.0 | -1.6 ±0.6 |
+| Late, in position | re-raises | 7.5 ±2.1 | 7.2 ±1.9 |
+| | calls | 0.8 ±1.3 | 1.8 ±1.1 |
+| | folds, suited | -0.5 ±0.7 | 0.5 ±0.7 |
+| | folds, offsuit | 0.1 ±0.9 | 0.5 ±0.8 |
+| Late, big blind | re-raises | 7.6 ±1.8 | 3.1 ±1.1 |
+| | calls | -1.1 ±0.6 | 0.7 ±0.3 |
+| | folds | -1.1 ±0.9 | 0.1 ±0.6 |
+
+What it settles and what it does not:
+
+- **Folding is right against an early raise**, and calling more from the big blind is too. The
+  first draft folded the weaker suited hands there; they made 0.6 ±0.5 by calling, so they call.
+- **In position, re-raising the best hands and calling with them come out level** against this AI.
+  The chart re-raises because opponents who call too much pay it, not because of this table.
+- **Folds to a late raise are close.** The suited ones are not asked (`tooClose`). The offsuit
+  ones are still taught as folds, on the usual advice rather than on this measurement.
+- Groups, not hands: one hand's interval is 2 to 8 big blinds wide.
+
 ## Variants
 
 `HandState.variant` is one field and everything that differs follows from it. It lives on

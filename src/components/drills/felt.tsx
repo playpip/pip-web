@@ -401,6 +401,34 @@ export function Answer({
 }
 
 /**
+ * "Not sure", under the answers: said before the answer, if at all.
+ *
+ * A right answer and a right guess look the same afterwards, and they are not
+ * the same thing. The end of a pack says which misses you were sure about, and
+ * a guessed mistake comes back sooner. Optional, and it changes no rating.
+ */
+export function NotSure({ on, onToggle }: { on: boolean; onToggle: () => void }) {
+  return (
+    <div className="flex justify-center pt-1">
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-pressed={on}
+        className={cn(
+          'flex min-h-9 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition motion-reduce:transition-none',
+          on
+            ? 'bg-foreground/[0.08] text-foreground'
+            : 'text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground',
+        )}
+      >
+        {on && <Check className="size-3.5" />}
+        Not sure
+      </button>
+    </div>
+  )
+}
+
+/**
  * The button that deals the next one. The table's own primary, in the table's
  * own place, so the rhythm of a drill is the rhythm of a hand.
  */
