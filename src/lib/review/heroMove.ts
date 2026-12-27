@@ -192,6 +192,29 @@ export function heroMoveAt(hand: ReviewHand, eventIndex: number): HeroMove | nul
   return heroMovesOf(hand).find((m) => m.eventIndex === eventIndex) ?? null
 }
 
+/** Whether a verdict is what the review counts as a mistake: a Mistake or a Blunder. */
+function isWrong(verdict: MoveVerdict): boolean {
+  return verdict === 'mistake' || verdict === 'blunder'
+}
+
+/** Whether a hand holds a move `countMoves` counts as a mistake. */
+export function hasMistake(hand: ReviewHand): boolean {
+  return heroMovesOf(hand).some((m) => isWrong(m.verdict))
+}
+
+const NOT_WRONG: readonly MoveVerdict[] = ['brilliant', 'good', 'standard']
+
+/**
+ * The verdict a hand wears in the list: its costliest mistake, or with none,
+ * the best thing in it. Null when no move could be graded.
+ */
+export function handVerdict(hand: ReviewHand): MoveVerdict | null {
+  const moves = heroMovesOf(hand)
+  const wrong = moves.filter((m) => isWrong(m.verdict))
+  if (wrong.length > 0) return wrong.reduce((a, b) => (b.cost > a.cost ? b : a)).verdict
+  return NOT_WRONG.find((v) => moves.some((m) => m.verdict === v)) ?? null
+}
+
 export type MoveCounts = Record<MoveVerdict, number>
 
 /** How many of the session's graded moves landed on each verdict. */

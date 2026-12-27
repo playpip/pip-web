@@ -23,7 +23,7 @@
 
 import type { HandRecord } from '@/lib/handRecord'
 import type { Scored } from '@/lib/coach'
-import { type GradedDecision, gradeDecision, isGraded, isMistake } from './grade'
+import { gradeDecision, isGraded } from './grade'
 import { buildHeroMoves } from './heroMove'
 
 const REVIEW_KEY = 'pip.review'
@@ -190,12 +190,4 @@ export function tallySession(session: ReviewSession): SessionTally {
     }
   }
   return tally
-}
-
-/** The worst decision in a hand, for the grade shown against it in the list. */
-export function handGrade(hand: ReviewHand): GradedDecision | null {
-  if (hand.decisions.length === 0) return null
-  const mistakes = hand.decisions.filter((d) => isMistake(d.grade))
-  const pool = mistakes.length > 0 ? mistakes : hand.decisions
-  return pool.reduce((a, b) => (Math.abs(b.bb) > Math.abs(a.bb) ? b : a))
 }

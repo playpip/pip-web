@@ -10,18 +10,17 @@
 // can see and because a review that needs a legend has failed to say anything.
 
 import { useRef } from 'react'
-import type { Grade } from '@/lib/review/grade'
 import { MOVE_LABELS, type MoveVerdict } from '@/lib/review/moveGrade'
 import { cn } from '@/lib/utils'
 import { Pop, popDelay, TallyCount, useEntrance } from './Tally'
 
 /** The dot on a hand in the list, where there is no room for the words. */
-export const GRADE_DOTS: Record<Grade, string> = {
-  sharp: 'bg-pip',
-  sound: 'bg-emerald-500',
-  close: 'bg-foreground/25',
-  slip: 'bg-amber-500',
-  costly: 'bg-suit-red',
+export const VERDICT_DOTS: Record<MoveVerdict, string> = {
+  brilliant: 'bg-pip',
+  good: 'bg-emerald-500',
+  standard: 'bg-foreground/25',
+  mistake: 'bg-amber-500',
+  blunder: 'bg-suit-red',
 }
 
 /** The mark on each rating's badge: the ones a chess review uses. */

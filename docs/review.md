@@ -241,7 +241,10 @@ those fields existed shows what it has (`tests/replay.test.ts`).
 
 **The hand list and the session's numbers live in one sheet** (`HandPicker`),
 opened from the controls or the AppBar. The felt is the screen; a scoreboard
-over it is a second screen fighting the first.
+over it is a second screen fighting the first. Its Mistakes filter, the dot on each row and the
+highlight chips read the same verdicts as the count (`hasMistake`, `handVerdict` in
+`lib/review/heroMove`), never the price alone. The count is of moves and the list is of hands,
+so two mistakes in one hand are one row.
 
 **A read too long for its two lines ends in "See more…"** (`ReadLine`, Will, 2026-12-23), which
 opens all of it in a sheet. The box under the board never grows: that moved the whole table.
