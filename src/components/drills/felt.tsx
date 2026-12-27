@@ -338,6 +338,7 @@ export function Answer({
   state,
   wide = false,
   numeric = false,
+  compact = false,
   onPick,
   children,
 }: {
@@ -356,6 +357,8 @@ export function Answer({
    * button grows a second storey (Will, 2026-09-21).
    */
   numeric?: boolean
+  /** One of many short ones in a single row: no wider than it has to be. */
+  compact?: boolean
   onPick: () => void
   children?: React.ReactNode
 }) {
@@ -367,7 +370,8 @@ export function Answer({
       disabled={settled}
       aria-label={spoken ?? label}
       className={cn(
-        'relative flex min-h-[3.25rem] items-center justify-center gap-2 rounded-2xl border px-2 py-3 text-center font-semibold transition @[20rem]:px-4',
+        'relative flex min-h-[3.25rem] items-center justify-center gap-2 rounded-2xl border py-3 text-center font-semibold transition',
+        compact ? 'min-w-fit px-2' : 'px-2 @[20rem]:px-4',
         wide ? 'w-full' : 'flex-1',
         state === 'open' &&
           'border-foreground/15 bg-foreground/[0.03] hover:border-foreground/30 hover:bg-foreground/[0.06] active:scale-[0.97]',
@@ -387,7 +391,14 @@ export function Answer({
           // the corner, so the phrase keeps clear of it rather than flowing
           // under it. Below 20rem of bar (a phone at 150% text) three phrases
           // cannot each have a line, so they wrap rather than spill the button.
-          <span className="px-1 text-base font-semibold text-balance @[20rem]:whitespace-nowrap">
+          <span
+            className={cn(
+              'font-semibold',
+              compact
+                ? 'whitespace-nowrap text-sm @[30rem]:text-base'
+                : 'px-1 text-base text-balance @[20rem]:whitespace-nowrap',
+            )}
+          >
             {label}
           </span>
         ))}
