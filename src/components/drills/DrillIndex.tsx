@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { MotionConfig, motion } from 'framer-motion'
 import { ChevronRight, Lock, RotateCcw } from 'lucide-react'
 import { SectionScreen } from '@/components/menu/SectionScreen'
+import { MistakesReady } from '@/components/mistakes/MistakesReady'
 import { PremiumStar } from '@/components/menu/venueCard'
 import {
   DRILL_KINDS,
@@ -14,9 +15,6 @@ import {
   membershipForDrill,
 } from '@/config/drills'
 import { included, membershipFor } from '@/config/membership'
-import { dailyDateKey } from '@/lib/daily'
-import { readyCards } from '@/lib/mistakes/deck'
-import { loadMistakes } from '@/lib/mistakes/store'
 import { nextDrill, randomSeed } from '@/lib/drills'
 import { DIFFICULTY_LEVELS, kindDifficulty } from '@/lib/drills/standing'
 import { seatById } from '@/config/positions'
@@ -117,7 +115,7 @@ function MistakesTile({ gated }: { gated: boolean }) {
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline justify-between gap-3">
           <span className="font-semibold">{MISTAKES_DRILL.title}</span>
-          {hydrated && !gated && <Ready />}
+          {hydrated && !gated && <MistakesReady />}
         </span>
         <span className="mt-0.5 block text-sm text-muted-foreground">{MISTAKES_DRILL.blurb}</span>
         {gated && (
@@ -132,16 +130,6 @@ function MistakesTile({ gated }: { gated: boolean }) {
         <ChevronRight className="size-4 shrink-0 text-muted-foreground transition group-hover:translate-x-0.5 motion-reduce:transition-none" />
       )}
     </button>
-  )
-}
-
-function Ready() {
-  const [ready] = useState(() => readyCards(loadMistakes(), dailyDateKey()).length)
-  if (ready === 0) return null
-  return (
-    <span className="shrink-0 text-sm font-semibold tabular-nums text-muted-foreground">
-      {ready} ready
-    </span>
   )
 }
 

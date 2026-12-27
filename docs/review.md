@@ -147,7 +147,8 @@ the screen you could not see then.
 
 - **From a game's summary**, *Play your mistakes again*: that game's, card for card. It is part of
   the review, so it spends today's free one like *Start review* does, and opens again all day.
-- **As a drill**, *Your mistakes* at the top of the drills room (`/game/drills/your-mistakes`):
+- **As a drill**, *Your mistakes* at the top of the drills room (`/game/drills/your-mistakes`) and
+  beside the course on `/game/learn`:
   every game's, ten at a sitting. The membership's, like the report. It is not a `DrillKind`: it
   has no generator, no ladder and no rating (`MISTAKES_DRILL` in `config/drills.ts`).
 - **What goes in**: the costliest Mistake or Blunder of a hand, when it has a named better move.
