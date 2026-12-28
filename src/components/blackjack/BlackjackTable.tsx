@@ -22,7 +22,7 @@ import {
 } from '@/lib/blackjack/engine'
 import type { HouseRules } from '@/lib/blackjack/rules'
 import { betLadder, minimumBet } from '@/lib/blackjack/session'
-import { mulberry32 } from '@/lib/poker/cards'
+import { type Card, mulberry32 } from '@/lib/poker/cards'
 import { characterById } from '@/config/cast'
 import { avatarRingById } from '@/config/cosmetics'
 import { useMoney } from '@/lib/useMoney'
@@ -209,16 +209,18 @@ export function BlackjackTable({
               </span>
             )}
           </span>
-          <div className="mt-1 flex min-h-[7rem] items-end gap-2">
-            {game.dealer.map((card, i) =>
-              // The hole card stays down until the dealer plays — the one piece
-              // of information the house is entitled to keep.
-              i === 1 && !settled ? (
-                <PlayingCard key="hole" faceDown size={cardSize} />
-              ) : (
-                <DealtCard key={`${card.rank}${card.suit}`} index={i} card={card} size={cardSize} />
-              ),
-            )}
+          <div className={cn('mt-1 flex min-h-[7rem] items-end', CARD_ROW)}>
+            {game.dealer.map((card, i) => (
+              <div key={cardKey(card, i)} style={cardGap(i, game.dealer.length, '0.5rem')}>
+                {/* The hole card stays down until the dealer plays — the one
+                    piece of information the house is entitled to keep. */}
+                {i === 1 && !settled ? (
+                  <PlayingCard faceDown size={cardSize} />
+                ) : (
+                  <DealtCard index={i} card={card} size={cardSize} />
+                )}
+              </div>
+            ))}
           </div>
         </div>
 
@@ -419,30 +421,53 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max)
 }
 
+/**
+ * A card's key in its row. The position is part of it because rank and suit are
+ * not unique here: a six-deck shoe can deal the same card twice to one hand, and
+ * two children with one key leave React holding cards it never takes away. They
+ * stayed on the table for the hands after it (Will, 2026-12-28).
+ */
+const cardKey = (card: Card, i: number) => `${i}-${card.rank}${card.suit}`
+
+/** A row of `board` cards, which says how wide one is so `cardGap` can count. */
+const CARD_ROW = '[--card:18vw] sm:[--card:5rem]'
+
+/**
+ * The space before card `i` of `count`: `gap`, or as much overlap as it takes to
+ * keep the row on the screen. Either side of the table can run to seven or more.
+ */
+function cardGap(i: number, count: number, gap: string): React.CSSProperties | undefined {
+  if (i === 0) return undefined
+  return { marginLeft: `min(${gap}, (100vw - 3rem - ${count} * var(--card)) / ${count - 1})` }
+}
+
 /** Your hand: cards, total, stake, and how it finished. */
 function HeroHand({ hand, size }: { hand: BlackjackHand; size: CardSize }) {
   const money = useMoney()
   const value = handValue(hand.cards)
+  const fanned = hand.cards.length > 3
 
   return (
     <div className="flex flex-col items-center gap-1.5 px-3 py-2">
       {/* Laid out flat like the poker hero's, until a hand runs long. Blackjack
           is the one game here where a holding can reach five or six cards, and
           at that point a phone has to overlap them or they leave the screen. */}
-      <div className={cn('flex items-end', hand.cards.length > 3 ? '-space-x-6' : 'gap-2')}>
+      <div className={cn('flex items-end', CARD_ROW)}>
         {hand.cards.map((card, i) => (
-          <DealtCard
-            key={`${card.rank}${card.suit}`}
-            index={i}
-            card={card}
-            size={size}
-            // The tilt only comes out when the cards are overlapping, for the
-            // same reason the poker hero's does: it reads as a fan held in a
-            // hand, and on a flat row it just looks crooked.
-            className={cn(
-              hand.cards.length > 3 && (i % 2 === 0 ? '-rotate-3' : 'translate-y-1 rotate-2'),
-            )}
-          />
+          <div
+            key={cardKey(card, i)}
+            style={cardGap(i, hand.cards.length, fanned ? '-1.5rem' : '0.5rem')}
+          >
+            <DealtCard
+              index={i}
+              card={card}
+              size={size}
+              // The tilt only comes out when the cards are overlapping, for the
+              // same reason the poker hero's does: it reads as a fan held in a
+              // hand, and on a flat row it just looks crooked.
+              className={cn(fanned && (i % 2 === 0 ? '-rotate-3' : 'translate-y-1 rotate-2'))}
+            />
+          </div>
         ))}
       </div>
       <span className="text-xs tabular-nums text-muted-foreground">
