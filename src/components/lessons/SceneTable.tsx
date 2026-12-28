@@ -60,14 +60,15 @@ export function SceneTable({
   revealed = [],
   dim = false,
   row = false,
+  pot: middle,
 }: {
   state: HandState
   /** Every seat but yours. */
-  faces: Partial<Record<SeatId, SeatFace>>
+  faces: Partial<Record<string, SeatFace>>
   /** Show every seat's position. */
   labels?: boolean
   /** Whose turn it is to speak or act: their avatar wears the table's ring. */
-  speaking?: SeatId | null
+  speaking?: string | null
   /** What is said, under the board. */
   talk: React.ReactNode
   /** The seats are the answer: tapping one picks it. */
@@ -80,6 +81,8 @@ export function SceneTable({
   dim?: boolean
   /** The phone's layout at any size: seats in a row. For a table drawn inside a page rather than as one. */
   row?: boolean
+  /** The pot, for a hand rebuilt from its record, which does not keep who put what in. */
+  pot?: number
 }) {
   const isMobile = useIsMobile()
   // **Compact is narrow *or* short.** The arc needs about 26rem of height to
@@ -120,7 +123,7 @@ export function SceneTable({
   const opponents = state.players.slice(1)
   const positions = opponentPositions(opponents.length)
   const buttonId = state.players[state.buttonIndex]?.id
-  const pot = state.street === 'complete' ? 0 : potSize(state)
+  const pot = middle ?? (state.street === 'complete' ? 0 : potSize(state))
 
   const badge = (seat: SeatId) => {
     const isMarked = marked === seat
@@ -279,7 +282,7 @@ export function SceneTable({
                   isButton={buttonId === hero.id}
                   folded={hero.status === 'folded'}
                   badge={badge(heroSeat)}
-                  active={speaking === heroSeat}
+                  active={speaking === hero.id}
                   pickable={pickable}
                   onPick={() => onPick?.(heroSeat)}
                 />
@@ -299,7 +302,7 @@ export function SceneTable({
                     isButton={buttonId === hero.id}
                     folded={hero.status === 'folded'}
                     badge={badge(heroSeat)}
-                    active={speaking === heroSeat}
+                    active={speaking === hero.id}
                     pickable={pickable}
                     onPick={() => onPick?.(heroSeat)}
                   />

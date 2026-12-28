@@ -26,6 +26,7 @@ import {
   MAX_STACK,
   MIN_STACK,
   nashFor,
+  type ShoveCallSpot,
   type ShoveSeat,
 } from '@/lib/drills/shoveRange'
 import type { Rng } from '../cards'
@@ -91,6 +92,37 @@ export function firstInSpot(
     effectiveBb: Math.min(total(me), biggestBehind) / bb,
     totalChips: total(me),
   }
+}
+
+/**
+ * When `id` has yet to act before the flop and exactly one player is in ahead
+ * of them, all in with a raise the shove chart covers (fifteen big blinds or
+ * fewer at the smaller of the two stacks, six seats or fewer): the spot as the
+ * chart names it, for `shoveCall`. Null otherwise.
+ *
+ * Read off the action log rather than `hasActed`, so players who folded in
+ * between do not matter and a caller in between does. Not a Mystery Card hand:
+ * the chart is for two cards the player can see.
+ */
+export function facingShoveSpot(state: HandState, id: string): ShoveCallSpot | null {
+  if (state.street !== 'preflop' || state.variant !== 'holdem' || state.mystery) return null
+  const order = preflopOrder(state)
+  const me = order.find((p) => p.id === id)
+  if (!me || order.length > 6) return null
+  const acted = (state.actions ?? []).filter((a) => a.street === 'preflop')
+  if (acted.some((a) => a.playerId === id)) return null
+  const inAhead = acted.filter((a) => a.type !== 'fold')
+  if (inAhead.length !== 1) return null
+  const [only] = inAhead
+  const them = order.find((p) => p.id === only.playerId)
+  if (!them || them.status !== 'allin' || (only.type !== 'raise' && only.type !== 'bet'))
+    return null
+  const shover = chartSeat(order, them.id)
+  if (!shover) return null
+  const effectiveBb = Math.min(total(me), total(them)) / Math.max(state.bigBlind, 1)
+  if (effectiveBb > MAX_STACK + 0.5) return null
+  const seat = seatOf(order, id)
+  return behind(shover).includes(seat) ? { shover, seat, effectiveBb } : null
 }
 
 /**

@@ -1,12 +1,14 @@
 import { generateBetOrCheck } from './betOrCheck'
 import { generateRiverCall } from './callingTheRiver'
 import { generateCountYourOuts } from './countYourOuts'
+import { generateFacingRaise } from './facingRaise'
 import { generateHandStrength } from './handStrength'
 import { generateOpenOrFold } from './openOrFold'
 import { generatePotOdds } from './potOdds'
 import { generateShoveOrFold } from './shoveOrFold'
 import type { Drill, DrillKindId, Generated, Grade } from './types'
 import { generateWhatsYourHand } from './whatsYourHand'
+import { generateWhenToCheck } from './whenToCheck'
 import { generateWhichFivePlay } from './whichFivePlay'
 import { generateWhichHandWins } from './whichHandWins'
 
@@ -49,6 +51,8 @@ const GENERATORS: Record<DrillKindId, (seed: number) => Generated> = {
   'open-or-fold': generateOpenOrFold,
   'bet-or-check': generateBetOrCheck,
   'shove-or-fold': generateShoveOrFold,
+  'facing-a-raise': generateFacingRaise,
+  'when-to-check': generateWhenToCheck,
 }
 
 /**
@@ -171,6 +175,8 @@ export const AIM_BAND = 80
  * | `open-or-fold`     | 0.02 | 16 | 0.3 ms |
  * | `bet-or-check`     | 2.1  | 12 | 25 ms |
  * | `shove-or-fold`    | 0.4  | 16 | 6.4 ms |
+ * | `when-to-check`    | 13   | 5  | 65 ms |
+ * | `facing-a-raise`   | 0.05 | 16 | 0.8 ms |
  *
  * The last two measured on 2026-09-24, over 3,000 seeds each, rejected seeds
  * included. `bet-or-check` is cheaper per spot than the river call because it
@@ -207,6 +213,8 @@ export const AIM_SAMPLE: Record<DrillKindId, number> = {
   'open-or-fold': 16,
   'bet-or-check': 12,
   'shove-or-fold': 16,
+  'facing-a-raise': 16,
+  'when-to-check': 5,
 }
 
 /**

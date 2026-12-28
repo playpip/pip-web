@@ -338,6 +338,7 @@ export function Answer({
   state,
   wide = false,
   numeric = false,
+  compact = false,
   onPick,
   children,
 }: {
@@ -356,6 +357,8 @@ export function Answer({
    * button grows a second storey (Will, 2026-09-21).
    */
   numeric?: boolean
+  /** One of many short ones in a single row: no wider than it has to be. */
+  compact?: boolean
   onPick: () => void
   children?: React.ReactNode
 }) {
@@ -367,7 +370,8 @@ export function Answer({
       disabled={settled}
       aria-label={spoken ?? label}
       className={cn(
-        'relative flex min-h-[3.25rem] items-center justify-center gap-2 rounded-2xl border px-2 py-3 text-center font-semibold transition @[20rem]:px-4',
+        'relative flex min-h-[3.25rem] items-center justify-center gap-2 rounded-2xl border py-3 text-center font-semibold transition',
+        compact ? 'min-w-fit px-2' : 'px-2 @[20rem]:px-4',
         wide ? 'w-full' : 'flex-1',
         state === 'open' &&
           'border-foreground/15 bg-foreground/[0.03] hover:border-foreground/30 hover:bg-foreground/[0.06] active:scale-[0.97]',
@@ -387,7 +391,14 @@ export function Answer({
           // the corner, so the phrase keeps clear of it rather than flowing
           // under it. Below 20rem of bar (a phone at 150% text) three phrases
           // cannot each have a line, so they wrap rather than spill the button.
-          <span className="px-1 text-base font-semibold text-balance @[20rem]:whitespace-nowrap">
+          <span
+            className={cn(
+              'font-semibold',
+              compact
+                ? 'whitespace-nowrap text-sm @[30rem]:text-base'
+                : 'px-1 text-base text-balance @[20rem]:whitespace-nowrap',
+            )}
+          >
             {label}
           </span>
         ))}
@@ -401,23 +412,50 @@ export function Answer({
 }
 
 /**
+ * "Not sure", under the answers: said before the answer, if at all.
+ *
+ * A right answer and a right guess look the same afterwards, and they are not
+ * the same thing. The end of a pack says which misses you were sure about, and
+ * a guessed mistake comes back sooner. Optional, and it changes no rating.
+ */
+export function NotSure({ on, onToggle }: { on: boolean; onToggle: () => void }) {
+  return (
+    <div className="flex justify-center pt-1">
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-pressed={on}
+        className={cn(
+          'flex min-h-9 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition motion-reduce:transition-none',
+          on
+            ? 'bg-foreground/[0.08] text-foreground'
+            : 'text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground',
+        )}
+      >
+        {on && <Check className="size-3.5" />}
+        Not sure
+      </button>
+    </div>
+  )
+}
+
+/**
  * The button that deals the next one. The table's own primary, in the table's
  * own place, so the rhythm of a drill is the rhythm of a hand.
+ *
+ * **It is just there: no fade in.** It takes the place of the answer you have
+ * your finger on, so fading it up from nothing blanked that spot and then
+ * filled it with white, which read as the button flashing (Will, 2026-12-27).
  */
 export function NextButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <Calm>
-      <motion.button
-        type="button"
-        initial={{ opacity: 0, y: 6 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.2, ease: 'easeOut' }}
-        onClick={onClick}
-        className="w-full rounded-2xl bg-primary py-4 text-base font-semibold text-primary-foreground transition hover:bg-primary/90 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
-      >
-        {label}
-      </motion.button>
-    </Calm>
+    <button
+      type="button"
+      onClick={onClick}
+      className="w-full rounded-2xl bg-primary py-4 text-base font-semibold text-primary-foreground transition hover:bg-primary/90 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
+    >
+      {label}
+    </button>
   )
 }
 

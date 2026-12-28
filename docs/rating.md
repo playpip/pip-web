@@ -433,8 +433,9 @@ shrinks each time you sit down, and the rating is only earned.
 **Tapping the big number swaps it with the Roll** (Will, 2026-11-30), with a short slide, and
 the choice is kept on the device (`lib/homeNumber`, `pip.homeNumber`). Whichever is not big
 sits in the quiet row beside the streak, with its own "today". Both faces are stacked in one grid cell
-and cross-fade, so a swap never moves what is below. The big Roll has its peak under
-it, the way the rating has its band and peak. The sparkline is short (10rem, last 30 points).
+and cross-fade, so a swap moves what is below only when one number has a line and the other has none. The big Roll has its peak under
+it, the way the rating has its band and peak. The sparkline is short (10rem, last 30 points). A
+number with no line yet keeps no space for one (Will, 2026-12-27).
 
 - No decisions yet: **Unrated**, "Rated after 50 more hands".
 - Provisional: the number, a Provisional pill, "Rated after N more hands".

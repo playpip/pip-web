@@ -116,6 +116,11 @@ and Invite friends in a room's lobby.
   button; Remove, Block and Report wait behind "…".
 - **Inbox:** games first, as cards with the room's venue (challenges and invites carry
   `venue` in their payload), then friend requests still waiting on you, then the rest.
+  An invite outlives its game (30 days against a few), so the tab asks the room server about
+  each one first (`inviteEnds`): a game that is over, or a slow one that started without you,
+  goes under Earlier with no Join. Swiping a card or a row left (`SwipeToClear`: a short swipe shows
+  Delete, a long one does it), the X beside a mouse, and Clear all under Earlier take notices out
+  on every device (`clear_notifications`, 2026-12-27); a friend request is answered instead.
   `my_notifications` returns where you stand with each sender now, so a request already
   answered is not asked again.
 

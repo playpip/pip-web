@@ -456,6 +456,11 @@ export function readNotices(ids?: number[]): Promise<Result<null>> {
   return rpc('read_notifications', { p_ids: ids ?? null })
 }
 
+/** Take these out of your inbox, on every device. */
+export function clearNotices(ids: number[]): Promise<Result<null>> {
+  return rpc('clear_notifications', { p_ids: ids })
+}
+
 /** Calls `onChange` when a notification of yours arrives or changes, until stopped. */
 export async function watchNotices(onChange: () => void): Promise<() => void> {
   const sb = await client()

@@ -184,7 +184,9 @@ export function PlayingCard({
         s.h,
         s.pad,
         s.r,
-        'relative bg-cardface flex flex-col justify-between select-none',
+        // `text-left` is said out loud because a card is often inside a <button>,
+        // which centres its text, and the index belongs in the corner.
+        'relative bg-cardface flex flex-col justify-between text-left select-none',
         // Soft shadow in light mode; deeper shadow on the dark table.
         'shadow-sm shadow-black/10 dark:shadow-lg dark:shadow-black/40',
         className,

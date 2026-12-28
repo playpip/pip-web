@@ -3,13 +3,18 @@
 import Link from 'next/link'
 import { motion } from 'framer-motion'
 import { useRouter } from 'next/navigation'
-import { ArrowRight, Calculator, Target } from 'lucide-react'
+import { ArrowRight, Calculator, Lock, RotateCcw, Target } from 'lucide-react'
 import { CourseShelf } from '@/components/learn/CourseShelf'
+import { MistakesReady } from '@/components/mistakes/MistakesReady'
 import { PageShell } from '@/components/PageShell'
 import { InApp } from '@/components/learn/place'
 import { PlayerAvatar } from '@/components/PlayerAvatar'
 import { characterById } from '@/config/cast'
+import { MISTAKES_DRILL } from '@/config/drills'
+import { included, membershipFor } from '@/config/membership'
 import { sound } from '@/lib/sound'
+import { useHydrated } from '@/lib/useHydrated'
+import { useEntitlement, useMembership } from '@/store/entitlement'
 
 // `/game/learn`: Webb's shelf inside the app, with the sidebar. The same
 // course as /learn, which stays the public page a search lands on; this one
@@ -19,11 +24,14 @@ function DoCard({
   href,
   icon: Icon,
   title,
+  aside,
   children,
 }: {
   href: string
   icon: typeof Calculator
   title: string
+  /** Beside the title, at the far end: a count, or a padlock. */
+  aside?: React.ReactNode
   children: React.ReactNode
 }) {
   return (
@@ -36,9 +44,39 @@ function DoCard({
       <h3 className="mt-3 flex items-center gap-1.5 font-semibold tracking-tight">
         {title}
         <ArrowRight className="size-4 shrink-0 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-foreground" />
+        {aside && <span className="ml-auto">{aside}</span>}
       </h3>
       <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{children}</p>
     </Link>
+  )
+}
+
+/**
+ * Your mistakes, first of the things to do: it draws on every level, so it sits
+ * beside the course and not in it. In the app only; a visitor to /learn has none.
+ */
+function MistakesCard() {
+  const hydrated = useHydrated()
+  const member = useEntitlement()
+  const known = useMembership((s) => s.checked)
+  const allowed = included(MISTAKES_DRILL, member)
+  const gated = known && !allowed
+  return (
+    <DoCard
+      href={gated ? membershipFor('drills') : MISTAKES_DRILL.href}
+      icon={RotateCcw}
+      title={MISTAKES_DRILL.title}
+      aside={
+        gated ? (
+          <Lock className="size-4 text-muted-foreground" />
+        ) : (
+          hydrated && allowed && <MistakesReady />
+        )
+      }
+    >
+      {MISTAKES_DRILL.blurb}
+      {gated && ' Comes with the membership.'}
+    </DoCard>
   )
 }
 
@@ -69,6 +107,7 @@ export default function Page() {
             <CourseShelf />
           </InApp>
           <section className="grid gap-4 @2xl:grid-cols-2 @5xl:sticky @5xl:top-6 @5xl:grid-cols-1">
+            <MistakesCard />
             <DoCard href="/game/drills" icon={Target} title="Drills">
               One question at a time, dealt fresh and marked by the engine.
             </DoCard>

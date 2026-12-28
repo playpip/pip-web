@@ -2,6 +2,7 @@
 
 import { MotionConfig, motion } from 'framer-motion'
 import { pct } from '@/config/potOdds'
+import { BET_WINS } from '@/lib/drills/whenToCheck'
 import { cn } from '@/lib/utils'
 import { CALL_SHARES } from '@/lib/drills/valueRange'
 import { CardLesson, type LessonCard, Prose } from './CardLesson'
@@ -180,12 +181,93 @@ function LineCard() {
   )
 }
 
+/** The turn's first card: what a check does for you. */
+function FreeCardCard() {
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-2 text-center">
+        <div className="rounded-2xl bg-emerald-500/10 px-3 py-3 ring-1 ring-emerald-500/30">
+          <div className="text-2xs uppercase tracking-[0.18em] text-muted-foreground">Check</div>
+          <div className="mt-1 text-sm font-semibold">The last card is free</div>
+          <div className="text-2xs text-muted-foreground">The pot stays as it is</div>
+        </div>
+        <div className="rounded-2xl bg-foreground/[0.04] px-3 py-3">
+          <div className="text-2xs uppercase tracking-[0.18em] text-muted-foreground">Bet</div>
+          <div className="mt-1 text-sm font-semibold">You pay to see it</div>
+          <div className="text-2xs text-muted-foreground">More, if they raise</div>
+        </div>
+      </div>
+      <Prose>
+        <p>
+          Nobody has bet, and there is one card to come. A check is not giving up. It lets you{' '}
+          <strong>see the last card for nothing</strong>, and you can still win the pot.
+        </p>
+        <p>
+          That is worth most when your hand is not good enough yet: a draw, a small pair, or nothing
+          at all.
+        </p>
+      </Prose>
+    </>
+  )
+}
+
+/** The turn's second card: the question to ask. */
+function IfTheyCallCard() {
+  return (
+    <Prose>
+      <p>
+        Before you bet, ask one thing: <strong>if they call, how often do I win?</strong>
+      </p>
+      <p>
+        The hands that fold are mostly ones you were beating. The hands that call have a pair or
+        better, so your second pair is up against the hands that beat it. The bet makes the pot
+        bigger exactly when you are behind.
+      </p>
+      <p>So check the middling hands. They win their share at the end without paying for it.</p>
+    </Prose>
+  )
+}
+
+/** The turn's third card: when to bet. */
+function WhenToBetCard() {
+  const wins = Math.round(BET_WINS * 100)
+  return (
+    <Prose>
+      <p>
+        Bet the hands that win <strong>at least {wins}% of the time when they are called</strong>:
+        two pair, three of a kind, a straight or a flush, most of the time. Worse hands pay you, and
+        a hand that is drawing pays to draw.
+      </p>
+      <p>
+        We played these spots out thousands of times at Pip’s tougher tables. Above {wins}% the bet
+        made more. Below it, checking did as well or better, because a good hand that checks is
+        often paid on the last card.
+      </p>
+      <p>
+        Between a clear check and a clear bet, like one good pair, it depends on who you are
+        playing. The drill does not ask you those.
+      </p>
+    </Prose>
+  )
+}
+
+const TURN_CARDS: readonly LessonCard[] = [
+  { title: 'A check is free', body: FreeCardCard },
+  { title: 'If they call', body: IfTheyCallCard },
+  { title: 'When to bet', body: WhenToBetCard },
+]
+
 const CARDS: readonly LessonCard[] = [
   { title: 'Who pays you', body: WhyCard },
   { title: 'What calls', body: WhoCard },
   { title: 'More than half', body: LineCard },
 ]
 
-export function BetLesson({ onDone }: { onDone: () => void }) {
-  return <CardLesson name="Bet or check" cards={CARDS} onDone={onDone} />
+/** The lesson before a bet-or-check pack: the river's, or the turn's. */
+export function BetLesson({ turn, onDone }: { turn: boolean; onDone: () => void }) {
+  return turn ? (
+    <CardLesson name="When to check" cards={TURN_CARDS} onDone={onDone} />
+  ) : (
+    <CardLesson name="Bet or check" cards={CARDS} onDone={onDone} />
+  )
 }

@@ -10,7 +10,8 @@
  * whole screen.
  *
  * The rows are the same ones the rail had: your cards, what the hand did to
- * your stack, and a dot for the worst thing the price found in it.
+ * your stack, and a dot for its worst mistake, by the same verdicts
+ * the count above the list adds up.
  */
 
 import { Download } from 'lucide-react'
@@ -25,10 +26,9 @@ import Link from 'next/link'
 import { PlayingCard } from '@/components/PlayingCard'
 import { membershipFor } from '@/config/membership'
 import { useMemo } from 'react'
-import { GRADE_DOTS } from './GradeChip'
-import { isMistake } from '@/lib/review/grade'
-import { handGrade, tallySession, type ReviewHand, type ReviewSession } from '@/lib/review/session'
-import { countMoves } from '@/lib/review/heroMove'
+import { VERDICT_DOTS } from './GradeChip'
+import { tallySession, type ReviewHand, type ReviewSession } from '@/lib/review/session'
+import { countMoves, handVerdict, hasMistake } from '@/lib/review/heroMove'
 import { highlightsOf, PICKED_HIGHLIGHTS } from '@/lib/review/highlights'
 import { useHandExport } from '@/lib/useHandExport'
 import { outcomeLine } from '@/lib/review/summary'
@@ -44,7 +44,7 @@ const FILTERS: { id: HandFilter; label: string }[] = [
 ]
 
 export function matchesFilter(hand: ReviewHand, filter: HandFilter): boolean {
-  if (filter === 'mistakes') return hand.decisions.some((d) => isMistake(d.grade))
+  if (filter === 'mistakes') return hasMistake(hand)
   if (filter === 'showdowns') {
     return hand.record.reveals.some((r) => r.playerId !== 'hero' && r.handName)
   }
@@ -157,7 +157,7 @@ export function HandPicker({
           {rows.map(({ hand, index }) => {
             const hero = hand.record.reveals.find((r) => r.playerId === 'hero')
             const delta = hand.record.heroDelta ?? 0
-            const grade = handGrade(hand)
+            const verdict = handVerdict(hand)
             return (
               <button
                 key={index}
@@ -194,8 +194,8 @@ export function HandPicker({
                   {money(delta)}
                 </span>
                 <span className="flex w-2 shrink-0 justify-center">
-                  {!plain && grade && (
-                    <span className={cn('size-1.5 rounded-full', GRADE_DOTS[grade.grade])} />
+                  {!plain && verdict && (
+                    <span className={cn('size-1.5 rounded-full', VERDICT_DOTS[verdict])} />
                   )}
                 </span>
               </button>
@@ -204,7 +204,7 @@ export function HandPicker({
           {rows.length === 0 && (
             <p className="px-3 py-4 text-sm text-muted-foreground">
               {filter === 'mistakes'
-                ? 'No mistakes in this session’s calls and folds.'
+                ? 'No mistakes in this session.'
                 : 'No hand here reached a showdown you saw.'}
             </p>
           )}

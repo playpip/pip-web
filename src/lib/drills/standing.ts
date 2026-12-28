@@ -1,5 +1,6 @@
 import type { DrillKindId } from './types'
 import {
+  type FacingShape,
   type FiveShape,
   type OpenShape,
   type OutsShape,
@@ -10,7 +11,9 @@ import {
   type ShoveShape,
   type SpotKind,
   type StrengthShape,
+  type TurnShape,
   type ValueShape,
+  facingDifficulty,
   fiveDifficulty,
   openDifficulty,
   outsDifficulty,
@@ -21,6 +24,7 @@ import {
   shoveDifficulty,
   spotDifficulty,
   strengthDifficulty,
+  turnDifficulty,
   valueDifficulty,
 } from './rating'
 
@@ -262,6 +266,32 @@ const SHOVE_OR_FOLD: SpotShape[] = [
   shoveShape('thin-shove', 'the closest shoves and folds'),
 ]
 
+const facingShape = (settledBy: FacingShape, label: string): SpotShape => ({
+  settledBy,
+  label,
+  rating: facingDifficulty(settledBy),
+})
+
+/** The shapes "facing a raise" deals, easiest first: what decides the answer. */
+const FACING_A_RAISE: SpotShape[] = [
+  facingShape('any-raise', 'hands that play the same against any raise'),
+  facingShape('raiser-decides', 'hands that depend on who raised'),
+  facingShape('habit-is-wrong', 'hands that look like the other answer'),
+]
+
+const turnShape = (settledBy: TurnShape, label: string): SpotShape => ({
+  settledBy,
+  label,
+  rating: turnDifficulty(settledBy),
+})
+
+/** The shapes "when to check" deals, easiest first: how far apart the two are. */
+const WHEN_TO_CHECK: SpotShape[] = [
+  turnShape('clear-turn', 'clear turn bets and checks'),
+  turnShape('close-turn', 'close turn bets and checks'),
+  turnShape('thin-turn', 'the closest turn bets and checks'),
+]
+
 /**
  * Every kind's ladder, or an explicit `null` for a kind that has none.
  *
@@ -282,6 +312,8 @@ const LADDERS: Record<DrillKindId, SpotShape[] | null> = {
   'open-or-fold': OPEN_OR_FOLD,
   'bet-or-check': BET_OR_CHECK,
   'shove-or-fold': SHOVE_OR_FOLD,
+  'facing-a-raise': FACING_A_RAISE,
+  'when-to-check': WHEN_TO_CHECK,
 }
 
 /** The shapes this kind deals, easiest first, or null if it has no ladder. */

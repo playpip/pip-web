@@ -1,6 +1,6 @@
 {
   "name": "clean-poker",
-  "version": "1.78.2",
+  "version": "1.78.10",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@11.0.9",
@@ -34,6 +34,9 @@
     "accuracy-sim": "tsx scripts/accuracy-sim.ts",
     "rating-calibrate": "tsx scripts/rating-calibrate.ts",
     "limp-cost": "tsx scripts/limp-cost.ts",
+    "raise-cost": "tsx scripts/raise-cost.ts",
+    "turn-calls": "tsx scripts/turn-calls.ts",
+    "turn-checks": "tsx scripts/turn-checks.ts",
     "replay-grade": "tsx scripts/replay-grade.ts",
     "play-it-out-cost": "tsx scripts/play-it-out-cost.ts",
     "shove-chart": "tsx scripts/shove-chart.ts",
@@ -47,6 +50,7 @@
     "ai-bench": "tsx scripts/ai-bench.ts",
     "persona-stats": "tsx scripts/persona-stats.ts",
     "win-read": "tsx scripts/win-read.ts",
+    "win-read-preflop": "tsx scripts/win-read-preflop.ts",
     "cash-sim": "tsx scripts/cash-sim.ts",
     "art": "tsx scripts/art/render.ts",
     "build:ios": "cd mobile && npx eas-cli@latest build --platform ios --profile production --auto-submit"

@@ -107,6 +107,20 @@ export const DRILL_KINDS: DrillKind[] = [
     boardCards: 0,
     membersOnly: true,
   },
+  // **Facing a raise** (2026-12-27). Open-or-fold's next question: somebody got
+  // there first, so fold, call or re-raise. A kind of its own because its answer
+  // key is: the opening chart has nothing to say once there is a raise in
+  // (config/facingRaise). Three answers and somebody else's seat to read put it
+  // one step up. The membership's, like the pack it follows, flagged in the
+  // commit that registers it (rule #8).
+  {
+    id: 'facing-a-raise',
+    title: 'Facing a raise',
+    blurb: 'Somebody raised before you. Look at who it was: fold, call or re-raise?',
+    question: 'Somebody has raised. Fold, call or re-raise?',
+    boardCards: 0,
+    membersOnly: true,
+  },
   {
     id: 'which-hand-wins',
     title: 'Which hand wins?',
@@ -176,6 +190,20 @@ export const DRILL_KINDS: DrillKind[] = [
     boardCards: 5,
     membersOnly: true,
   },
+  // **When to check** (2026-12-28, Will: "a lesson and drill on when to check").
+  // The turn, checked to you, with a card to come: bet it or take the card. A
+  // kind beside bet-or-check because its answer key is another thing: every
+  // river dealt against every hand they could have, folds and all
+  // (lib/drills/turnRange), and not only the hands that pay. It prices a hand,
+  // so it is the membership's, flagged in the commit that registers it.
+  {
+    id: 'when-to-check',
+    title: 'When to check',
+    blurb: 'It is checked to you with one card still to come. Bet, or see it for free?',
+    question: 'It is checked to you on the turn. Bet or check?',
+    boardCards: 4,
+    membersOnly: true,
+  },
   // **The first practice pack, and a kind rather than a mode** (2026-09-23). A
   // short lesson, then spots, graded like every kind here. It is registered
   // rather than hung off `pot-odds` the way play-it-out is (technology#86)
@@ -238,6 +266,43 @@ export const BET_PACK_ID = 'bet-or-check' satisfies DrillKindId
 export const SHOVE_PACK_ID = 'shove-or-fold' satisfies DrillKindId
 
 /**
+ * The facing-a-raise pack's id, and its route is `/game/drills/${FACING_PACK_ID}`.
+ *
+ * **Stable for the same reasons as {@link RIVER_PACK_ID}**. Rename the title
+ * freely; never this.
+ */
+export const FACING_PACK_ID = 'facing-a-raise' satisfies DrillKindId
+
+/**
+ * The when-to-check pack's id, and its route is `/game/drills/${CHECK_PACK_ID}`.
+ *
+ * **Stable for the same reasons as {@link RIVER_PACK_ID}**: the lesson of the
+ * same name hands into it. Rename the title freely; never this.
+ */
+export const CHECK_PACK_ID = 'when-to-check' satisfies DrillKindId
+
+/**
+ * Your mistakes: the drill made out of your own games (lib/mistakes).
+ *
+ * **Not a {@link DrillKind}.** A kind is a generator with a ladder and a
+ * rating, and these spots are not generated: they are the hands you played, and
+ * a rating of them would only measure which mistakes you happened to make. So
+ * it has its own route and its own place at the top of the shelf, and nothing
+ * that walks the registry has to make an exception for it.
+ *
+ * It reads your play across games, so it is the membership's, like the report.
+ * Mistakes are kept for everybody, so the deck is not empty on the day somebody
+ * joins; playing the ones from the game you just finished is part of that
+ * game's review, and as free as the review is.
+ */
+export const MISTAKES_DRILL: MembersOnly & { title: string; blurb: string; href: string } = {
+  title: 'Your mistakes',
+  blurb: 'Mistakes from your own games, asked again until you get them right.',
+  href: '/game/drills/your-mistakes',
+  membersOnly: true,
+}
+
+/**
  * May this player open this kind?
  *
  * One function, read by the room and by the screen, so the two cannot come to
@@ -281,14 +346,16 @@ export const SAMPLED_DRILLS: readonly DrillKindId[] = [
   'pot-odds',
   'hand-strength',
   OPEN_PACK_ID,
+  FACING_PACK_ID,
   SHOVE_PACK_ID,
   BET_PACK_ID,
+  CHECK_PACK_ID,
 ]
 
 /**
  * Where a tap on a locked drill goes: `/membership`, opened on its feature and
  * naming the kind. Calling the river is a feature of its own; every other paid
- * kind is "Every drill", whose blurb lists nine of them, so the page also says
+ * kind is "Every drill", whose blurb lists them all, so the page also says
  * which one was tapped (`tappedDrill`).
  */
 export function membershipForDrill(kind: DrillKindId): string {

@@ -22,12 +22,13 @@ import {
   Holding,
   LockedAnswers,
   NextButton,
+  NotSure,
   Pot,
   TalkLine,
 } from './felt'
 import { RangeStrip, RiverLesson } from './RiverLesson'
 import { Opponent, opponentFor } from './riverSeat'
-import { PackProgress, PackSummary } from './pack'
+import { PackProgress, type PackResult, PackSummary } from './pack'
 
 /**
  * Calling the river, the first practice pack: a short lesson, then ten spots.
@@ -90,7 +91,7 @@ export function RiverPack({
     allowed && progress.answered === 0 ? 'lesson' : 'spots',
   )
   const [pack, setPack] = useState(0)
-  const [results, setResults] = useState<boolean[]>([])
+  const [results, setResults] = useState<PackResult[]>([])
   const [plan, setPlan] = useState(riverPlan)
   const [ratingAtStart, setRatingAtStart] = useState(progress.rating)
 
@@ -135,7 +136,7 @@ export function RiverPack({
             run={run}
             setRun={setRun}
             onRated={onRated}
-            onAnswered={(correct) => setResults((r) => [...r, correct])}
+            onAnswered={(result) => setResults((r) => [...r, result])}
             onFinished={() => {
               sound.play('turn')
               setPhase('done')
@@ -170,7 +171,7 @@ function Spot({
   run: number
   setRun: (run: number) => void
   onRated: (delta: number | null) => void
-  onAnswered: (correct: boolean) => void
+  onAnswered: (result: PackResult) => void
   onFinished: () => void
 }) {
   const router = useRouter()
@@ -199,6 +200,7 @@ function Spot({
       : nextDrill(RIVER_PACK_ID, randomSeed(), aim()),
   )
   const [picked, setPicked] = useState<string | null>(null)
+  const [unsure, setUnsure] = useState(false)
   const grade = picked === null ? null : gradeDrill(drill, picked)
   const opponent = useMemo(() => opponentFor(drill), [drill])
   const line = drill.line ?? []
@@ -214,11 +216,22 @@ function Spot({
       setRun(next)
       recordDrill(RIVER_PACK_ID, result.correct, result.difficulty, next, drill.settledBy)
       onRated(useProfile.getState().drills[RIVER_PACK_ID].rating - was)
-      onAnswered(result.correct)
+      onAnswered({ correct: result.correct, unsure })
       // The chips first, then the verdict under your thumb.
       sound.play(choiceId === 'call' ? 'call' : 'fold')
     },
-    [drill, picked, allowed, run, setRun, progress.rating, recordDrill, onRated, onAnswered],
+    [
+      drill,
+      picked,
+      allowed,
+      run,
+      setRun,
+      progress.rating,
+      recordDrill,
+      onRated,
+      onAnswered,
+      unsure,
+    ],
   )
 
   const onward = useCallback(() => {
@@ -227,6 +240,7 @@ function Spot({
       return
     }
     setPicked(null)
+    setUnsure(false)
     onRated(null)
     setDrill(dealPlanned(RIVER_PACK_ID, plan[answered] ?? 'call', aim(), randomSeed))
     sound.play('deal')
@@ -243,6 +257,7 @@ function Spot({
         }
         return
       }
+      if (key === 'n') setUnsure((on) => !on)
       const byKey: Record<string, string> = { f: 'fold', '1': 'fold', c: 'call', '2': 'call' }
       const choice = byKey[key]
       if (choice) {
@@ -323,16 +338,19 @@ function Spot({
             onClick={onward}
           />
         ) : (
-          <div className="grid grid-cols-2 gap-2">
-            <Answer label="Fold" shortcut="1" state="open" onPick={() => pick('fold')} />
-            <Answer
-              label={`Call ${formatChips(stakes?.toCall ?? 0)}`}
-              spoken={`Call ${formatChips(stakes?.toCall ?? 0)} chips`}
-              shortcut="2"
-              state="open"
-              onPick={() => pick('call')}
-            />
-          </div>
+          <>
+            <div className="grid grid-cols-2 gap-2">
+              <Answer label="Fold" shortcut="1" state="open" onPick={() => pick('fold')} />
+              <Answer
+                label={`Call ${formatChips(stakes?.toCall ?? 0)}`}
+                spoken={`Call ${formatChips(stakes?.toCall ?? 0)} chips`}
+                shortcut="2"
+                state="open"
+                onPick={() => pick('call')}
+              />
+            </div>
+            <NotSure on={unsure} onToggle={() => setUnsure((on) => !on)} />
+          </>
         )}
       </ActionBar>
     </>

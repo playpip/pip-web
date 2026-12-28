@@ -11,6 +11,7 @@ import { cardOf } from '@/lib/social/card'
 import {
   type MyProfile,
   type Notice,
+  clearNotices,
   ensureMyProfile,
   myNotices,
   readMyProfile,
@@ -40,6 +41,8 @@ interface SocialState {
   loadNotices: () => Promise<void>
   /** Mark these read here and on the server, or with no ids, everything. */
   markRead: (ids?: number[]) => void
+  /** Take these out of the inbox, here at once and on the server. */
+  clear: (ids: number[]) => void
 }
 
 let started = false
@@ -164,5 +167,16 @@ export const useSocial = create<SocialState>()((set, get) => ({
     const next = notices.map((n) => (marks(n) ? { ...n, read: true } : n))
     set({ notices: next, unread: next.filter((n) => !n.read).length })
     void readNotices(ids)
+  },
+
+  clear: (ids) => {
+    const { notices } = get()
+    if (!notices || ids.length === 0) return
+    const next = notices.filter((n) => !ids.includes(n.id))
+    set({ notices: next, unread: next.filter((n) => !n.read).length })
+    // Not cleared after all: show what the server still has.
+    void clearNotices(ids).then((r) => {
+      if (!r.ok) void get().loadNotices()
+    })
   },
 }))

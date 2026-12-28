@@ -13,7 +13,11 @@ import { requiredEquity } from '@/config/potOdds'
 import { characterById } from '@/config/cast'
 import { RIVER_MARGIN } from '@/lib/drills/callingTheRiver'
 import { BLUFF_WEIGHTS, count, riverRange, weigh } from '@/lib/drills/riverRange'
+import { valueAnswer } from '@/lib/drills/betOrCheck'
+import { matchTurn, turnRange, turnVerdict } from '@/lib/drills/turnRange'
 import { UNSEEN } from '@/lib/drills/turnSpot'
+import { countAgainst, valueBand } from '@/lib/drills/valueRange'
+import { turnAnswer } from '@/lib/drills/whenToCheck'
 import { type Card, SUIT_GLYPH, cardFromString } from '@/lib/poker/cards'
 import { type HandState, potSize } from '@/lib/poker/engine'
 import { evaluateHand } from '@/lib/poker/handEval'
@@ -113,6 +117,11 @@ export type Ask =
    * these bets that makes their call a losing one? Their outs against the price.
    */
   | { kind: 'charge-draw'; against: SeatId; bets: readonly number[]; prompt: string }
+  /**
+   * It is checked to you: bet `bet`, or check? Graded on the turn the way the
+   * when-to-check pack is, and on the river the way bet-or-check is.
+   */
+  | { kind: 'bet-or-check'; bet: number; prompt: string }
 
 /** The asks answered with a seat, which the felt lets you tap. */
 export const SEAT_ASKS: ReadonlySet<Ask['kind']> = new Set(['acts-last', 'acts-first'])
@@ -672,7 +681,74 @@ function reckoned(beat: Beat, ask: Ask, state: HandState): Question {
     }
   }
 
+  if (ask.kind === 'bet-or-check') {
+    if (state.toActIndex !== 0 || state.currentBet > hero.committedThisStreet) {
+      throw new Error(`${beat.id}: it is not your bet to make`)
+    }
+    const { answer, because, more } = betOrCheck(beat, ask.bet, state)
+    return {
+      prompt: ask.prompt,
+      choices: [
+        { id: 'check', label: 'Check' },
+        { id: 'bet', label: `Bet ${ask.bet}` },
+      ],
+      answer,
+      because,
+      more,
+    }
+  }
+
   throw new Error(`${beat.id}: an ask nobody answers`)
+}
+
+/** A share said round a "when they call", which is a range's and not one hand's. */
+const whole = (share: number) => `${Math.round(share * 100)}%`
+
+/** Bet it or check it, against Webb, by whichever pack grades this street. */
+function betOrCheck(beat: Beat, bet: number, state: HandState) {
+  const hole = state.players[0].hole
+  const board = state.community
+  const pot = potSize(state)
+  // A street you bet and he called is a street he paid to see.
+  const yours = lineOf(beat.scene, beat.scene.heroSeat)
+  if (board.length === 4) {
+    const verdict = turnVerdict(
+      matchTurn(hole, board, turnRange(hole, board, yours.flop)),
+      bet,
+      pot,
+    )
+    const answer = turnAnswer(verdict)
+    if (!answer) throw new Error(`${beat.id}: the answer depends on who is calling`)
+    const { called, folds } = verdict.typical
+    return answer === 'check'
+      ? {
+          answer,
+          because: `Check. If I call, you win only about ${whole(called)} of the time.`,
+          more: `I fold about ${whole(folds)} of the hands I can have here, which is not enough to make up for it. Checking costs nothing, and the last card is free.`,
+        }
+      : {
+          answer,
+          because: `Bet. You win about ${whole(called)} of the time when I call, so worse hands are paying you.`,
+          more: `I fold about ${whole(folds)} of the hands I can have here. The rest put another ${bet} in, nearly always behind.`,
+        }
+  }
+  if (board.length !== 5)
+    throw new Error(`${beat.id}: bet or check is asked on the turn or the river`)
+  const { typical, all } = valueBand(
+    countAgainst(hole, board, riverRange(hole, board, yours)),
+    bet,
+    pot,
+  )
+  const answer = valueAnswer({ typical, all })
+  if (!answer) throw new Error(`${beat.id}: the answer depends on who is calling`)
+  return {
+    answer,
+    because:
+      answer === 'check'
+        ? `Check. You beat only ${percent(typical.equity)} of the hands that call ${bet}.`
+        : `Bet. You beat ${percent(typical.equity)} of the hands that call ${bet}.`,
+    more: 'On the river a bet for value has to beat more than half of the hands that call it. The ones that fold were mostly losing to you already.',
+  }
 }
 
 /** Right or not. The question already carries its answer; nothing is recomputed. */

@@ -10,7 +10,14 @@ import { PlayingCard } from '@/components/PlayingCard'
 import { ActionBar, Answer, Dealing, LockedAnswers, NextButton } from '@/components/drills/felt'
 import { drillHref } from '@/components/drills/exit'
 import { characterById } from '@/config/cast'
-import { BET_PACK_ID, OPEN_PACK_ID, RIVER_PACK_ID, SHOVE_PACK_ID, drillKind } from '@/config/drills'
+import {
+  BET_PACK_ID,
+  CHECK_PACK_ID,
+  OPEN_PACK_ID,
+  RIVER_PACK_ID,
+  SHOVE_PACK_ID,
+  drillKind,
+} from '@/config/drills'
 import { type Lesson, canTakeLesson, membershipForLesson, nextLesson } from '@/config/lessons'
 import { type SeatId, seatById } from '@/config/positions'
 import {
@@ -63,7 +70,13 @@ const REGULARS = ['doris', 'ted', 'priya', 'gus', 'marge'] as const
  * The practice packs: ten hands, then a summary. Every other drill kind deals
  * for as long as you like, so the hand-off names the pack's length only for these.
  */
-const PACKS: readonly string[] = [OPEN_PACK_ID, RIVER_PACK_ID, BET_PACK_ID, SHOVE_PACK_ID]
+const PACKS: readonly string[] = [
+  OPEN_PACK_ID,
+  RIVER_PACK_ID,
+  BET_PACK_ID,
+  CHECK_PACK_ID,
+  SHOVE_PACK_ID,
+]
 
 /** How long between one thing happening at the table and the next, in ms. */
 const PACE = 650
@@ -222,6 +235,8 @@ function Beats({ lesson, allowed }: { lesson: Lesson; allowed: boolean }) {
     if (choice) pick(choice)
   }
   const numeric = kind !== undefined && NUMERIC_ASKS.has(kind)
+  // More answers than two short rows hold: that is every seat at the table.
+  const seats = (question?.choices.length ?? 0) > 4
 
   return (
     <>
@@ -256,16 +271,23 @@ function Beats({ lesson, allowed }: { lesson: Lesson; allowed: boolean }) {
           />
         ) : waiting && question ? (
           <div
-            className={cn(
-              'grid gap-2',
-              question.choices.length === 4
-                ? numeric
-                  ? 'grid-cols-4'
-                  : 'grid-cols-2 sm:grid-cols-4'
-                : question.choices.length > 2
-                  ? 'grid-cols-3'
-                  : 'grid-cols-2',
-            )}
+            // The six seats go in one row (Will, 2026-12-27): two rows of three
+            // squeezed everything over them on a phone. All six fit; it only
+            // scrolls where large text leaves them no room.
+            className={
+              seats
+                ? 'flex gap-1.5 overflow-x-auto overscroll-x-contain sm:gap-2'
+                : cn(
+                    'grid gap-2',
+                    question.choices.length === 4
+                      ? numeric
+                        ? 'grid-cols-4'
+                        : 'grid-cols-2 sm:grid-cols-4'
+                      : question.choices.length > 2
+                        ? 'grid-cols-3'
+                        : 'grid-cols-2',
+                  )
+            }
           >
             {question.choices.map((choice, i) => (
               <Answer
@@ -275,6 +297,7 @@ function Beats({ lesson, allowed }: { lesson: Lesson; allowed: boolean }) {
                 shortcut={String(i + 1)}
                 state="open"
                 numeric={numeric}
+                compact={seats}
                 onPick={() => pick(choice.id)}
               />
             ))}

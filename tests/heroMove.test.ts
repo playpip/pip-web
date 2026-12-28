@@ -2,10 +2,13 @@ import test from 'ava'
 import { type HeroDecision, scoreDecisions } from '@/lib/coach'
 import type { HandRecord } from '@/lib/handRecord'
 import { cardFromString } from '@/lib/poker/cards'
+import { highlightsOfHand } from '@/lib/review/highlights'
 import { type GradedDecision, gradeDecision, isGraded } from '@/lib/review/grade'
 import {
   buildHeroMoves,
   countMoves,
+  handVerdict,
+  hasMistake,
   type HeroMove,
   heroMoveLine,
   heroMovesOf,
@@ -122,6 +125,53 @@ test('a hand kept before moves were stored still grades its calls and folds', (t
     mistake: 1,
     blunder: 0,
   })
+})
+
+test('the Mistakes list holds exactly the hands the mistake count counted', (t) => {
+  // A Pool Hall review said 3 mistakes and listed 6 hands (2026-12-27): the
+  // list went by the pot's price alone, the count by the whole verdict.
+  const slip: GradedDecision = {
+    eventIndex: 0,
+    street: 'preflop',
+    folded: true,
+    required: 0.3,
+    equity: 0.6,
+    toCall: 100,
+    pot: 250,
+    margin: 200,
+    bb: -2,
+    grade: 'slip',
+    verdict: 'wrong',
+  }
+  const move = (over: Partial<HeroMove>): HeroMove => ({
+    eventIndex: 0,
+    kind: 'open',
+    action: 'fold',
+    verdict: 'good',
+    better: null,
+    cost: 0,
+    ...over,
+  })
+  const r = record(AIR, 'fold', spot())
+  // The price says call, the opening chart says fold: the review calls it good.
+  const goodFold = { record: r, decisions: [slip], moves: [move({})] }
+  // A missed bet and a loose open, neither of which is a priced call or fold.
+  const missedBet = {
+    record: r,
+    decisions: [],
+    moves: [move({ kind: 'value', action: 'check', verdict: 'blunder', better: 'bet', cost: 4 })],
+  }
+  const looseOpen = {
+    record: r,
+    decisions: [],
+    moves: [move({ action: 'raise', verdict: 'mistake', better: 'fold', cost: 1 })],
+  }
+  const hands = [goodFold, missedBet, looseOpen]
+  const counts = countMoves({ hands })
+  t.is(counts.mistake + counts.blunder, 2)
+  t.deepEqual(hands.filter(hasMistake), [missedBet, looseOpen])
+  t.deepEqual(hands.map(handVerdict), ['good', 'blunder', 'mistake'])
+  t.deepEqual(highlightsOfHand(goodFold, 0), [], 'no chip calls that fold wrong either')
 })
 
 test('no line uses poker shorthand', (t) => {

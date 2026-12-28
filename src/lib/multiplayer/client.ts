@@ -7,6 +7,7 @@
 import { getSupabase } from '@/lib/sync/client'
 import type { AvatarSpec } from '@/lib/avatar'
 import type { FreeLeft } from './freeRoom'
+import { type InviteEnd, inviteEnd } from './invites'
 import type { PlayPrefs } from './notices'
 import type { OpenTable } from './openTables'
 import type { RoomKind, RoomSettings } from './room'
@@ -118,6 +119,24 @@ export async function peekRoom(code: string): Promise<RoomPeek | null> {
   } catch {
     return null
   }
+}
+
+/**
+ * What became of the games behind these invites, by code. A game that could
+ * not be asked about, a dropped connection say, is left as it was: null.
+ */
+export async function inviteEnds(codes: string[]): Promise<Record<string, InviteEnd | null>> {
+  const ask = async (code: string): Promise<InviteEnd | null> => {
+    try {
+      const res = await fetch(`${ROOMS_URL}/rooms/${code}`, { signal: AbortSignal.timeout(3000) })
+      if (res.status === 404) return inviteEnd(null)
+      return res.ok ? inviteEnd((await res.json()) as RoomPeek) : null
+    } catch {
+      return null
+    }
+  }
+  if (!ROOMS_URL) return {}
+  return Object.fromEntries(await Promise.all(codes.map(async (c) => [c, await ask(c)] as const)))
 }
 
 /** The link a host shares. Opens the room on any device, the app included. */

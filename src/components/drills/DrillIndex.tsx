@@ -3,10 +3,18 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { MotionConfig, motion } from 'framer-motion'
-import { ChevronRight, Lock } from 'lucide-react'
+import { ChevronRight, Lock, RotateCcw } from 'lucide-react'
 import { SectionScreen } from '@/components/menu/SectionScreen'
+import { MistakesReady } from '@/components/mistakes/MistakesReady'
 import { PremiumStar } from '@/components/menu/venueCard'
-import { DRILL_KINDS, type DrillKind, canPlayDrill, membershipForDrill } from '@/config/drills'
+import {
+  DRILL_KINDS,
+  type DrillKind,
+  MISTAKES_DRILL,
+  canPlayDrill,
+  membershipForDrill,
+} from '@/config/drills'
+import { included, membershipFor } from '@/config/membership'
 import { nextDrill, randomSeed } from '@/lib/drills'
 import { DIFFICULTY_LEVELS, kindDifficulty } from '@/lib/drills/standing'
 import { seatById } from '@/config/positions'
@@ -65,7 +73,8 @@ export function DrillIndex() {
         title="Drills"
         subtitle="Short spots with a right answer. Your rating moves with every one, and there is no limit on how many you play."
       >
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <MistakesTile gated={!included(MISTAKES_DRILL, member)} />
+        <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
           {kinds.map((kind, i) => (
             <DrillTile
               key={kind.id}
@@ -77,6 +86,50 @@ export function DrillIndex() {
         </div>
       </SectionScreen>
     </MotionConfig>
+  )
+}
+
+/**
+ * Your mistakes, over the kinds: the one drill made of your own hands, so it
+ * is a row of its own and not a tile with a sample spot on it.
+ *
+ * It says how many are ready and nothing else: not how many are late, because
+ * none of them can be (lib/mistakes/deck).
+ */
+function MistakesTile({ gated }: { gated: boolean }) {
+  const router = useRouter()
+  const hydrated = useHydrated()
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        sound.play('tap')
+        router.push(gated ? membershipFor('drills') : MISTAKES_DRILL.href)
+      }}
+      aria-label={gated ? `${MISTAKES_DRILL.title} — what the membership is` : undefined}
+      className="group flex w-full items-center gap-4 rounded-2xl border border-foreground/10 bg-foreground/[0.04] p-4 text-left transition hover:border-foreground/25 hover:bg-foreground/[0.06] active:scale-[0.99] motion-reduce:transition-none motion-reduce:active:scale-100"
+    >
+      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-foreground/[0.06]">
+        <RotateCcw className="size-5 text-muted-foreground" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="flex items-baseline justify-between gap-3">
+          <span className="font-semibold">{MISTAKES_DRILL.title}</span>
+          {hydrated && !gated && <MistakesReady />}
+        </span>
+        <span className="mt-0.5 block text-sm text-muted-foreground">{MISTAKES_DRILL.blurb}</span>
+        {gated && (
+          <span className="mt-1 block text-sm text-muted-foreground">
+            Comes with the membership.
+          </span>
+        )}
+      </span>
+      {gated ? (
+        <Lock className="size-4 shrink-0 text-muted-foreground" />
+      ) : (
+        <ChevronRight className="size-4 shrink-0 text-muted-foreground transition group-hover:translate-x-0.5 motion-reduce:transition-none" />
+      )}
+    </button>
   )
 }
 

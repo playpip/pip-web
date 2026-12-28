@@ -338,10 +338,12 @@ test('the membership has more than one kind in it, and the free ones are still f
     'bet-or-check',
     'calling-the-river',
     'count-your-outs',
+    'facing-a-raise',
     'hand-strength',
     'open-or-fold',
     'pot-odds',
     'shove-or-fold',
+    'when-to-check',
     'which-five-play',
   ])
   t.true(canPlayDrill(drillKind('which-hand-wins'), false), 'the free kind is no longer free')

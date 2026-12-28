@@ -35,6 +35,7 @@ import { NO_BOOKMARK, readBookmark, writeBookmark } from '@/lib/sync/bookmark'
 import { friendly, neverReachedServer } from '@/lib/sync/errors'
 import { migrateProfile, PERSIST_VERSION, useProfile } from '@/store/profile'
 import { dropUnbackedTable } from '@/store/game'
+import { clearMistakes } from '@/lib/mistakes/store'
 import { track, trackOnce } from '@/lib/analytics'
 import type { Json } from '@/types/supabase-types'
 import type { Session } from '@supabase/supabase-js'
@@ -440,6 +441,7 @@ export const useSync = create<SyncState>()((set, get) => ({
    */
   resetEverywhere: async () => {
     useProfile.getState().reset()
+    clearMistakes()
     if (get().status !== 'signed-in') return
     set({ dirty: true })
     await push(set, get)

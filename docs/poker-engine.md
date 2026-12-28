@@ -128,6 +128,12 @@ equity + pot odds + a personality.
   against the bots' actual cards (`pnpm win-read`, 2026-10-08) that is within about
   three points either way, where counting preflop chips on an unbet flop had the
   win % twelve points low.
+- `showdownField(state, heroId)` (`heroEquity.ts`) is who that win % is worked out
+  against: everybody not folded, except that **facing an all-in before the flop the
+  players yet to act are left out**, since they nearly always fold. Measured the same
+  way (`pnpm win-read-preflop`, 2026-11-29): at twelve big blinds that moved the
+  win % from 10 points low to 5 high. Facing an ordinary raise it would read 14 high,
+  so there everybody still counts.
 - `aiSelectivity(state, opp, memory?, skill?)` is the **bots'** read. It counts
   every chip as strength no longer: a 3bb open plus a c-bet scored as the best of
   four holdings on the flop, and the Main Event folded 71% of checked flops to a
@@ -184,7 +190,8 @@ equity + pot odds + a personality.
 - Tools: `pnpm exploit-sim` plays scripted human-shaped strategies against a
   venue's real AI, in cash (bb/100) or sit-and-go mode; `pnpm ai-stats` prints
   the tracker stats (VPIP, PFR, c-bet, fold to c-bet...) beside a regular's; `pnpm
-  win-read` measures how accurate the win % is. `pnpm sim` and `pnpm cash-sim` play
+  win-read` measures how accurate the win % is after the flop and `pnpm
+  win-read-preflop` before it. `pnpm sim` and `pnpm cash-sim` play
   the AI against itself and cannot find a hole the policy shares with its own hero.
   `pnpm bot-duel` plays two AI versions on the same cards with the seats swapped
   (duplicate poker), so the deal's luck cancels and a version against itself scores
@@ -264,6 +271,70 @@ equity + pot odds + a personality.
   it said it would on the opponents' real cards (92 against 96 bb/100), but at
   450 hands a player it cannot rank players, so it is not a rating.
 - Difficulty scales per venue via the profile (see `config/venues.ts`).
+
+## The facing-a-raise chart
+
+`src/config/facingRaise.ts` (2026-12-27): fold, call or re-raise when somebody raised first, at
+100 big blinds and a raise to 2.5. It grades the *Facing a raise* pack and nothing else: the Pip
+Rating and the review still price a preflop call by the pot's odds ([rating.md](./rating.md)).
+A taught chart, not solver output, cut four ways: an early or a late raise, and you in position
+or in the big blind. The small blind is not asked.
+
+`pnpm raise-cost` checks it. A seat raises a hand its opening chart raises; the same deal is
+played re-raised, called and folded, with the Main Event's AI in every seat afterwards. 60 to 240
+deals a hand and seating, seed 1; big blinds against folding, 95% intervals:
+
+| Raise, and you | The chart's | Re-raise | Call |
+|---|---|---:|---:|
+| Early, in position | re-raises | 13.4 ±3.3 | 12.6 ±3.0 |
+| | calls | -0.4 ±1.5 | 1.5 ±1.1 |
+| | folds | -2.9 ±0.7 | -0.8 ±0.5 |
+| Early, big blind | re-raises | 13.1 ±3.2 | 3.8 ±2.0 |
+| | calls | -3.1 ±0.7 | 0.5 ±0.4 |
+| | folds | -4.7 ±1.0 | -1.6 ±0.6 |
+| Late, in position | re-raises | 7.5 ±2.1 | 7.2 ±1.9 |
+| | calls | 0.8 ±1.3 | 1.8 ±1.1 |
+| | folds, suited | -0.5 ±0.7 | 0.5 ±0.7 |
+| | folds, offsuit | 0.1 ±0.9 | 0.5 ±0.8 |
+| Late, big blind | re-raises | 7.6 ±1.8 | 3.1 ±1.1 |
+| | calls | -1.1 ±0.6 | 0.7 ±0.3 |
+| | folds | -1.1 ±0.9 | 0.1 ±0.6 |
+
+What it settles and what it does not:
+
+- **Folding is right against an early raise**, and calling more from the big blind is too. The
+  first draft folded the weaker suited hands there; they made 0.6 ±0.5 by calling, so they call.
+- **In position, re-raising the best hands and calling with them come out level** against this AI.
+  The chart re-raises because opponents who call too much pay it, not because of this table.
+- **Folds to a late raise are close.** The suited ones are not asked (`tooClose`). The offsuit
+  ones are still taught as folds, on the usual advice rather than on this measurement.
+- Groups, not hands: one hand's interval is 2 to 8 big blinds wide.
+
+## The turn: bet or check
+
+`src/lib/drills/turnRange.ts` and `whenToCheck.ts` (2026-12-28) grade the *When to check* pack and
+the bet-or-check questions of the lesson of that name. It is checked to you on the turn: every
+river is dealt against every hand they could have, the hands that call are compared with the ones
+that fold, and the two moves are priced. Who calls is measured (`pnpm turn-calls`; the table is at
+the top of `turnRange.ts`). The sum treats the river as checked down.
+
+`pnpm turn-checks` plays the drill's spots out both ways with the room's own AI, river betting
+included. The sum on its own did not hold for bets: hands winning 65% to 80% of their calls lost
+0.13 ±0.07 of the pot by betting at the Casino and 0.23 ±0.09 at the Main Event, and bets that
+fold out better hands made nothing (0.00 ±0.03, -0.07 ±0.04). So a bet is only marked right for a
+hand that wins 80% of its calls, and what lies between is not asked. On fresh hands with that rule
+(600 spots a cell, 14 plays each, seed 77; a bet over a check, as a share of the pot):
+
+| Marked | Garage | Casino | Main Event |
+|---|---:|---:|---:|
+| Bet | 0.48 ±0.05 | 0.17 ±0.06 | 0.35 ±0.09 |
+| Check, a pair or better | -0.13 ±0.05 | -0.18 ±0.04 | -0.29 ±0.05 |
+| Check, a draw | -0.07 ±0.05 | -0.10 ±0.10 | -0.18 ±0.11 |
+| Check, nothing | -0.10 ±0.04 | -0.07 ±0.06 | -0.12 ±0.07 |
+
+The Casino's and the Main Event's bets include 58 and 32 the sum had worth under 15% of the pot.
+Those came to nothing (-0.08 ±0.20, -0.13 ±0.31) and have been dropped since; the Garage's were
+played after that, on seeds 77 to 79. The Garage calls so much that weaker bets pay there too.
 
 ## Variants
 

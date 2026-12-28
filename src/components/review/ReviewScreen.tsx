@@ -26,6 +26,8 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { SectionScreen } from '@/components/menu/SectionScreen'
 import { useRequireProfile } from '@/components/menu/useRequireProfile'
 import { Splash } from '@/components/Splash'
+import { SessionMistakes } from '@/components/mistakes/SessionMistakes'
+import { sessionMistakes } from '@/lib/mistakes/spot'
 import { ReviewSummary } from './ReviewSummary'
 import { ReviewTable } from './ReviewTable'
 import { useEntitlement, useMembership } from '@/store/entitlement'
@@ -234,11 +236,30 @@ function Review({
   const [hand, setHand] = useState<number | null>(null)
   // Back from the felt the summary is drawn finished: it plays in once.
   const [seen, setSeen] = useState(false)
+  const [retrying, setRetrying] = useState(false)
+  const mistakes = useMemo(() => sessionMistakes(session), [session])
   const record = useProfile((s) => s.freeReview)
   const spend = useProfile((s) => s.spendFreeReview)
   const today = dailyDateKey()
   const allowance = free ? freeReviewState(record, today, session.startedAt) : null
   if (plain) return <ReviewTable session={session} plain onBack={onBack} />
+  if (retrying) {
+    return (
+      <SessionMistakes
+        venueName={session.venueName}
+        spots={mistakes}
+        onBack={() => setRetrying(false)}
+      />
+    )
+  }
+  // Going past the summary is what the free review is spent on, whichever way
+  // it is gone past. Spent by the tap, never by opening the page.
+  const spendToday = () => {
+    if (free && !spend(today, session.startedAt)) return false
+    if (allowance === 'ready') trackOnce('free-review-started')
+    setSeen(true)
+    return true
+  }
   if (hand === null) {
     return (
       <ReviewSummary
@@ -247,12 +268,15 @@ function Review({
         allowance={allowance}
         seen={seen}
         onStart={(index) => {
-          // Spent here, by the tap, never by opening the page.
-          if (free && !spend(today, session.startedAt)) return
+          if (!spendToday()) return
           trackOnce('review-started')
-          if (allowance === 'ready') trackOnce('free-review-started')
-          setSeen(true)
           setHand(index)
+        }}
+        mistakes={mistakes.length}
+        onMistakes={() => {
+          if (!spendToday()) return
+          trackOnce('mistakes-started')
+          setRetrying(true)
         }}
       />
     )

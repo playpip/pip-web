@@ -20,7 +20,7 @@ import {
   openTableOf,
   openTablesFor,
 } from '@/lib/multiplayer/openTables'
-import { viewFor } from '@/lib/multiplayer/view'
+import { mediaLocked, viewFor } from '@/lib/multiplayer/view'
 
 const pub = VENUES[1]
 const person = (n: number): Joiner => ({
@@ -68,6 +68,32 @@ test('an open table has no camera or voice, whoever hosts it', (t) => {
   })
   t.true(mediaAllowed(friends))
   t.false(viewFor(friends, 'user-0').listed)
+})
+
+test('the camera and mic show a padlock only where the membership would open them', (t) => {
+  const room = (over: { listed?: boolean; freeHost?: boolean }) =>
+    must(
+      join(
+        createRoom({
+          code: 'LOCK01',
+          kind: 'private',
+          venue: pub,
+          host: person(0),
+          now: 0,
+          ...over,
+        }),
+        person(1),
+        0,
+      ),
+    )
+  // A member's open table has neither, and nothing to buy that would change it.
+  t.false(mediaLocked(viewFor(room({ listed: true }), 'user-0')))
+  t.false(mediaLocked(viewFor(room({ listed: true, freeHost: true }), 'user-0')))
+  // A room by code hosted without the membership: the host sees the lock, a guest does not.
+  t.true(mediaLocked(viewFor(room({ freeHost: true }), 'user-0')))
+  t.false(mediaLocked(viewFor(room({ freeHost: true }), 'user-1')))
+  // A member's room by code has them, so there is nothing to lock.
+  t.false(mediaLocked(viewFor(room({}), 'user-0')))
 })
 
 test('quick match is never listed', (t) => {

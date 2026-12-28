@@ -226,6 +226,27 @@ export type ValueShape = 'clear-value' | 'close-value' | 'thin-value'
 export type ShoveShape = 'clear-shove' | 'close-shove' | 'thin-shove'
 
 /**
+ * How a "facing a raise" spot is shaped, easiest first. Read off the chart that
+ * set the answer.
+ *
+ * - `any-raise`: the same answer whoever raised and wherever you are: aces.
+ * - `raiser-decides`: the answer turns on who raised, or on your seat.
+ * - `habit-is-wrong`: a hand you would raise yourself if it folded to you, and
+ *   a fold now; or small cards that look like a fold and are not.
+ */
+export type FacingShape = 'any-raise' | 'raiser-decides' | 'habit-is-wrong'
+
+/**
+ * How a "when to check" spot is shaped, easiest first: how much of the pot
+ * separates a bet from a check, at the typical calls.
+ *
+ * - `clear-turn`: 24% of the pot or more.
+ * - `close-turn`: 19% to 24%.
+ * - `thin-turn`: under that, and never so thin the band disagrees with itself.
+ */
+export type TurnShape = 'clear-turn' | 'close-turn' | 'thin-turn'
+
+/**
  * Any spot's shape, whichever kind dealt it.
  *
  * One union rather than a field per kind, because everything downstream of a
@@ -244,6 +265,8 @@ export type SpotKind =
   | OpenShape
   | ValueShape
   | ShoveShape
+  | FacingShape
+  | TurnShape
 
 /**
  * What each shape is rated.
@@ -534,6 +557,44 @@ export const EASIEST_SHOVE = SHOVE_BASE['clear-shove']
 export const HARDEST_SHOVE = SHOVE_BASE['thin-shove']
 
 /**
+ * What each shape of a "facing a raise" spot is rated. Same judgement and same
+ * caveat as every table above.
+ *
+ * **A step over open-or-fold**: the same kind of knowledge, with somebody
+ * else's seat to read as well as your own, and three answers instead of two.
+ */
+const FACING_BASE: Record<FacingShape, number> = {
+  'any-raise': 880,
+  'raiser-decides': 1040,
+  'habit-is-wrong': 1200,
+}
+
+/** The least a facing-a-raise spot can be rated. */
+export const EASIEST_FACING = FACING_BASE['any-raise']
+
+/** The most a facing-a-raise spot can be rated. */
+export const HARDEST_FACING = FACING_BASE['habit-is-wrong']
+
+/**
+ * What each shape of a "when to check" spot is rated. Same judgement and same
+ * caveat as every table above.
+ *
+ * **A step over the river's bet or check**: the same question with a card to
+ * come, so the hands that fold count too, and so does the free card.
+ */
+const TURN_BASE: Record<TurnShape, number> = {
+  'clear-turn': 1180,
+  'close-turn': 1360,
+  'thin-turn': 1520,
+}
+
+/** The least a when-to-check spot can be rated. */
+export const EASIEST_TURN = TURN_BASE['clear-turn']
+
+/** The most a when-to-check spot can be rated. */
+export const HARDEST_TURN = TURN_BASE['thin-turn']
+
+/**
  * What this spot is worth. Splits take no decoy adjustment: with two winners
  * there is no losing hand to be misled by.
  */
@@ -579,6 +640,16 @@ export function openDifficulty(shape: OpenShape): number {
 /** What a bet-or-check spot is worth. Its shape, and nothing else. */
 export function valueDifficulty(shape: ValueShape): number {
   return VALUE_BASE[shape]
+}
+
+/** What a when-to-check spot is worth. Its shape, and nothing else. */
+export function turnDifficulty(shape: TurnShape): number {
+  return TURN_BASE[shape]
+}
+
+/** What a facing-a-raise spot is worth. Its shape, and nothing else. */
+export function facingDifficulty(shape: FacingShape): number {
+  return FACING_BASE[shape]
 }
 
 /** What a shove-or-fold spot is worth. Its shape, and nothing else. */

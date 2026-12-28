@@ -17,6 +17,7 @@
  */
 
 import { isMistake } from './grade'
+import { heroMoveAt } from './heroMove'
 import type { ReviewHand, ReviewSession } from './session'
 
 /**
@@ -99,7 +100,11 @@ export function highlightsOfHand(hand: ReviewHand, index: number): Highlight[] {
     })
   }
 
-  const worst = hand.decisions
+  // Only where the price is what judged the move. The opening chart outranks it
+  // before the flop, and a chip here must not call a fold wrong that the
+  // review calls good.
+  const priced = hand.decisions.filter((d) => heroMoveAt(hand, d.eventIndex)?.kind === 'price')
+  const worst = priced
     .filter((d) => isMistake(d.grade) && Math.abs(d.bb) >= WORTH_SAYING_BB)
     .sort((a, b) => a.bb - b.bb)[0]
   if (worst) {
@@ -119,7 +124,7 @@ export function highlightsOfHand(hand: ReviewHand, index: number): Highlight[] {
     })
   }
 
-  const best = hand.decisions
+  const best = priced
     .filter((d) => d.grade === 'sharp' && d.bb >= GOOD_CALL_BB)
     .sort((a, b) => b.bb - a.bb)[0]
   if (best) {

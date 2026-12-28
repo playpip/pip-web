@@ -16,8 +16,8 @@ import { OPEN_TO, foldsTo, playActions, sceneState } from '@/lib/lessons/scene'
 import { cardToString } from '@/lib/poker/cards'
 import { sound } from '@/lib/sound'
 import { emptyDrillRecord, useProfile } from '@/store/profile'
-import { ActionBar, Answer, LockedAnswers, NextButton, TalkLine } from './felt'
-import { PackProgress, PackSummary } from './pack'
+import { ActionBar, Answer, LockedAnswers, NextButton, NotSure, TalkLine } from './felt'
+import { PackProgress, type PackResult, PackSummary } from './pack'
 
 /**
  * Open or fold, the second practice pack: ten hands, then a count.
@@ -79,7 +79,7 @@ export function OpenPack({
   const progress = record ?? emptyDrillRecord()
   const [phase, setPhase] = useState<Phase>('spots')
   const [pack, setPack] = useState(0)
-  const [results, setResults] = useState<boolean[]>([])
+  const [results, setResults] = useState<PackResult[]>([])
   const [plan, setPlan] = useState(openPlan)
   const [ratingAtStart, setRatingAtStart] = useState(progress.rating)
   const toLesson = useCallback(() => router.push(`/game/lessons/${POSITION_LESSON_ID}`), [router])
@@ -118,7 +118,7 @@ export function OpenPack({
             run={run}
             setRun={setRun}
             onRated={onRated}
-            onAnswered={(correct) => setResults((r) => [...r, correct])}
+            onAnswered={(result) => setResults((r) => [...r, result])}
             onFinished={() => {
               sound.play('turn')
               setPhase('done')
@@ -161,7 +161,7 @@ function Spot({
   run: number
   setRun: (run: number) => void
   onRated: (delta: number | null) => void
-  onAnswered: (correct: boolean) => void
+  onAnswered: (result: PackResult) => void
   onFinished: () => void
 }) {
   const router = useRouter()
@@ -182,6 +182,7 @@ function Spot({
       : nextDrill(OPEN_PACK_ID, randomSeed(), aim()),
   )
   const [picked, setPicked] = useState<string | null>(null)
+  const [unsure, setUnsure] = useState(false)
   const grade = picked === null ? null : gradeDrill(drill, picked)
 
   const seat = (drill.seat ?? 'btn') as SeatId
@@ -212,10 +213,21 @@ function Spot({
       setRun(next)
       recordDrill(OPEN_PACK_ID, result.correct, result.difficulty, next, drill.settledBy)
       onRated(useProfile.getState().drills[OPEN_PACK_ID].rating - was)
-      onAnswered(result.correct)
+      onAnswered({ correct: result.correct, unsure })
       sound.play(choiceId === 'raise' ? 'raise' : 'fold')
     },
-    [drill, picked, allowed, run, setRun, progress.rating, recordDrill, onRated, onAnswered],
+    [
+      drill,
+      picked,
+      allowed,
+      run,
+      setRun,
+      progress.rating,
+      recordDrill,
+      onRated,
+      onAnswered,
+      unsure,
+    ],
   )
 
   const onward = useCallback(() => {
@@ -224,6 +236,7 @@ function Spot({
       return
     }
     setPicked(null)
+    setUnsure(false)
     onRated(null)
     setDrill(dealPlanned(OPEN_PACK_ID, plan[answered] ?? 'raise', aim(), randomSeed))
     sound.play('deal')
@@ -240,6 +253,7 @@ function Spot({
         }
         return
       }
+      if (key === 'n') setUnsure((on) => !on)
       const byKey: Record<string, string> = { f: 'fold', '1': 'fold', r: 'raise', '2': 'raise' }
       const choice = byKey[key]
       if (choice) {
@@ -296,16 +310,19 @@ function Spot({
             onClick={onward}
           />
         ) : (
-          <div className="grid grid-cols-2 gap-2">
-            <Answer label="Fold" shortcut="1" state="open" onPick={() => pick('fold')} />
-            <Answer
-              label={`Raise to ${OPEN_TO}`}
-              spoken={`Raise to ${OPEN_TO} chips`}
-              shortcut="2"
-              state="open"
-              onPick={() => pick('raise')}
-            />
-          </div>
+          <>
+            <div className="grid grid-cols-2 gap-2">
+              <Answer label="Fold" shortcut="1" state="open" onPick={() => pick('fold')} />
+              <Answer
+                label={`Raise to ${OPEN_TO}`}
+                spoken={`Raise to ${OPEN_TO} chips`}
+                shortcut="2"
+                state="open"
+                onPick={() => pick('raise')}
+              />
+            </div>
+            <NotSure on={unsure} onToggle={() => setUnsure((on) => !on)} />
+          </>
         )}
       </ActionBar>
     </>

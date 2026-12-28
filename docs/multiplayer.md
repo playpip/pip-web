@@ -286,7 +286,9 @@ Camera and mic are for **private rooms and slow games a member opened** (the roo
 by code, `mediaAllowed()`), never quick match or a room opened without the membership, and both
 are **off until the player taps them**. At a free host's room the view says `media: false`: the
 host sees the camera and mic locked (a tap goes to the membership), everybody else sees none, and
-the server refuses `media` and `signal`. At a slow game
+the server refuses `media` and `signal`. At an open table nobody sees them, the host included,
+member or not (`mediaLocked()`): the membership would not change it, and the hub says so under
+"Who can join". At a slow game
 they connect whoever has the table open at the same moment, so a stretch played live can be
 played face to face (added 2026-10-24). That tap is also what lets iOS and Android play the other seats' audio.
 

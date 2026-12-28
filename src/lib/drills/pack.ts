@@ -26,7 +26,15 @@ export const PACK_SIZE = 10
  * and a test passes a seeded one.
  */
 export function planPack<T>(first: T, second: T, rng: Rng, size = PACK_SIZE): T[] {
-  const plan = Array.from({ length: size }, (_, i) => (i % 2 === 0 ? first : second))
+  return shuffled(
+    Array.from({ length: size }, (_, i) => (i % 2 === 0 ? first : second)),
+    rng,
+  )
+}
+
+/** A pack's answers in a shuffled order, for a kind with more than two of them. */
+export function shuffled<T>(answers: readonly T[], rng: Rng): T[] {
+  const plan = [...answers]
   for (let i = plan.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1))
     ;[plan[i], plan[j]] = [plan[j], plan[i]]
@@ -46,7 +54,19 @@ const PLAN_TRIES: Partial<Record<DrillKindId, number>> = {
   'open-or-fold': 16,
   'bet-or-check': 8,
   'shove-or-fold': 16,
+  'facing-a-raise': 16,
+  'when-to-check': 6,
 }
+
+/**
+ * Kinds where the aim gives way before the plan does, and how many unaimed
+ * deals to look through then.
+ *
+ * Facing a raise has three answers and not every rung has all three: no hand
+ * that looks like a fold is ever a re-raise. Aimed at that rung, a planned
+ * re-raise would never come, so the last tries take one from any rung.
+ */
+const UNAIMED_TRIES: Partial<Record<DrillKindId, number>> = { 'facing-a-raise': 60 }
 
 /**
  * The next spot, aimed, with the answer the plan asked for.
@@ -69,6 +89,9 @@ export function dealPlanned(
   let drill = nextDrill(kind, seed(), aim)
   for (let i = 1; i < tries && drill.answer !== want; i++) {
     drill = nextDrill(kind, seed(), aim)
+  }
+  for (let i = UNAIMED_TRIES[kind] ?? 0; i > 0 && drill.answer !== want; i--) {
+    drill = nextDrill(kind, seed())
   }
   return drill
 }

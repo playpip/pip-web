@@ -37,6 +37,8 @@ import { sound } from '@/lib/sound'
 import { useHydrated } from '@/lib/useHydrated'
 import { useMediaQuery } from '@/lib/useMediaQuery'
 import { cn } from '@/lib/utils'
+import { inviteEnds } from '@/lib/multiplayer/client'
+import type { InviteEnd } from '@/lib/multiplayer/invites'
 import { useRoom } from '@/store/room'
 import { useSlowGames, useSlowGamesLive } from '@/store/slowGames'
 import { useSocial } from '@/store/social'
@@ -45,6 +47,7 @@ import { BadgeMarks, challengeHref, Face, profileHref, RowButton, SectionLabel }
 import { Flair } from '@/components/Flair'
 import { track, trackOnce } from '@/lib/analytics'
 import { PlayerView } from './PlayerView'
+import { ClearButton, SwipeToClear } from './SwipeToClear'
 import { ProfileDialog } from '@/components/profile/ProfileDialog'
 
 type Tab = 'friends' | 'inbox' | 'find'
@@ -228,10 +231,24 @@ function Tabs({ tab, unread, onPick }: { tab: Tab; unread: number; onPick: (t: T
 }
 
 /** A grouped list: a hairline between rows, one rounded card around them. */
-function Group({ label, children }: { label?: string; children: React.ReactNode }) {
+function Group({
+  label,
+  action,
+  children,
+}: {
+  label?: string
+  /** A quiet button across from the label. */
+  action?: React.ReactNode
+  children: React.ReactNode
+}) {
   return (
     <section className="flex flex-col gap-2">
-      {label && <SectionLabel>{label}</SectionLabel>}
+      {label && (
+        <div className="flex items-center justify-between gap-3">
+          <SectionLabel>{label}</SectionLabel>
+          {action}
+        </div>
+      )}
       <motion.ul
         variants={LIST}
         initial="hidden"
@@ -252,6 +269,7 @@ function Person({
   active = false,
   rating,
   flair,
+  onClear,
   children,
 }: {
   person: PlayerRow
@@ -263,6 +281,8 @@ function Person({
   /** On a wide screen, picking shows them beside the list rather than leaving it. */
   onOpen?: () => void
   active?: boolean
+  /** Swipes away, for a row in the inbox. */
+  onClear?: () => void
   children?: React.ReactNode
 }) {
   const inner = (
@@ -282,14 +302,12 @@ function Person({
     </>
   )
   const target = 'flex min-w-0 flex-1 basis-40 items-center gap-3 text-left'
-  return (
-    <motion.li
-      variants={ROW}
-      className={cn(
-        'flex min-h-[4.25rem] flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5 transition-colors',
-        active ? 'bg-foreground/[0.07]' : 'hover:bg-foreground/[0.03]',
-      )}
-    >
+  const row = cn(
+    'flex min-h-[4.25rem] flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5 transition-colors',
+    active ? 'bg-foreground/[0.07]' : 'hover:bg-foreground/[0.03]',
+  )
+  const content = (
+    <>
       {onOpen ? (
         <button
           type="button"
@@ -319,8 +337,28 @@ function Person({
             <span className="block text-2xs text-muted-foreground">{bandFor(rating)}</span>
           </span>
         )}
-        {children ?? <ChevronRight className="size-4 text-muted-foreground/60" />}
+        {children ?? (
+          <ChevronRight
+            className={cn('size-4 text-muted-foreground/60', onClear && 'pointer-fine:hidden')}
+          />
+        )}
+        {onClear && (
+          <ClearButton
+            label={`Clear ${person.name}`}
+            onClear={onClear}
+            className="-mr-2 text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground"
+          />
+        )}
       </span>
+    </>
+  )
+  return onClear ? (
+    <SwipeToClear variants={ROW} onClear={onClear}>
+      <div className={row}>{content}</div>
+    </SwipeToClear>
+  ) : (
+    <motion.li variants={ROW} className={row}>
+      {content}
     </motion.li>
   )
 }
@@ -621,6 +659,7 @@ function GameCard({ notice, now, index }: { notice: Notice; now: number; index: 
   const router = useRouter()
   const venue = VENUES.find((v) => v.id === notice.venue) ?? VENUES[0]
   const live = !notice.slow && now - Date.parse(notice.at) < LIVE_FOR_MS
+  const clear = () => useSocial.getState().clear([notice.id])
   const join = () => {
     if (!notice.code) return
     sound.play('call')
@@ -636,59 +675,80 @@ function GameCard({ notice, now, index }: { notice: Notice; now: number; index: 
         ? 'invited you to a slow game'
         : 'invited you to their table'
   return (
-    <motion.li
+    <SwipeToClear
+      card
+      onClear={clear}
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: index * 0.05, type: 'spring', stiffness: 380, damping: 30 }}
-      className={cn(
-        'relative isolate overflow-hidden rounded-[1.5rem] border border-foreground/10 shadow-xl shadow-black/30 will-change-transform',
-        !notice.read && 'ring-1 ring-primary/40',
-      )}
     >
-      <VenueArt id={venue.id} accent={venue.accent} className="absolute inset-0 -z-10 size-full" />
-      <div className="absolute inset-0 -z-10 bg-gradient-to-r from-black/85 via-black/60 to-black/25" />
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3 p-4">
-        <Link
-          href={profileHref(notice.from.handle)}
-          className="flex min-w-0 flex-1 basis-52 items-center gap-3"
-        >
-          <span className="rounded-full ring-2 ring-white/20">
-            <Face avatar={notice.from.avatar} ring={notice.from.ring} size={48} />
-          </span>
-          <span className="min-w-0 flex-1 text-white">
-            <span className="block text-[0.9375rem] leading-snug">
-              <span className="font-semibold">{notice.from.name}</span> {what}
+      <div
+        className={cn(
+          'relative isolate overflow-hidden rounded-[1.5rem] border border-foreground/10 shadow-xl shadow-black/30',
+          !notice.read && 'ring-1 ring-primary/40',
+        )}
+      >
+        <VenueArt
+          id={venue.id}
+          accent={venue.accent}
+          className="absolute inset-0 -z-10 size-full"
+        />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-black/85 via-black/60 to-black/25" />
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3 p-4">
+          <Link
+            href={profileHref(notice.from.handle)}
+            className="flex min-w-0 flex-1 basis-44 items-center gap-3"
+          >
+            <span className="rounded-full ring-2 ring-white/20">
+              <Face avatar={notice.from.avatar} ring={notice.from.ring} size={48} />
             </span>
-            <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-white/70">
-              {live && (
-                <span className="flex items-center gap-1 font-medium text-emerald-300">
-                  <span className="size-1.5 animate-pulse rounded-full bg-emerald-300" /> Live now
-                </span>
-              )}
-              {live && <span>·</span>}
-              <span>{venue.name}</span>
-              <span>·</span>
-              <span>{ago(notice.at, now)}</span>
+            <span className="min-w-0 flex-1 text-white">
+              <span className="block text-[0.9375rem] leading-snug">
+                <span className="font-semibold">{notice.from.name}</span> {what}
+              </span>
+              <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-white/70">
+                {live && (
+                  <span className="flex items-center gap-1 font-medium text-emerald-300">
+                    <span className="size-1.5 animate-pulse rounded-full bg-emerald-300" /> Live now
+                  </span>
+                )}
+                {live && <span>·</span>}
+                <span>{venue.name}</span>
+                <span>·</span>
+                <span>{ago(notice.at, now)}</span>
+              </span>
             </span>
-          </span>
-        </Link>
-        <motion.button
-          type="button"
-          whileTap={{ scale: 0.95 }}
-          onClick={join}
-          className="min-h-10 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-lg shadow-black/30 transition-colors hover:bg-primary/90"
-        >
-          Join
-        </motion.button>
+          </Link>
+          <div className="flex shrink-0 items-center gap-1">
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.95 }}
+              onClick={join}
+              className="min-h-10 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-lg shadow-black/30 transition-colors hover:bg-primary/90"
+            >
+              Join
+            </motion.button>
+            <ClearButton
+              label={`Clear ${notice.from.name}’s invite`}
+              onClear={clear}
+              className="-mr-2 text-white/70 hover:bg-white/10 hover:text-white"
+            />
+          </div>
+        </div>
       </div>
-    </motion.li>
+    </SwipeToClear>
   )
 }
 
 /** What a row under Earlier says happened. */
-function earlierNote(n: Notice): string {
-  if (n.kind === 'challenge') return 'Challenged you to a slow game'
-  if (n.kind === 'invite') return 'Invited you to a slow game'
+function earlierNote(n: Notice, end: InviteEnd | null | undefined): string {
+  if (n.kind === 'challenge' || n.kind === 'invite') {
+    const asked = n.kind === 'challenge' ? 'Challenged you' : 'Invited you'
+    // Short, so a phone's one line has room for it and the date.
+    if (end === 'over') return 'Invite ended'
+    if (end === 'started') return 'Started without you'
+    return n.slow ? `${asked} to a slow game` : asked
+  }
   return n.kind === 'friend-accepted' ? 'Accepted your request' : 'Now friends'
 }
 
@@ -706,14 +766,40 @@ function InboxTab() {
     return () => clearTimeout(t)
   }, [notices])
 
-  if (!notices) return <Skeleton />
+  // An invite outlives its game, so each game is asked about before it is
+  // offered: one that is over, or began without you, moves down to Earlier.
+  const [ends, setEnds] = useState<Record<string, InviteEnd | null>>({})
+  const codes = [...new Set((notices ?? []).flatMap((n) => (n.code ? [n.code] : [])))]
+  const unasked = codes.filter((c) => !(c in ends)).join(',')
+  useEffect(() => {
+    if (!unasked) return
+    let live = true
+    const asked = unasked.split(',')
+    void inviteEnds(asked).then((found) => {
+      if (!live) return
+      setEnds((had) => ({
+        ...had,
+        ...Object.fromEntries(asked.map((c) => [c, found[c] ?? null])),
+      }))
+    })
+    return () => {
+      live = false
+    }
+  }, [unasked])
+
+  // Held for a moment until the games have answered, so no card shows and goes.
+  if (!notices || (unasked && Object.keys(ends).length === 0)) return <Skeleton />
   if (notices.length === 0) {
     return <p className="px-1 text-sm text-muted-foreground">Nothing yet.</p>
   }
 
   const seated = new Set(slowGames.filter((g) => g.you !== null).map((g) => g.code))
   const games = notices.filter(
-    (n) => (n.kind === 'challenge' || n.kind === 'invite') && n.code && !seated.has(n.code),
+    (n) =>
+      (n.kind === 'challenge' || n.kind === 'invite') &&
+      n.code &&
+      !seated.has(n.code) &&
+      !ends[n.code],
   )
   const requests = notices.filter((n) => n.kind === 'friend-request' && n.relation === 'received')
   const rest = notices.filter((n) => !games.includes(n) && !requests.includes(n))
@@ -724,9 +810,11 @@ function InboxTab() {
         <section className="flex flex-col gap-3">
           <SectionLabel>Games</SectionLabel>
           <ul className="flex flex-col gap-3">
-            {games.map((n, i) => (
-              <GameCard key={n.id} notice={n} now={now} index={i} />
-            ))}
+            <AnimatePresence>
+              {games.map((n, i) => (
+                <GameCard key={n.id} notice={n} now={now} index={i} />
+              ))}
+            </AnimatePresence>
           </ul>
         </section>
       )}
@@ -740,10 +828,31 @@ function InboxTab() {
         </Group>
       )}
       {rest.length > 0 && (
-        <Group label="Earlier">
-          {rest.map((n) => (
-            <Person key={n.id} person={n.from} note={`${earlierNote(n)} · ${ago(n.at, now)}`} />
-          ))}
+        <Group
+          label="Earlier"
+          action={
+            <button
+              type="button"
+              onClick={() => {
+                sound.play('tap')
+                useSocial.getState().clear(rest.map((n) => n.id))
+              }}
+              className="-my-3 min-h-11 rounded-full px-2 text-sm text-muted-foreground transition hover:text-foreground"
+            >
+              Clear all
+            </button>
+          }
+        >
+          <AnimatePresence>
+            {rest.map((n) => (
+              <Person
+                key={n.id}
+                onClear={() => useSocial.getState().clear([n.id])}
+                person={n.from}
+                note={`${earlierNote(n, n.code && !seated.has(n.code) ? ends[n.code] : null)} · ${ago(n.at, now)}`}
+              />
+            ))}
+          </AnimatePresence>
         </Group>
       )}
     </div>

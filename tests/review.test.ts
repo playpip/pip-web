@@ -9,7 +9,8 @@ import {
   isMistake,
   marginLine,
 } from '@/lib/review/grade'
-import { handGrade, tallySession, type ReviewSession } from '@/lib/review/session'
+import { handVerdict } from '@/lib/review/heroMove'
+import { tallySession, type ReviewSession } from '@/lib/review/session'
 import {
   highlightsOf,
   highlightsOfHand,
@@ -244,9 +245,12 @@ test('a hand is labelled by its worst mistake, not by its biggest number', (t) =
   // the error, so the error is what the row wears.
   const great = gradeDecision(scored({ required: 0.2, equity: 0.9, margin: 600 }), 50)
   const error = gradeDecision(scored({ required: 0.5, equity: 0.1, margin: -150 }), 50)
-  const worst = handGrade({ record: hand([]), decisions: [great, error] })
-  t.is(worst?.grade, 'slip')
-  t.is(handGrade({ record: hand([]), decisions: [] }), null)
+  const decisions = [
+    { ...great, eventIndex: 0 },
+    { ...error, eventIndex: 1 },
+  ]
+  t.is(handVerdict({ record: hand([]), decisions }), 'mistake')
+  t.is(handVerdict({ record: hand([]), decisions: [] }), null)
 })
 
 // --- the hands worth opening first ------------------------------------------

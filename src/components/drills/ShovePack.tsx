@@ -18,8 +18,8 @@ import { sound } from '@/lib/sound'
 import { formatChips } from '@/lib/useMoney'
 import { cn } from '@/lib/utils'
 import { emptyDrillRecord, useProfile } from '@/store/profile'
-import { ActionBar, Answer, LockedAnswers, NextButton, TalkLine } from './felt'
-import { PackProgress, PackSummary } from './pack'
+import { ActionBar, Answer, LockedAnswers, NextButton, NotSure, TalkLine } from './felt'
+import { PackProgress, type PackResult, PackSummary } from './pack'
 import { ShoveLesson } from './ShoveLesson'
 
 /**
@@ -83,7 +83,7 @@ export function ShovePack({
     allowed && progress.answered === 0 ? 'lesson' : 'spots',
   )
   const [pack, setPack] = useState(0)
-  const [results, setResults] = useState<boolean[]>([])
+  const [results, setResults] = useState<PackResult[]>([])
   const [plan, setPlan] = useState(shovePlan)
   const [ratingAtStart, setRatingAtStart] = useState(progress.rating)
 
@@ -123,7 +123,7 @@ export function ShovePack({
             run={run}
             setRun={setRun}
             onRated={onRated}
-            onAnswered={(correct) => setResults((r) => [...r, correct])}
+            onAnswered={(result) => setResults((r) => [...r, result])}
             onFinished={() => {
               sound.play('turn')
               setPhase('done')
@@ -153,7 +153,7 @@ function Spot({
   run: number
   setRun: (run: number) => void
   onRated: (delta: number | null) => void
-  onAnswered: (correct: boolean) => void
+  onAnswered: (result: PackResult) => void
   onFinished: () => void
 }) {
   const router = useRouter()
@@ -173,6 +173,7 @@ function Spot({
       : nextDrill(SHOVE_PACK_ID, randomSeed(), aim()),
   )
   const [picked, setPicked] = useState<string | null>(null)
+  const [unsure, setUnsure] = useState(false)
   const grade = picked === null ? null : gradeDrill(drill, picked)
 
   const seat = (drill.seat ?? 'btn') as ShoveSeat
@@ -198,10 +199,21 @@ function Spot({
       setRun(next)
       recordDrill(SHOVE_PACK_ID, result.correct, result.difficulty, next, drill.settledBy)
       onRated(useProfile.getState().drills[SHOVE_PACK_ID].rating - was)
-      onAnswered(result.correct)
+      onAnswered({ correct: result.correct, unsure })
       sound.play(choiceId === 'shove' ? 'allin' : 'fold')
     },
-    [drill, picked, allowed, run, setRun, progress.rating, recordDrill, onRated, onAnswered],
+    [
+      drill,
+      picked,
+      allowed,
+      run,
+      setRun,
+      progress.rating,
+      recordDrill,
+      onRated,
+      onAnswered,
+      unsure,
+    ],
   )
 
   const onward = useCallback(() => {
@@ -210,6 +222,7 @@ function Spot({
       return
     }
     setPicked(null)
+    setUnsure(false)
     onRated(null)
     setDrill(dealPlanned(SHOVE_PACK_ID, plan[answered] ?? 'shove', aim(), randomSeed))
     sound.play('deal')
@@ -226,6 +239,7 @@ function Spot({
         }
         return
       }
+      if (key === 'n') setUnsure((on) => !on)
       const byKey: Record<string, string> = {
         f: 'fold',
         '1': 'fold',
@@ -303,16 +317,19 @@ function Spot({
             />
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-2">
-            <Answer label="Fold" shortcut="1" state="open" onPick={() => pick('fold')} />
-            <Answer
-              label={`All in ${formatChips(chips)}`}
-              spoken={`All in, ${formatChips(chips)} chips`}
-              shortcut="2"
-              state="open"
-              onPick={() => pick('shove')}
-            />
-          </div>
+          <>
+            <div className="grid grid-cols-2 gap-2">
+              <Answer label="Fold" shortcut="1" state="open" onPick={() => pick('fold')} />
+              <Answer
+                label={`All in ${formatChips(chips)}`}
+                spoken={`All in, ${formatChips(chips)} chips`}
+                shortcut="2"
+                state="open"
+                onPick={() => pick('shove')}
+              />
+            </div>
+            <NotSure on={unsure} onToggle={() => setUnsure((on) => !on)} />
+          </>
         )}
       </ActionBar>
     </>

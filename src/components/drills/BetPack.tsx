@@ -7,7 +7,7 @@ import { CardBack } from '@/components/CardBack'
 import { PlayerAvatar } from '@/components/PlayerAvatar'
 import { cardBackById } from '@/config/cardBacks'
 import { CAST, type Character } from '@/config/cast'
-import { BET_PACK_ID, type DrillKind, membershipForDrill } from '@/config/drills'
+import { CHECK_PACK_ID, type DrillKind, membershipForDrill } from '@/config/drills'
 import { aimFor, gradeDrill, nextDrill, randomSeed } from '@/lib/drills'
 import { PACK_SIZE, dealPlanned, planPack } from '@/lib/drills/pack'
 import { kindFloor } from '@/lib/drills/standing'
@@ -25,9 +25,10 @@ import {
   Holding,
   LockedAnswers,
   NextButton,
+  NotSure,
   TalkLine,
 } from './felt'
-import { PackProgress, PackSummary } from './pack'
+import { PackProgress, type PackResult, PackSummary } from './pack'
 
 /**
  * Bet or check, the river pack's mirror: a short lesson, then ten spots.
@@ -63,6 +64,13 @@ const BET_LINES = [
   'Not many this time. The lesson is one tap away, and so is another ten.',
 ] as const
 
+const CHECK_LINES = [
+  'Every one. You know a free card when you see one.',
+  'Most of them. The ones you missed are worth a second look.',
+  'Some of them. Ask how often you win when they call.',
+  'Not many this time. The lesson is one tap away, and so is another ten.',
+] as const
+
 const betPlan = () => planPack<'bet' | 'check'>('bet', 'check', Math.random)
 
 export const betOpponentFor = (drill: Drill): Character => OPPONENTS[drill.seed % OPPONENTS.length]
@@ -82,34 +90,39 @@ export function BetPack({
   setRun: (run: number) => void
   onRated: (delta: number | null) => void
 }) {
-  const record = useProfile((s) => s.drills[BET_PACK_ID])
+  const id = kind.id
+  const turn = id === CHECK_PACK_ID
+  const record = useProfile((s) => s.drills[id])
   const progress = record ?? emptyDrillRecord()
   // The lesson opens the pack the first time, and is one tap away after.
   const [phase, setPhase] = useState<Phase>(() =>
     allowed && progress.answered === 0 ? 'lesson' : 'spots',
   )
   const [pack, setPack] = useState(0)
-  const [results, setResults] = useState<boolean[]>([])
+  const [results, setResults] = useState<PackResult[]>([])
   const [plan, setPlan] = useState(betPlan)
   const [ratingAtStart, setRatingAtStart] = useState(progress.rating)
 
   const again = useCallback(() => {
     setResults([])
     setPlan(betPlan())
-    setRatingAtStart(useProfile.getState().drills[BET_PACK_ID]?.rating ?? progress.rating)
+    setRatingAtStart(useProfile.getState().drills[id]?.rating ?? progress.rating)
     setPack((n) => n + 1)
     setPhase('spots')
     onRated(null)
-  }, [progress.rating, onRated])
+  }, [id, progress.rating, onRated])
 
   return (
     <MotionConfig reducedMotion="user">
       {phase === 'lesson' ? (
-        <BetLesson onDone={results.length >= PACK_SIZE ? again : () => setPhase('spots')} />
+        <BetLesson
+          turn={turn}
+          onDone={results.length >= PACK_SIZE ? again : () => setPhase('spots')}
+        />
       ) : phase === 'done' ? (
         <PackSummary
           title={kind.title}
-          lines={BET_LINES}
+          lines={turn ? CHECK_LINES : BET_LINES}
           results={results}
           ratingBefore={ratingAtStart}
           rating={progress.rating}
@@ -129,7 +142,7 @@ export function BetPack({
             run={run}
             setRun={setRun}
             onRated={onRated}
-            onAnswered={(correct) => setResults((r) => [...r, correct])}
+            onAnswered={(result) => setResults((r) => [...r, result])}
             onFinished={() => {
               sound.play('turn')
               setPhase('done')
@@ -159,33 +172,34 @@ function Spot({
   run: number
   setRun: (run: number) => void
   onRated: (delta: number | null) => void
-  onAnswered: (correct: boolean) => void
+  onAnswered: (result: PackResult) => void
   onFinished: () => void
 }) {
   const router = useRouter()
   const last = answered >= PACK_SIZE
-  const record = useProfile((s) => s.drills[BET_PACK_ID])
+  const id = kind.id
+  const record = useProfile((s) => s.drills[id])
   const recordDrill = useProfile((s) => s.recordDrill)
   const progress = record ?? emptyDrillRecord()
   const avatar = useProfile((s) => s.avatar)
   const cardBack = cardBackById(useProfile((s) => s.cardBack))
 
   const aim = useCallback(
-    () => aimFor(kindFloor(BET_PACK_ID), progress.rating, progress.answered),
-    [progress.rating, progress.answered],
+    () => aimFor(kindFloor(id), progress.rating, progress.answered),
+    [id, progress.rating, progress.answered],
   )
   // Dealt in the state initialiser, on the client only, so a static export
   // never bakes a spot into its HTML. A tease on a gated screen has no plan.
   const [drill, setDrill] = useState<Drill>(() =>
     allowed
-      ? dealPlanned(BET_PACK_ID, plan[answered] ?? 'bet', aim(), randomSeed)
-      : nextDrill(BET_PACK_ID, randomSeed(), aim()),
+      ? dealPlanned(id, plan[answered] ?? 'bet', aim(), randomSeed)
+      : nextDrill(id, randomSeed(), aim()),
   )
   const [picked, setPicked] = useState<string | null>(null)
+  const [unsure, setUnsure] = useState(false)
   const grade = picked === null ? null : gradeDrill(drill, picked)
   const opponent = useMemo(() => betOpponentFor(drill), [drill])
-  const bet = drill.calling?.bet ?? 0
-  const pot = drill.calling?.pot ?? 0
+  const { bet, pot } = betStakes(drill)
 
   const pick = useCallback(
     (choiceId: string) => {
@@ -195,12 +209,24 @@ function Spot({
       const was = progress.rating
       setPicked(choiceId)
       setRun(next)
-      recordDrill(BET_PACK_ID, result.correct, result.difficulty, next, drill.settledBy)
-      onRated(useProfile.getState().drills[BET_PACK_ID].rating - was)
-      onAnswered(result.correct)
+      recordDrill(id, result.correct, result.difficulty, next, drill.settledBy)
+      onRated(useProfile.getState().drills[id].rating - was)
+      onAnswered({ correct: result.correct, unsure })
       sound.play(choiceId === 'bet' ? 'bet' : 'check')
     },
-    [drill, picked, allowed, run, setRun, progress.rating, recordDrill, onRated, onAnswered],
+    [
+      drill,
+      picked,
+      allowed,
+      run,
+      setRun,
+      progress.rating,
+      recordDrill,
+      onRated,
+      onAnswered,
+      unsure,
+      id,
+    ],
   )
 
   const onward = useCallback(() => {
@@ -209,10 +235,11 @@ function Spot({
       return
     }
     setPicked(null)
+    setUnsure(false)
     onRated(null)
-    setDrill(dealPlanned(BET_PACK_ID, plan[answered] ?? 'bet', aim(), randomSeed))
+    setDrill(dealPlanned(id, plan[answered] ?? 'bet', aim(), randomSeed))
     sound.play('deal')
-  }, [last, onFinished, onRated, aim, plan, answered])
+  }, [id, last, onFinished, onRated, aim, plan, answered])
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -225,6 +252,7 @@ function Spot({
         }
         return
       }
+      if (key === 'n') setUnsure((on) => !on)
       const byKey: Record<string, string> = {
         c: 'check',
         x: 'check',
@@ -255,8 +283,12 @@ function Spot({
       >
         <Felt
           across={
-            grade && drill.calling ? (
-              <Verdict character={opponent} drill={drill} />
+            grade ? (
+              drill.turnBet ? (
+                <TurnVerdict character={opponent} drill={drill} />
+              ) : (
+                <Verdict character={opponent} drill={drill} />
+              )
             ) : (
               <BetOpponent
                 character={opponent}
@@ -320,16 +352,19 @@ function Spot({
             onClick={onward}
           />
         ) : (
-          <div className="grid grid-cols-2 gap-2">
-            <Answer label="Check" shortcut="1" state="open" onPick={() => pick('check')} />
-            <Answer
-              label={`Bet ${formatChips(bet)}`}
-              spoken={`Bet ${formatChips(bet)} chips`}
-              shortcut="2"
-              state="open"
-              onPick={() => pick('bet')}
-            />
-          </div>
+          <>
+            <div className="grid grid-cols-2 gap-2">
+              <Answer label="Check" shortcut="1" state="open" onPick={() => pick('check')} />
+              <Answer
+                label={`Bet ${formatChips(bet)}`}
+                spoken={`Bet ${formatChips(bet)} chips`}
+                shortcut="2"
+                state="open"
+                onPick={() => pick('bet')}
+              />
+            </div>
+            <NotSure on={unsure} onToggle={() => setUnsure((on) => !on)} />
+          </>
         )}
       </ActionBar>
     </>
@@ -345,8 +380,8 @@ const STREET: Record<DrillLineStep['street'], string> = {
 /** "You bet 40 on the flop and they called, the turn went check-check, and they checked the river." */
 function lineSentence(name: string, line: readonly DrillLineStep[]): string {
   const parts = line.map((step) =>
-    step.street === 'river'
-      ? `${name} checked the river to you`
+    step === line.at(-1)
+      ? `${name} checked ${STREET[step.street]} to you`
       : step.action === 'bet'
         ? `you bet ${formatChips(step.amount ?? 0)} on ${STREET[step.street]} and ${name} called`
         : `${STREET[step.street]} was checked through`,
@@ -388,7 +423,7 @@ export function BetOpponent({
       </div>
       <ol className="flex items-stretch gap-1.5" aria-hidden>
         {line.map((step, i) => {
-          const facing = step.street === 'river'
+          const facing = i === line.length - 1
           return (
             <motion.li
               key={step.street}
@@ -423,6 +458,55 @@ export function BetOpponent({
         })}
       </ol>
     </div>
+  )
+}
+
+/** The bet on offer and the pot it goes into, whichever street it is. */
+export const betStakes = (drill: Drill): { bet: number; pot: number } =>
+  drill.turnBet ?? drill.calling ?? { bet: 0, pot: 0 }
+
+/**
+ * The turn's answer, drawn where they sat: how often a bet is folded to, how
+ * often you win when it is not, and what it came to against checking.
+ */
+function TurnVerdict({ character, drill }: { character: Character; drill: Drill }) {
+  const turn = drill.turnBet
+  if (!turn) return null
+  const gain = Math.round(turn.gain)
+  const stats = [
+    { label: 'They fold', value: `${Math.round(turn.folds * 100)}%` },
+    { label: 'You win if called', value: `${Math.round(turn.called * 100)}%` },
+    { label: 'Bet against check', value: `${gain > 0 ? '+' : '−'}${formatChips(Math.abs(gain))}` },
+  ]
+  return (
+    <motion.div
+      className="w-full max-w-md rounded-2xl border border-foreground/10 bg-foreground/[0.03] px-4 py-3"
+      initial={{ opacity: 0, y: -8, scale: 0.98 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ type: 'spring', stiffness: 320, damping: 30 }}
+    >
+      <div className="flex items-center gap-2">
+        <PlayerAvatar spec={character.avatar} size={20} />
+        <span className="text-xs font-medium">
+          If you bet {formatChips(turn.bet)} at {character.name}
+        </span>
+      </div>
+      <dl className="mt-2 grid grid-cols-3 gap-2 text-center">
+        {stats.map((stat, i) => (
+          <div key={stat.label} className="flex flex-col-reverse">
+            <dt className="text-2xs text-muted-foreground">{stat.label}</dt>
+            <dd
+              className={cn(
+                'text-lg font-semibold tabular-nums tracking-tight',
+                i === 2 && gain > 0 && 'text-emerald-500',
+              )}
+            >
+              {stat.value}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </motion.div>
   )
 }
 
