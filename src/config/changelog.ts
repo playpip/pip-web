@@ -24,6 +24,27 @@ export interface ChangelogWeek {
 /** Newest first, the order the page renders. */
 export const CHANGELOG: ChangelogWeek[] = [
   {
+    week: '2026-12-21',
+    from: '1.75.1',
+    to: '1.78.8',
+    title: 'Play bots, a review of every game, and the rating on a new scale',
+    items: [
+      'Play bots: forty opponents from beginner to advanced, each showing the Pip Rating it was measured at. Play one, or fill a table with up to seven, for chips or for nothing. Six are free and the membership opens the rest. It sits on Home beside Next up.',
+      'Every game end, and every time you stand up, shows how many good moves, mistakes and blunders you made, with a button to review the game. The summary of every game is free, and so is one full review a day.',
+      'Your moves, and now everybody else’s, are graded on the cards each player could see, never on how the hand turned out. A mistake shows the best move, and each game gets an accuracy score from 0 to 100. The stats page lists your latest games with their accuracy and result.',
+      'The Pip Rating moved to a new scale, with bands at 600, 1,000, 1,500, 2,000 and 2,500. It remembers about 600 decisions rather than 300, so it swings less, and it grades a limp from the small blind and between the charts. Your peak and graph started again on the new scale.',
+      'Your rank is your rating’s band now, and the Roll’s titles are gone. The Daily’s difficulty and prizes follow your band, and each ladder and Rail table says what its regulars rate.',
+      'The members’ report compares you with a strong player on hands played, hands raised, and betting against calling, with one thing to change for each.',
+      'Past the Main Event: the Invitational, a 10M table for anyone who has won it. The Rail gained the Million Ring and the Gold Ring, Roll milestones run to 1B, and Pearl sells six gold items.',
+      'Guides in the app are short now: the answer, one thing to tap, three things to remember, then the lesson. The long versions stay on the website. Two new lessons: Your first hand (Level 1, free) and Bet sizing (Level 3, members).',
+      'Members can play their own mistakes again, dealt with other cards until they get them right, and practise facing a raise in a new pack.',
+      'A setting lays your cards face down until you press and hold to look. It starts off.',
+      'A host can close a room for everyone before the deal, or leave it open while they wait and hear when someone joins. The inbox can be cleared, or a row swiped away.',
+      'The membership page shows pictures of what you get instead of describing it, and a tap on a lock opens on a picture of that thing. The FAQ names lifetime while it is on sale.',
+      'Fixed: a lapsed membership left its included items worn. Starting a new game now asks before it replaces one in progress, and a member no longer sees a padlock on an open table’s camera and mic.',
+    ],
+  },
+  {
     week: '2026-12-14',
     from: '1.69.12',
     to: '1.75.0',
