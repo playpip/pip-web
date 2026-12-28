@@ -300,7 +300,7 @@ export const MEMBERSHIP_FEATURES: readonly MembershipFeature[] = [
     title: 'Lessons with Webb',
     line: 'Webb deals a hand, asks what you would do, then tells you why.',
     blurb:
-      'Webb sits you down at the felt, deals a real hand, and stops to ask you what you would do before he tells you why. Nine lessons across four levels — starting hands and position, outs, pot odds and bet sizing, stack sizes, then ranges, bluffing and the regulars — each ending in ten hands of practice. Level 1, the first hands, is free for everyone.',
+      'Webb sits you down at the felt, deals a real hand, and stops to ask you what you would do before he tells you why. Ten lessons across four levels — starting hands and position, outs, pot odds, bet sizing and when to check, stack sizes, then ranges, bluffing and the regulars — each ending in ten hands of practice. Level 1, the first hands, is free for everyone.',
     shipped: true,
     place: { href: '/learn', name: 'the lessons' },
   },
@@ -309,7 +309,7 @@ export const MEMBERSHIP_FEATURES: readonly MembershipFeature[] = [
     title: 'Every drill',
     line: 'Real spots, marked by the engine: outs, odds, calls and shoves.',
     blurb:
-      'Your mistakes from your own games, open or fold, facing a raise, which five play, count your outs, pot odds, who gets there, calling the river, bet or check, shove or fold, and the play-it-out mode — graded by the engine, never metered, and pitched at the level you are actually reading at. "What have you got?" and "Which hand wins?" stay free for everyone, forever.',
+      'Your mistakes from your own games, open or fold, facing a raise, which five play, count your outs, pot odds, who gets there, calling the river, bet or check, when to check, shove or fold, and the play-it-out mode — graded by the engine, never metered, and pitched at the level you are actually reading at. "What have you got?" and "Which hand wins?" stay free for everyone, forever.',
     shipped: true,
     place: { href: '/game/drills', name: 'the drills' },
   },

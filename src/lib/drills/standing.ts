@@ -11,6 +11,7 @@ import {
   type ShoveShape,
   type SpotKind,
   type StrengthShape,
+  type TurnShape,
   type ValueShape,
   facingDifficulty,
   fiveDifficulty,
@@ -23,6 +24,7 @@ import {
   shoveDifficulty,
   spotDifficulty,
   strengthDifficulty,
+  turnDifficulty,
   valueDifficulty,
 } from './rating'
 
@@ -277,6 +279,19 @@ const FACING_A_RAISE: SpotShape[] = [
   facingShape('habit-is-wrong', 'hands that look like the other answer'),
 ]
 
+const turnShape = (settledBy: TurnShape, label: string): SpotShape => ({
+  settledBy,
+  label,
+  rating: turnDifficulty(settledBy),
+})
+
+/** The shapes "when to check" deals, easiest first: how far apart the two are. */
+const WHEN_TO_CHECK: SpotShape[] = [
+  turnShape('clear-turn', 'clear turn bets and checks'),
+  turnShape('close-turn', 'close turn bets and checks'),
+  turnShape('thin-turn', 'the closest turn bets and checks'),
+]
+
 /**
  * Every kind's ladder, or an explicit `null` for a kind that has none.
  *
@@ -298,6 +313,7 @@ const LADDERS: Record<DrillKindId, SpotShape[] | null> = {
   'bet-or-check': BET_OR_CHECK,
   'shove-or-fold': SHOVE_OR_FOLD,
   'facing-a-raise': FACING_A_RAISE,
+  'when-to-check': WHEN_TO_CHECK,
 }
 
 /** The shapes this kind deals, easiest first, or null if it has no ladder. */

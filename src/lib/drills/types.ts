@@ -83,6 +83,7 @@ export type DrillKindId =
   | 'bet-or-check'
   | 'shove-or-fold'
   | 'facing-a-raise'
+  | 'when-to-check'
 
 /** One of the answers on offer. */
 export interface DrillChoice {
@@ -205,6 +206,18 @@ export interface CallingRangeSummary {
   equity: number
 }
 
+/** A turn bet against a check, at the typical calls (lib/drills/turnRange). */
+export interface TurnBetSummary {
+  pot: number
+  bet: number
+  /** How often they fold to it. */
+  folds: number
+  /** Your share of the pot against the hands that call. */
+  called: number
+  /** What betting is worth over checking, in chips. The number the grade came from. */
+  gain: number
+}
+
 /**
  * A short-stack shove, priced at the Nash callers the explanation quotes (see
  * lib/drills/shoveRange.ts). Everything in big blinds or shares.
@@ -254,6 +267,8 @@ export interface Drill {
   range?: RiverRangeSummary
   /** Who calls a value bet, for the bet-or-check kind. */
   calling?: CallingRangeSummary
+  /** What betting the turn is worth over checking it, for the when-to-check kind. */
+  turnBet?: TurnBetSummary
   /** What a shove is worth, for the shove-or-fold kind. */
   shove?: ShoveSummary
   /**

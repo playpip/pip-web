@@ -91,7 +91,7 @@ interface Offer {
  * folds included — to be negative at every range, by the margin (see
  * `effective` in ./valueRange).
  */
-function settle(band: ValueBand): 'bet' | 'check' | null {
+export function valueAnswer(band: ValueBand): 'bet' | 'check' | null {
   const m = VALUE_MARGIN / 100
   if (band.all.every((c) => c.equity >= 0.5 + m)) return 'bet'
   if (band.all.every((c) => c.effective <= 0.5 - m)) return 'check'
@@ -149,7 +149,7 @@ export function generateBetOrCheck(seed: number): Generated {
     const bet = roundBet(pot * fraction)
     if (offers.some((o) => o.bet === bet)) continue
     const band = valueBand(counted, bet, pot)
-    offers.push({ bet, pot, band, answer: settle(band) })
+    offers.push({ bet, pot, band, answer: valueAnswer(band) })
   }
 
   const gap = (offer: Offer) => Math.abs(offer.band.typical.equity - 0.5) * 100

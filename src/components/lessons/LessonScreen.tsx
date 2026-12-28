@@ -10,7 +10,14 @@ import { PlayingCard } from '@/components/PlayingCard'
 import { ActionBar, Answer, Dealing, LockedAnswers, NextButton } from '@/components/drills/felt'
 import { drillHref } from '@/components/drills/exit'
 import { characterById } from '@/config/cast'
-import { BET_PACK_ID, OPEN_PACK_ID, RIVER_PACK_ID, SHOVE_PACK_ID, drillKind } from '@/config/drills'
+import {
+  BET_PACK_ID,
+  CHECK_PACK_ID,
+  OPEN_PACK_ID,
+  RIVER_PACK_ID,
+  SHOVE_PACK_ID,
+  drillKind,
+} from '@/config/drills'
 import { type Lesson, canTakeLesson, membershipForLesson, nextLesson } from '@/config/lessons'
 import { type SeatId, seatById } from '@/config/positions'
 import {
@@ -63,7 +70,13 @@ const REGULARS = ['doris', 'ted', 'priya', 'gus', 'marge'] as const
  * The practice packs: ten hands, then a summary. Every other drill kind deals
  * for as long as you like, so the hand-off names the pack's length only for these.
  */
-const PACKS: readonly string[] = [OPEN_PACK_ID, RIVER_PACK_ID, BET_PACK_ID, SHOVE_PACK_ID]
+const PACKS: readonly string[] = [
+  OPEN_PACK_ID,
+  RIVER_PACK_ID,
+  BET_PACK_ID,
+  CHECK_PACK_ID,
+  SHOVE_PACK_ID,
+]
 
 /** How long between one thing happening at the table and the next, in ms. */
 const PACE = 650

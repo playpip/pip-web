@@ -190,6 +190,20 @@ export const DRILL_KINDS: DrillKind[] = [
     boardCards: 5,
     membersOnly: true,
   },
+  // **When to check** (2026-12-28, Will: "a lesson and drill on when to check").
+  // The turn, checked to you, with a card to come: bet it or take the card. A
+  // kind beside bet-or-check because its answer key is another thing: every
+  // river dealt against every hand they could have, folds and all
+  // (lib/drills/turnRange), and not only the hands that pay. It prices a hand,
+  // so it is the membership's, flagged in the commit that registers it.
+  {
+    id: 'when-to-check',
+    title: 'When to check',
+    blurb: 'It is checked to you with one card still to come. Bet, or see it for free?',
+    question: 'It is checked to you on the turn. Bet or check?',
+    boardCards: 4,
+    membersOnly: true,
+  },
   // **The first practice pack, and a kind rather than a mode** (2026-09-23). A
   // short lesson, then spots, graded like every kind here. It is registered
   // rather than hung off `pot-odds` the way play-it-out is (technology#86)
@@ -260,6 +274,14 @@ export const SHOVE_PACK_ID = 'shove-or-fold' satisfies DrillKindId
 export const FACING_PACK_ID = 'facing-a-raise' satisfies DrillKindId
 
 /**
+ * The when-to-check pack's id, and its route is `/game/drills/${CHECK_PACK_ID}`.
+ *
+ * **Stable for the same reasons as {@link RIVER_PACK_ID}**: the lesson of the
+ * same name hands into it. Rename the title freely; never this.
+ */
+export const CHECK_PACK_ID = 'when-to-check' satisfies DrillKindId
+
+/**
  * Your mistakes: the drill made out of your own games (lib/mistakes).
  *
  * **Not a {@link DrillKind}.** A kind is a generator with a ladder and a
@@ -327,6 +349,7 @@ export const SAMPLED_DRILLS: readonly DrillKindId[] = [
   FACING_PACK_ID,
   SHOVE_PACK_ID,
   BET_PACK_ID,
+  CHECK_PACK_ID,
 ]
 
 /**

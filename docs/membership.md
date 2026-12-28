@@ -22,8 +22,8 @@ got?* and *Which hand wins?* — every written guide, the odds calculator, and s
 
 Behind the check: **every side table**, every game that is not Hold'em (Pot-Limit Omaha,
 Short Deck, Omaha Hi-Lo and blackjack; Five-Card Draw was one until it went free on
-2026-12-20), most of the roster at Play Bots and its table settings (below), nine more
-drill kinds (including the practice packs *Open or fold*, *Facing a raise*, *Calling the river*, *Bet or check* and *Shove or fold*) plus the play-it-out mode, **Your mistakes** (the drill made of your own games, [review.md](./review.md#your-mistakes-played-again)), the across-sessions play report, the game review past one a day,
+2026-12-20), most of the roster at Play Bots and its table settings (below), ten more
+drill kinds (including the practice packs *Open or fold*, *Facing a raise*, *Calling the river*, *Bet or check*, *When to check* and *Shove or fold*) plus the play-it-out mode, **Your mistakes** (the drill made of your own games, [review.md](./review.md#your-mistakes-played-again)), the across-sessions play report, the game review past one a day,
 spectating after you bust, **building your avatar feature by feature** (below), **Lessons with Webb** from Level 2 up (interactive lessons on the felt — see below), the members' shelf, and **multiplayer**: opening a private room for friends (camera and mic included) and quick match. Joining a member's room with a code needs only a free account (see below and [multiplayer.md](./multiplayer.md)).
 
 **The free half of the drills is where a beginner learns to read a hand, and the paid half
@@ -451,6 +451,8 @@ Five levels (`COURSE` in `src/config/lessons.ts`).
   0.05 bb). Nothing on the course is "Not built yet".
 - **Added 2026-12-24:** *Bet sizing* (Level 3, the membership's, into *Bet or check*), which
   makes nine paid lessons, and *Your first hand* (Level 1, free).
+- **Added 2026-12-28:** *When to check* (Level 3, the membership's), into the pack of the same
+  name: ten paid lessons.
 - **An answer is a verdict, and the working folds** (2026-12-24). `saidAfter` in
   `lib/lessons/beats.ts` shows the reason and, if both fit in `SAID_AT_ONCE`, the beat's aside;
   the rest is under "See more", in the app's sheet. Write an aside to fit beside its verdict: a test fails if not.

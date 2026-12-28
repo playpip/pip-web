@@ -383,7 +383,7 @@ test("hand strength is registered as the membership's, not as free", (t) => {
   t.true(canPlayDrill(kind, true))
 })
 
-test('the membership has nine kinds in it, and the free ones are still free', (t) => {
+test('the membership has ten kinds in it, and the free ones are still free', (t) => {
   const paid = DRILL_KINDS.filter((kind) => kind.membersOnly).map((kind) => kind.id)
   t.deepEqual(paid.sort(), [
     'bet-or-check',
@@ -394,6 +394,7 @@ test('the membership has nine kinds in it, and the free ones are still free', (t
     'open-or-fold',
     'pot-odds',
     'shove-or-fold',
+    'when-to-check',
     'which-five-play',
   ])
   t.true(canPlayDrill(drillKind('which-hand-wins'), false))

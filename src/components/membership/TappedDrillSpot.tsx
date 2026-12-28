@@ -18,7 +18,7 @@
 import { Stage } from '@/components/membership/Stage'
 import { useMemo, useState } from 'react'
 import { Choice } from '@/components/membership/Pictures'
-import { BetOpponent, betOpponentFor } from '@/components/drills/BetPack'
+import { BetOpponent, betOpponentFor, betStakes } from '@/components/drills/BetPack'
 import { Board, Felt, Holding, Pot, TalkLine } from '@/components/drills/felt'
 import { facingState } from '@/components/drills/FacingPack'
 import { OPEN_WHERE, openFaces } from '@/components/drills/OpenPack'
@@ -27,6 +27,7 @@ import { SceneTable } from '@/components/lessons/SceneTable'
 import { cardBackById } from '@/config/cardBacks'
 import {
   BET_PACK_ID,
+  CHECK_PACK_ID,
   type DrillKind,
   FACING_PACK_ID,
   OPEN_PACK_ID,
@@ -56,7 +57,7 @@ export function TappedDrillSpot({ kind }: { kind: DrillKind }) {
           <FacingSpot drill={drill} />
         ) : kind.id === SHOVE_PACK_ID ? (
           <ShoveSpot drill={drill} />
-        ) : kind.id === BET_PACK_ID ? (
+        ) : kind.id === BET_PACK_ID || kind.id === CHECK_PACK_ID ? (
           <BetSpot drill={drill} />
         ) : (
           <FeltSpot kind={kind} drill={drill} />
@@ -185,7 +186,7 @@ function BetSpot({ drill }: { drill: Drill }) {
   const cardBack = cardBackById(useProfile((s) => s.cardBack))
   const opponent = betOpponentFor(drill)
   const hero = drill.hands?.[0]
-  const pot = drill.calling?.pot ?? 0
+  const { bet, pot } = betStakes(drill)
   return (
     <Felt
       across={
@@ -204,7 +205,7 @@ function BetSpot({ drill }: { drill: Drill }) {
             </span>
           </div>
           <TalkLine>
-            {`${opponent.name} checks to you. Bet ${formatChips(drill.calling?.bet ?? 0)}, or check it back?`}
+            {`${opponent.name} checks to you. Bet ${formatChips(bet)}, or check it back?`}
           </TalkLine>
         </>
       }

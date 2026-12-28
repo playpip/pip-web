@@ -55,6 +55,7 @@ const PLAN_TRIES: Partial<Record<DrillKindId, number>> = {
   'bet-or-check': 8,
   'shove-or-fold': 16,
   'facing-a-raise': 16,
+  'when-to-check': 6,
 }
 
 /**

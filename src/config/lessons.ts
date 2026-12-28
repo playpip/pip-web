@@ -1,5 +1,6 @@
 import {
   BET_PACK_ID,
+  CHECK_PACK_ID,
   FACING_PACK_ID,
   OPEN_PACK_ID,
   RIVER_PACK_ID,
@@ -39,6 +40,7 @@ export type LessonId =
   | 'outs'
   | 'pot-odds'
   | 'bet-sizing'
+  | 'when-to-check'
   | 'stack-sizes'
   | 'ranges'
   | 'bluffing'
@@ -1231,6 +1233,125 @@ const BET_SIZING: Lesson = {
   ],
 }
 
+/** You bet the flop, Webb calls, and he checks the turn: 230 in the middle. */
+const CALLED_THE_FLOP: SceneAction[] = [
+  ...RAISED_AND_CALLED,
+  { seat: 'bb', type: 'check' },
+  { seat: 'btn', type: 'bet', to: 60 },
+  { seat: 'bb', type: 'call' },
+  { seat: 'bb', type: 'check' },
+]
+
+/** Second pair, on a board where somebody has the king. */
+const SECOND_PAIR = {
+  heroSeat: 'btn',
+  hero: ['9c', '8c'],
+  board: ['Ks', '9h', '4d', '2s'],
+} as const
+
+/**
+ * Level 3: when to check (Will, 2026-12-28).
+ *
+ * The other half of bet sizing: the bets not to make. The same board is asked
+ * twice, because what changes the answer is not how nice your hand looks but
+ * what happens when you are called.
+ */
+const WHEN_TO_CHECK: Lesson = {
+  id: 'when-to-check',
+  title: 'When to check',
+  hook: 'Take the free card. Keep the pot small.',
+  blurb:
+    'When checking is the best move: with a hand that only gets called by better ones, and with a draw that can see the next card for free.',
+  practice: CHECK_PACK_ID,
+  seed: 20_261_228,
+  membersOnly: true,
+  beats: [
+    {
+      id: 'not-giving-up',
+      voice: 'webb',
+      say: 'People think checking is giving up. It is the only thing at this table that is free. I have checked to you, and there is one card still to come.',
+      scene: { ...SECOND_PAIR, actions: CALLED_THE_FLOP },
+      webb: 'bb',
+    },
+    {
+      id: 'second-pair',
+      voice: 'plain',
+      say: 'You have a pair of nines, and there is a king out there. You bet the flop and I called. Before you bet again, ask how often you win if I call again.',
+      scene: { ...SECOND_PAIR, actions: CALLED_THE_FLOP },
+      webb: 'bb',
+      ask: { kind: 'bet-or-check', bet: 115, prompt: 'Bet or check?' },
+      playOn: [{ seat: 'btn', type: 'check' }],
+      aside: 'A bet mostly gets called by better hands.',
+    },
+    {
+      id: 'the-free-card',
+      voice: 'plain',
+      say: 'Now you have four hearts. If the last card is a heart you have a flush. If it is not, you have nothing.',
+      scene: {
+        heroSeat: 'btn',
+        hero: ['Jh', 'Th'],
+        board: ['Ah', '8h', '3c', '5s'],
+        actions: CALLED_THE_FLOP,
+      },
+      webb: 'bb',
+      ask: { kind: 'bet-or-check', bet: 115, prompt: 'Bet or check?' },
+      playOn: [{ seat: 'btn', type: 'check' }],
+      aside: 'You get to see the last card for nothing.',
+      more: 'If you bet and I raise, you may have to fold a hand that could still have won.',
+    },
+    {
+      id: 'three-fours',
+      voice: 'plain',
+      say: 'The first board again, and a different hand. This time you have three fours.',
+      scene: { ...SECOND_PAIR, hero: ['4c', '4h'], actions: CALLED_THE_FLOP },
+      webb: 'bb',
+      ask: { kind: 'bet-or-check', bet: 115, prompt: 'Bet or check?' },
+      playOn: [
+        { seat: 'btn', type: 'bet', to: 115 },
+        { seat: 'bb', type: 'call' },
+      ],
+      aside: 'Check this one, and a pair of kings gets to the end for free.',
+    },
+    {
+      id: 'check-to-the-raiser',
+      voice: 'plain',
+      say: 'When you called a raise and act first, check to the raiser. They said they had the better hand, so let them bet it. You see what they do before you put another chip in.',
+      scene: {
+        heroSeat: 'bb',
+        hero: ['9c', '8c'],
+        board: ['Ks', '9h', '4d'],
+        actions: [...RAISED_AND_CALLED],
+      },
+      webb: 'btn',
+    },
+    {
+      id: 'get-to-the-end',
+      voice: 'plain',
+      say: 'Your nines again. The turn was checked, the last card is a six, and I have checked once more.',
+      scene: {
+        ...SECOND_PAIR,
+        board: [...SECOND_PAIR.board, '6h'],
+        actions: [
+          ...CALLED_THE_FLOP,
+          { seat: 'btn', type: 'check' },
+          { seat: 'bb', type: 'check' },
+        ],
+      },
+      webb: 'bb',
+      ask: { kind: 'bet-or-check', bet: 115, prompt: 'Bet or check?' },
+      playOn: [{ seat: 'btn', type: 'check' }],
+      aside: 'A pair of nines can still win. It does it by getting to the end cheaply.',
+    },
+    {
+      id: 'if-they-call',
+      voice: 'webb',
+      say: 'That is when to check: when you would not like being called. Ask it before every bet. The practice is ten hands with a card still to come.',
+      scene: { ...SECOND_PAIR, actions: CALLED_THE_FLOP },
+      webb: 'bb',
+    },
+  ],
+}
+
 export const LESSONS: readonly Lesson[] = [
   FIRST_HAND,
   STARTING_HANDS,
@@ -1238,6 +1359,7 @@ export const LESSONS: readonly Lesson[] = [
   OUTS,
   POT_ODDS,
   BET_SIZING,
+  WHEN_TO_CHECK,
   STACK_SIZES,
   RANGES,
   BLUFFING,
@@ -1364,6 +1486,7 @@ export const COURSE: readonly CourseLevel[] = [
       { kind: 'lesson', id: 'outs' },
       { kind: 'lesson', id: 'pot-odds' },
       { kind: 'lesson', id: 'bet-sizing' },
+      { kind: 'lesson', id: 'when-to-check' },
       { kind: 'guide', slug: 'pot-odds' },
       { kind: 'guide', slug: 'bet-sizing' },
       { kind: 'guide', slug: 'how-often-do-you-flop-a-set' },
@@ -1373,6 +1496,7 @@ export const COURSE: readonly CourseLevel[] = [
       { kind: 'drill', id: 'pot-odds' },
       { kind: 'drill', id: RIVER_PACK_ID },
       { kind: 'drill', id: BET_PACK_ID },
+      { kind: 'drill', id: CHECK_PACK_ID },
     ],
   },
   {

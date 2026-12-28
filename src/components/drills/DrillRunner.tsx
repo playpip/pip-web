@@ -7,6 +7,7 @@ import { AppBar } from '@/components/AppBar'
 import { DealtCard } from '@/components/PlayingCard'
 import {
   BET_PACK_ID,
+  CHECK_PACK_ID,
   type DrillKind,
   FACING_PACK_ID,
   OPEN_PACK_ID,
@@ -181,8 +182,9 @@ export function DrillRunner({ kind }: { kind: DrillKind }) {
         ) : kind.id === FACING_PACK_ID ? (
           // The same table with a raise already on it: fold, call or re-raise.
           <FacingPack kind={kind} allowed={allowed} run={run} setRun={setRun} onRated={setDelta} />
-        ) : kind.id === BET_PACK_ID ? (
-          // The river pack's mirror: checked to you, bet for value or check.
+        ) : kind.id === BET_PACK_ID || kind.id === CHECK_PACK_ID ? (
+          // Checked to you: on the river, bet for value or check; on the turn,
+          // with a card to come, bet or see it free.
           <BetPack kind={kind} allowed={allowed} run={run} setRun={setRun} onRated={setDelta} />
         ) : kind.id === SHOVE_PACK_ID ? (
           // Short-stacked, on the real table: all in or fold.

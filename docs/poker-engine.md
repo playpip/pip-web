@@ -303,6 +303,32 @@ What it settles and what it does not:
   ones are still taught as folds, on the usual advice rather than on this measurement.
 - Groups, not hands: one hand's interval is 2 to 8 big blinds wide.
 
+## The turn: bet or check
+
+`src/lib/drills/turnRange.ts` and `whenToCheck.ts` (2026-12-28) grade the *When to check* pack and
+the bet-or-check questions of the lesson of that name. It is checked to you on the turn: every
+river is dealt against every hand they could have, the hands that call are compared with the ones
+that fold, and the two moves are priced. Who calls is measured (`pnpm turn-calls`; the table is at
+the top of `turnRange.ts`). The sum treats the river as checked down.
+
+`pnpm turn-checks` plays the drill's spots out both ways with the room's own AI, river betting
+included. The sum on its own did not hold for bets: hands winning 65% to 80% of their calls lost
+0.13 ±0.07 of the pot by betting at the Casino and 0.23 ±0.09 at the Main Event, and bets that
+fold out better hands made nothing (0.00 ±0.03, -0.07 ±0.04). So a bet is only marked right for a
+hand that wins 80% of its calls, and what lies between is not asked. On fresh hands with that rule
+(600 spots a cell, 14 plays each, seed 77; a bet over a check, as a share of the pot):
+
+| Marked | Garage | Casino | Main Event |
+|---|---:|---:|---:|
+| Bet | 0.48 ±0.05 | 0.17 ±0.06 | 0.35 ±0.09 |
+| Check, a pair or better | -0.13 ±0.05 | -0.18 ±0.04 | -0.29 ±0.05 |
+| Check, a draw | -0.07 ±0.05 | -0.10 ±0.10 | -0.18 ±0.11 |
+| Check, nothing | -0.10 ±0.04 | -0.07 ±0.06 | -0.12 ±0.07 |
+
+The Casino's and the Main Event's bets include 58 and 32 the sum had worth under 15% of the pot.
+Those came to nothing (-0.08 ±0.20, -0.13 ±0.31) and have been dropped since; the Garage's were
+played after that, on seeds 77 to 79. The Garage calls so much that weaker bets pay there too.
+
 ## Variants
 
 `HandState.variant` is one field and everything that differs follows from it. It lives on

@@ -131,7 +131,7 @@ export interface Facing {
   missedHands: number
 }
 
-const cardKey = (card: Card) => `${card.rank}${card.suit}`
+export const cardKey = (card: Card) => `${card.rank}${card.suit}`
 
 /**
  * A hand as one comparable number: the category, then the five cards that
