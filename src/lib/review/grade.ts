@@ -25,7 +25,7 @@
  * different question with every card face up: see `lib/review/moveGrade.ts`.
  */
 
-import { EDGE_FLOOR, type PricedStreet, type Scored, streetOf } from '@/lib/coach'
+import { EDGE_FLOOR, type PricedStreet, type Scored, streetOf, unsettled } from '@/lib/coach'
 
 /**
  * Whether the review grades this decision at all. The free read prices bets
@@ -90,7 +90,7 @@ export function gradeDecision(scored: Scored, bigBlind: number): GradedDecision 
   const edge = Math.abs(scored.equity - scored.required)
   const bb = bigBlind > 0 ? scored.margin / bigBlind : 0
   const grade: Grade =
-    edge < EDGE_FLOOR
+    edge < EDGE_FLOOR || unsettled(scored)
       ? 'close'
       : scored.margin > 0
         ? edge < SHARP_EDGE

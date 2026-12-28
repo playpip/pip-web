@@ -128,6 +128,12 @@ equity + pot odds + a personality.
   against the bots' actual cards (`pnpm win-read`, 2026-10-08) that is within about
   three points either way, where counting preflop chips on an unbet flop had the
   win % twelve points low.
+- `showdownField(state, heroId)` (`heroEquity.ts`) is who that win % is worked out
+  against: everybody not folded, except that **facing an all-in before the flop the
+  players yet to act are left out**, since they nearly always fold. Measured the same
+  way (`pnpm win-read-preflop`, 2026-11-29): at twelve big blinds that moved the
+  win % from 10 points low to 5 high. Facing an ordinary raise it would read 14 high,
+  so there everybody still counts.
 - `aiSelectivity(state, opp, memory?, skill?)` is the **bots'** read. It counts
   every chip as strength no longer: a 3bb open plus a c-bet scored as the best of
   four holdings on the flop, and the Main Event folded 71% of checked flops to a
@@ -184,7 +190,8 @@ equity + pot odds + a personality.
 - Tools: `pnpm exploit-sim` plays scripted human-shaped strategies against a
   venue's real AI, in cash (bb/100) or sit-and-go mode; `pnpm ai-stats` prints
   the tracker stats (VPIP, PFR, c-bet, fold to c-bet...) beside a regular's; `pnpm
-  win-read` measures how accurate the win % is. `pnpm sim` and `pnpm cash-sim` play
+  win-read` measures how accurate the win % is after the flop and `pnpm
+  win-read-preflop` before it. `pnpm sim` and `pnpm cash-sim` play
   the AI against itself and cannot find a hole the policy shares with its own hero.
   `pnpm bot-duel` plays two AI versions on the same cards with the seats swapped
   (duplicate poker), so the deal's luck cancels and a version against itself scores
