@@ -153,8 +153,8 @@ The third tab (Will, 2026-12-17). Code: `src/lib/admin/finance.ts` (network),
 `src/lib/admin/financeMaths.ts` (the sums, tested in `tests/adminFinance.test.ts`),
 `src/components/admin/FinanceView.tsx`, `supabase/migrations/20261217120000_admin_finance.sql`.
 
-What Pip costs to run and what it brings in are **typed in by the team and kept in
-`finance_lines`**. Nothing fills the table by itself. A line is a cost or income, in pounds,
+What Pip costs to run, and any income besides subscriptions, are **typed in by the team and
+kept in `finance_lines`**. Subscriptions are read from Stripe and the apps. A line is a cost or income, in pounds,
 with a name, an optional category and note, and one of three timings:
 
 | Timing | Counts |
@@ -172,10 +172,17 @@ Things to know when reading it:
 - **Months are UTC**, as the rest of the page is, and the table shows the last twelve.
 - **Running costs** are the monthly and yearly cost lines live this month. One-offs, such as
   an ad, are in the month table and in "by category" and not in running costs.
-- **Profit in the month table is recorded income less every cost.** Income is not read from
-  Stripe: record what was paid out to the bank, or a recurring income line.
-- **"Recurring revenue" and "Left after running costs" are the live figure**, not the
-  recorded one: the same monthly recurring revenue the Numbers tab shows (Stripe and the
+- **Income in the month table is subscriptions plus the income lines**, and profit is that
+  less every cost. A subscription counts its monthly worth (a yearly one a twelfth) in every
+  month from the one it started in, up to the month before it ended
+  (`supabase/functions/admin-stats/history.ts`). So this month's subscriptions are the same
+  figure as "Recurring revenue", bar one that started and ended this month. It is worth
+  before fees and not cash received, at the latest price, so it is an estimate.
+- **Do not record subscription payouts as an income line**: they would count twice.
+  **Lifetime sales are not in the table by themselves**; record those as one-off income.
+- **An app member who has since moved to Stripe** is only in the months Stripe knows of:
+  `memberships` keeps one source per account.
+- **"Recurring revenue" and "Left after running costs" are the live figure**: the same monthly recurring revenue the Numbers tab shows (Stripe and the
   apps, before their fees, at `ratePerGbp`), so both are estimates ("≈"). A currency with no
   rate, or the apps not answering, is left out and the tile says not every source is counted.
 

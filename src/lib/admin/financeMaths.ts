@@ -47,10 +47,17 @@ export function monthsTo(last: string, count: number): string[] {
   })
 }
 
-/** Income, costs and what is left, for each of the months given. */
-export function ledger(lines: Line[], months: string[]): Month[] {
+/**
+ * Income, costs and what is left, for each of the months given. `subscriptions`
+ * is what memberships were worth in each month, in pence, and is income too.
+ */
+export function ledger(
+  lines: Line[],
+  months: string[],
+  subscriptions: Record<string, number> = {},
+): Month[] {
   return months.map((month) => {
-    let income = 0
+    let income = subscriptions[month] ?? 0
     let costs = 0
     for (const line of lines) {
       if (line.kind === 'income') income += inMonth(line, month)
