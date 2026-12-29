@@ -23,7 +23,13 @@ the deploy/release side is in [development.md](./development.md#deploy--releases
   `localStorage` (`game.ts`) at each deal/hand-end so a refresh resumes the table.
   Not part of a backup — it's scratch state for the current sit-down.
 
-Only the profile is treated as durable data. Everything else is derivable.
+- **Hand archive (IndexedDB).** Every finished hand at a reviewed table, cut down
+  for export, in the `pip-hands` database (`lib/handArchive.ts`). It grows without
+  a cap, is not part of a backup and is not synced: the exported file is the copy
+  to keep. See [review.md](./review.md#exporting-the-hands).
+
+The profile is the durable data. The hand archive is the one other thing that
+cannot be rebuilt; everything else is derivable.
 
 ## Keeping local storage durable
 

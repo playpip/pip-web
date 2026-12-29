@@ -7,6 +7,7 @@ import { MembershipSection } from '@/components/settings/MembershipSection'
 import { NotificationsGroup } from '@/components/settings/SlowGamesSection'
 import { AccountGroup } from '@/components/settings/SyncSection'
 import { DeleteAccount } from '@/components/settings/AccountRows'
+import { HandHistoryGroup } from '@/components/settings/HandHistorySection'
 import {
   AboutLine,
   DisplayGroup,
@@ -51,6 +52,7 @@ export function SettingsScreen() {
           <SoundGroup />
           <NotificationsGroup />
           <TableGroup />
+          <HandHistoryGroup />
           <RateGroup />
         </div>
 

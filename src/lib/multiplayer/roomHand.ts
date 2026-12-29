@@ -140,6 +140,7 @@ export function roomHandRecord(
         ? `${winners.join(' & ')} wins ${win.amount.toLocaleString()}${handName ? ` with ${handName}` : ''}`
         : '',
     heroDelta: mine.stack - startStack,
+    payouts: Object.fromEntries(Object.entries(result.payouts).map(([id, n]) => [as(id), n])),
   }
 }
 

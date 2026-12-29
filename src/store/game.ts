@@ -1755,6 +1755,8 @@ function buildHandRecord(
     heroDelta:
       (hand.players.find((p) => p.id === HUMAN_ID)?.stack ?? ctx.heroStackBefore) -
       ctx.heroStackBefore,
+    ...(hand.result ? { payouts: { ...hand.result.payouts } } : {}),
+    at: Date.now(),
   }
 }
 
