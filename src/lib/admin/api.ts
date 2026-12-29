@@ -178,6 +178,8 @@ export interface Stripe {
   cancelling: number
   plans: Record<string, number>
   mrr: Money
+  /** The same worth in each month, `YYYY-MM`. Absent until admin-stats is redeployed. */
+  byMonth?: Record<string, Money>
   joined: Record<string, number>
   left: Record<string, number>
   joinedCount: number
@@ -196,6 +198,8 @@ export interface Stores {
   unpriced: number
   plans: Record<string, number>
   mrr: Money
+  /** The same worth in each month, `YYYY-MM`. Absent until admin-stats is redeployed. */
+  byMonth?: Record<string, Money>
 }
 
 export interface AppStore {

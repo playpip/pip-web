@@ -4,9 +4,13 @@
 // Plain TypeScript with no Deno or npm: imports, so tests/adminStores.test.ts
 // can run it under Node. index.ts does the reading.
 
+import type { Span } from './history.ts'
+
 /** The parts of RevenueCat's v1 subscription object this reads. */
 interface StoreSubscription {
   purchase_date?: string | null
+  /** When it was first bought; `purchase_date` is the latest renewal. */
+  original_purchase_date?: string | null
   expires_date?: string | null
   is_sandbox?: boolean
   refunded_at?: string | null
@@ -69,4 +73,25 @@ export function storeWorth(product: string, subscriber: StoreSubscriber): StoreW
     currency: currency.toLowerCase(),
     monthlyMinor: (amount * 100) / every,
   }
+}
+
+/**
+ * Every subscription a store member has paid for, live or over, with when it
+ * ran. The price is the latest one paid: RevenueCat keeps no earlier ones.
+ */
+export function storeSpans(subscriber: StoreSubscriber, now: number): Span[] {
+  const spans: Span[] = []
+  for (const [product, sub] of Object.entries(subscriber.subscriptions ?? {})) {
+    const worth = storeWorth(product, subscriber)
+    const start = Date.parse(sub.original_purchase_date ?? sub.purchase_date ?? '')
+    if (worth.kind !== 'paid' || Number.isNaN(start)) continue
+    const expires = Date.parse(sub.expires_date ?? '')
+    spans.push({
+      currency: worth.currency,
+      monthlyMinor: Math.round(worth.monthlyMinor),
+      start,
+      end: expires <= now ? expires : null,
+    })
+  }
+  return spans
 }

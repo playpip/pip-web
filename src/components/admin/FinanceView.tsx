@@ -49,10 +49,43 @@ const monthName = (month: string) =>
   })
 
 /**
- * Monthly recurring revenue as one figure in pence, at the rates the prices
- * were set from (docs/admin.md). Null until Stripe has answered. A currency
- * with no rate is left out, and `partial` says so.
+ * Per-currency amounts as one figure in pence, at the rates the prices were set
+ * from (docs/admin.md). A currency with no rate is left out, and `partial` says so.
  */
+function inPence(amounts: Record<string, number>): { pence: number; partial: boolean } {
+  let pence = 0
+  let partial = false
+  for (const [currency, minor] of Object.entries(amounts)) {
+    const price = MEMBERSHIP_PRICES[currency.toUpperCase() as CurrencyCode]
+    if (price) pence += minor / price.ratePerGbp
+    else if (minor !== 0) partial = true
+  }
+  return { pence, partial }
+}
+
+/**
+ * What memberships were worth in each month, in pence, each counted from the
+ * month it started. `partial` when a source or a currency is missing from it.
+ */
+function subscriptionMonths(sources: Sources | null): {
+  months: Record<string, number>
+  partial: boolean
+} {
+  const months: Record<string, number> = {}
+  let partial = false
+  for (const source of [sources?.stripe, sources?.stores]) {
+    const byMonth = source?.state === 'ok' ? source.data.byMonth : undefined
+    if (!byMonth) partial = true
+    for (const [month, amounts] of Object.entries(byMonth ?? {})) {
+      const one = inPence(amounts)
+      months[month] = (months[month] ?? 0) + one.pence
+      partial ||= one.partial
+    }
+  }
+  return { months, partial }
+}
+
+/** Monthly recurring revenue as one figure in pence. Null until Stripe has answered. */
 function recurring(sources: Sources | null): { pence: number; partial: boolean } | null {
   if (sources?.stripe.state !== 'ok') return null
   const sets = [sources.stripe.data.mrr]
@@ -60,11 +93,9 @@ function recurring(sources: Sources | null): { pence: number; partial: boolean }
   let pence = 0
   let partial = sources.stores.state !== 'ok'
   for (const set of sets) {
-    for (const [currency, minor] of Object.entries(set)) {
-      const price = MEMBERSHIP_PRICES[currency.toUpperCase() as CurrencyCode]
-      if (price) pence += minor / price.ratePerGbp
-      else if (minor !== 0) partial = true
-    }
+    const one = inPence(set)
+    pence += one.pence
+    partial ||= one.partial
   }
   return { pence, partial }
 }
@@ -212,7 +243,7 @@ function LineForm({
               value={name}
               onChange={(e) => setName(e.target.value)}
               maxLength={80}
-              placeholder={kind === 'cost' ? 'Hosting' : 'Memberships paid out'}
+              placeholder={kind === 'cost' ? 'Hosting' : 'Sponsorship'}
               className={FIELD}
             />
           </Field>
@@ -413,7 +444,8 @@ export function FinanceView({ sources }: { sources: Sources | null }) {
 
   const costs = lines.filter((l) => l.kind === 'cost')
   const income = lines.filter((l) => l.kind === 'income')
-  const months = ledger(lines, monthsTo(month, MONTHS)).reverse()
+  const subscriptions = subscriptionMonths(sources)
+  const months = ledger(lines, monthsTo(month, MONTHS), subscriptions.months).reverse()
   const total = months.reduce(
     (sum, m) => ({
       income: sum.income + m.income,
@@ -440,8 +472,8 @@ export function FinanceView({ sources }: { sources: Sources | null }) {
           </div>
         </div>
         <p className="text-sm text-muted-foreground">
-          In pounds. Costs and income are what the team has typed in here; recurring revenue is read
-          live from Stripe and the apps.
+          In pounds. Subscriptions are read live from Stripe and the apps, before fees; costs and
+          any other income are what the team has typed in here.
         </p>
         {problem && <p className="text-sm text-destructive">{problem}</p>}
       </header>
@@ -489,14 +521,21 @@ export function FinanceView({ sources }: { sources: Sources | null }) {
             sub="Recurring revenue less running costs"
           />
           <Tile
-            label={`Recorded profit, ${MONTHS} months`}
-            value={pounds(total.profit)}
+            label={`Profit, ${MONTHS} months`}
+            value={`≈ ${pounds(total.profit)}`}
             sub={`${pounds(total.income)} in · ${pounds(total.costs)} out`}
           />
         </Tiles>
       </Section>
 
-      <Section title="Month by month" note="Income recorded here, less every cost">
+      <Section
+        title="Month by month"
+        note={
+          subscriptions.partial
+            ? 'Not every subscription source counted'
+            : 'Subscriptions from the month each started, plus income recorded here'
+        }
+      >
         <Panel title={`The last ${MONTHS} months`}>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[22rem] text-sm tabular-nums">
@@ -561,7 +600,7 @@ export function FinanceView({ sources }: { sources: Sources | null }) {
             <Lines
               lines={income}
               month={month}
-              empty="No income yet. Add what has been paid out to the bank."
+              empty="Nothing recorded. Subscriptions are counted by themselves; add any other income."
               busy={busy}
               onEdit={(line) => show(line, line.kind)}
               onDelete={(line) => void remove(line)}

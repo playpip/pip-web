@@ -32,7 +32,8 @@
 
 import { sameSecret } from '../_shared/email.ts'
 import { admin } from '../_shared/service.ts'
-import { type StoreSubscriber, storeWorth } from './stores.ts'
+import { monthlyTotals, type Span, stripeLife } from './history.ts'
+import { type StoreSubscriber, storeSpans, storeWorth } from './stores.ts'
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -380,7 +381,9 @@ async function stripe(days: number) {
   let cancelling = 0
   const joined: Record<string, number> = {}
   const left: Record<string, number> = {}
+  const spans: Span[] = []
   for (const s of subs) {
+    const life = stripeLife(s)
     const live = s.status === 'active' || s.status === 'trialing'
     if (s.created >= since) {
       joined[day(s.created * 1000)] = (joined[day(s.created * 1000)] ?? 0) + 1
@@ -390,9 +393,10 @@ async function stripe(days: number) {
       left[day(ended * 1000)] = (left[day(ended * 1000)] ?? 0) + 1
     }
     if (s.status === 'past_due' || s.status === 'unpaid') pastDue++
-    if (!live) continue
-    active++
-    if (s.cancel_at_period_end || s.cancel_at) cancelling++
+    if (live) {
+      active++
+      if (s.cancel_at_period_end || s.cancel_at) cancelling++
+    }
     for (const item of s.items?.data ?? []) {
       const price = item.price
       const every = price?.recurring?.interval
@@ -405,11 +409,11 @@ async function stripe(days: number) {
             : every === 'week'
               ? count / 4.345
               : count / 30.4
-      add(
-        mrr,
-        price?.currency ?? s.currency,
-        ((price?.unit_amount ?? 0) * (item.quantity ?? 1)) / months,
-      )
+      const currency = price?.currency ?? s.currency
+      const monthlyMinor = ((price?.unit_amount ?? 0) * (item.quantity ?? 1)) / months
+      if (life) spans.push({ currency, monthlyMinor, ...life })
+      if (!live) continue
+      add(mrr, currency, monthlyMinor)
       const plan = every === 'year' ? 'annual' : every === 'month' ? 'monthly' : String(every)
       plans[plan] = (plans[plan] ?? 0) + 1
     }
@@ -461,6 +465,7 @@ async function stripe(days: number) {
     cancelling,
     plans,
     mrr,
+    byMonth: monthlyTotals(spans, Date.now()),
     joined,
     left,
     joinedCount: Object.values(joined).reduce((a, b) => a + b, 0),
@@ -481,17 +486,16 @@ async function stripe(days: number) {
  * What the memberships bought in the apps are worth a month. Stripe knows
  * nothing of them, so without this the revenue is the web's alone.
  *
- * The members are the live store rows in `memberships`; the price each pays is
- * asked of RevenueCat, one subscriber at a time, since the row keeps only the
- * product. Sandbox and TestFlight purchases are members and are not money.
+ * The members are the store rows in `memberships`: the live ones for what they
+ * are worth now, and the ended ones too for the months they paid. The price each
+ * pays is asked of RevenueCat, one subscriber at a time, since the row keeps
+ * only the product. Sandbox and TestFlight purchases are members and are not money.
  */
 async function stores() {
   const { data: rows, error } = await admin
     .from('memberships')
-    .select('user_id, price_id')
+    .select('user_id, price_id, status, current_period_end')
     .in('source', ['app_store', 'play_store'])
-    .in('status', ['active', 'trialing'])
-    .gt('current_period_end', new Date().toISOString())
     .limit(500)
   if (error) throw new Error(error.message)
 
@@ -501,6 +505,8 @@ async function stores() {
   let active = 0
   let sandbox = 0
   let unpriced = 0
+  const now = Date.now()
+  const spans: Span[] = []
   const members = rows ?? []
   // A few at a time: RevenueCat limits how fast one key may ask.
   for (let i = 0; i < members.length; i += 5) {
@@ -510,10 +516,15 @@ async function stores() {
           `https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(m.user_id)}`,
           { headers },
         )
-        return storeWorth(String(m.price_id ?? ''), (res.subscriber ?? {}) as StoreSubscriber)
+        const subscriber = (res.subscriber ?? {}) as StoreSubscriber
+        spans.push(...storeSpans(subscriber, now))
+        const live =
+          ['active', 'trialing'].includes(m.status) && Date.parse(m.current_period_end ?? '') > now
+        return live ? storeWorth(String(m.price_id ?? ''), subscriber) : null
       }),
     )
     for (const w of worths) {
+      if (!w) continue
       if (w.kind === 'sandbox') sandbox++
       else if (w.kind === 'unpriced') unpriced++
       else {
@@ -523,7 +534,7 @@ async function stores() {
       }
     }
   }
-  return { active, sandbox, unpriced, plans, mrr }
+  return { active, sandbox, unpriced, plans, mrr, byMonth: monthlyTotals(spans, now) }
 }
 
 // --- App Store Connect ------------------------------------------------------

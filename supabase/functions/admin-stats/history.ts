@@ -1,0 +1,75 @@
+// What subscriptions were worth in each month, from when each one started and
+// ended. The Financials tab's Income column reads it (docs/admin.md).
+//
+// Plain TypeScript with no Deno or npm: imports, so
+// tests/adminHistory.test.ts can run it under Node. index.ts does the reading.
+
+/** One paid subscription's life, in the minor units of its currency. */
+export interface Span {
+  currency: string
+  monthlyMinor: number
+  /** Milliseconds. */
+  start: number
+  /** When it stopped being paid for, or null while it is live. */
+  end: number | null
+}
+
+/** Minor units per currency, by `YYYY-MM`. */
+export type Months = Record<string, Record<string, number>>
+
+/** A month as a count, so that months can be stepped through and compared. */
+const index = (ms: number) => {
+  const d = new Date(ms)
+  return d.getUTCFullYear() * 12 + d.getUTCMonth()
+}
+const label = (i: number) => `${Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`
+
+/**
+ * Each span counts from the month it started. The month it ended in is not
+ * counted, since that is the renewal that never came: joined in October and
+ * gone in December is two payments. One that ended in the month it started
+ * still counts there. Months are UTC, and none after `now` is counted.
+ */
+export function monthlyTotals(spans: Span[], now: number): Months {
+  const out: Months = {}
+  for (const span of spans) {
+    const first = index(span.start)
+    const last =
+      span.end === null ? index(now) : Math.min(index(now), Math.max(first, index(span.end) - 1))
+    for (let i = first; i <= last; i++) {
+      const month = label(i)
+      out[month] ??= {}
+      out[month][span.currency] = (out[month][span.currency] ?? 0) + span.monthlyMinor
+    }
+  }
+  return out
+}
+
+/** The parts of a Stripe subscription that say how long it was paid for. */
+interface StripeLife {
+  status: string
+  created: number
+  start_date?: number | null
+  ended_at?: number | null
+  canceled_at?: number | null
+  items?: { data?: { current_period_start?: number | null }[] }
+}
+
+/**
+ * When a Stripe subscription was being paid for, or null if it never was. One
+ * whose renewal has failed stops at the start of the period nobody has paid
+ * for, as the live figure leaves it out too.
+ */
+export function stripeLife(s: StripeLife): { start: number; end: number | null } | null {
+  const start = (s.start_date ?? s.created) * 1000
+  if (s.status === 'active' || s.status === 'trialing') return { start, end: null }
+  if (s.status === 'canceled') {
+    const ended = s.ended_at ?? s.canceled_at
+    return ended ? { start, end: ended * 1000 } : null
+  }
+  if (s.status === 'past_due' || s.status === 'unpaid') {
+    const unpaid = s.items?.data?.[0]?.current_period_start
+    return unpaid ? { start, end: unpaid * 1000 } : null
+  }
+  return null
+}
