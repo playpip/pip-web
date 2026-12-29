@@ -36,12 +36,11 @@ import { cn } from '@/lib/utils'
 const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION
 const BUILD_ID = process.env.NEXT_PUBLIC_BUILD_ID
 
-/** Text size and the win odds: what is on the screen. */
+/** Text size: what is on the screen. */
 export function DisplayGroup() {
   return (
     <SettingsGroup label="Display">
       <TextSizeRow />
-      <OddsRow />
     </SettingsGroup>
   )
 }
@@ -56,11 +55,12 @@ export function SoundGroup() {
   )
 }
 
-/** How your cards lie, the cast and the coach. */
+/** How your cards lie, the win odds, the cast and the coach. */
 export function TableGroup() {
   return (
     <SettingsGroup label="At the table">
       <CardsFaceDownRow />
+      <OddsRow />
       <TableTalkRow />
       <HandCoachingRow />
     </SettingsGroup>
