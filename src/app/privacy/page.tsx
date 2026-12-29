@@ -28,6 +28,11 @@ export default function PrivacyPage() {
           browser’s local storage, on your device. It never leaves your device unless you ask it to.
           Clear your browser data and it’s gone; we keep no copy, because we never had one.
         </p>
+        <p>
+          The hands you finish at Pip’s tables are kept on your device too, so Settings can export
+          them as a file a hand tracker reads. The file is made on your device and nothing is
+          uploaded. That record is not part of a backup, and an account does not sync it.
+        </p>
       </Section>
 
       <Section title="If you add an account">
