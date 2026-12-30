@@ -115,8 +115,13 @@ function country(code: string): string {
 
 function planLabel(p: Metrics['members']['plans'][number]): string {
   if (p.lifetime) return 'Lifetime'
-  if (p.source === 'app_store') return 'App Store'
-  if (p.source === 'play_store') return 'Play Store'
+  if (p.source === 'app_store' || p.source === 'play_store') {
+    const store = p.source === 'app_store' ? 'App Store' : 'Play Store'
+    // The store's product id names its period: `…member.yearly`.
+    if (/year|annual/i.test(p.priceId ?? '')) return `${store}, annual`
+    if (/month/i.test(p.priceId ?? '')) return `${store}, monthly`
+    return store
+  }
   if (p.priceId && p.priceId === process.env.NEXT_PUBLIC_STRIPE_PRICE_MONTHLY) return 'Monthly'
   if (p.priceId && p.priceId === process.env.NEXT_PUBLIC_STRIPE_PRICE_ANNUAL) return 'Annual'
   return p.priceId ?? p.source
@@ -381,10 +386,12 @@ export function AdminView({
     .reduce((n, p) => n + p.n, 0)
   // Said on the tile, so a web-only figure is never read as the whole.
   const webOnly = storeMembers > 0 && !stores ? ' · Stripe only' : ''
+  const planCounts = (s: NonNullable<typeof stripe>) =>
+    Object.entries(sum(s.plans, stores?.plans)).map(([plan, n]) => `${num(n)} ${plan}`)
   const mrrNote = (s: NonNullable<typeof stripe>) =>
     [
       ...(Object.keys(sum(s.mrr, stores?.mrr)).length > 1 ? [money(sum(s.mrr, stores?.mrr))] : []),
-      ...Object.entries(sum(s.plans, stores?.plans)).map(([plan, n]) => `${num(n)} ${plan}`),
+      ...planCounts(s),
       ...(stores?.sandbox ? [`${num(stores.sandbox)} sandbox, not counted`] : []),
       ...(stores?.unpriced ? [`${num(stores.unpriced)} in the apps with no price`] : []),
     ].join(' · ') + webOnly
@@ -475,8 +482,19 @@ export function AdminView({
             value={stripe ? estimate(sum(stripe.mrr, stores?.mrr)) : '…'}
             sub={
               stripe
-                ? `${num(stripe.active + (stores?.active ?? 0))} subscriptions${webOnly}`
+                ? `${planCounts(stripe).join(' · ')}${webOnly} · a yearly plan counts a twelfth`
                 : 'From Stripe and the stores'
+            }
+          />
+          <Tile
+            label={`Subscriptions paid, ${span}`}
+            value={
+              stripe?.invoiced || stores?.paid ? estimate(sum(stripe?.invoiced, stores?.paid)) : '…'
+            }
+            sub={
+              stripe?.invoiced && stores?.paid
+                ? 'Yearly plans in full, before fees'
+                : 'Yearly plans in full · not every source counted'
             }
           />
           <Tile
@@ -606,9 +624,16 @@ export function AdminView({
                 sub={`${num(s.leftCount)} ended`}
               />
               <Tile
-                label={`Subscriptions paid, ${span}`}
+                label={`Paid through Stripe, ${span}`}
                 value={s.invoiced ? money(s.invoiced) : 'n/a'}
                 sub={s.invoiced ? undefined : 'The key cannot read invoices'}
+              />
+              <Tile
+                label={`Paid in the apps, ${span}`}
+                value={stores?.paid ? money(stores.paid) : 'n/a'}
+                sub={
+                  stores?.paid ? 'A yearly plan in full, when paid' : 'The stores have not answered'
+                }
               />
               <Tile
                 label="Lifetime sales"

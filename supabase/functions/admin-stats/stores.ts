@@ -4,7 +4,7 @@
 // Plain TypeScript with no Deno or npm: imports, so tests/adminStores.test.ts
 // can run it under Node. index.ts does the reading.
 
-import type { Span } from './history.ts'
+import type { Payment, Span } from './history.ts'
 
 /** The parts of RevenueCat's v1 subscription object this reads. */
 interface StoreSubscription {
@@ -73,6 +73,43 @@ export function storeWorth(product: string, subscriber: StoreSubscriber): StoreW
     currency: currency.toLowerCase(),
     monthlyMinor: (amount * 100) / every,
   }
+}
+
+/** The same day `n` months earlier, or that month's last day if it has no such day. */
+function monthsBefore(ms: number, n: number): number {
+  const d = new Date(ms)
+  const date = d.getUTCDate()
+  d.setUTCDate(1)
+  d.setUTCMonth(d.getUTCMonth() - n)
+  const last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate()
+  d.setUTCDate(Math.min(date, last))
+  return d.getTime()
+}
+
+/**
+ * Every payment a store member has made up to `now`, in full: a year bought
+ * today is the whole year's price. RevenueCat gives only the first and the latest payment, so the
+ * renewals between are counted back from the latest, each at its price.
+ */
+export function storePayments(subscriber: StoreSubscriber, now: number): Payment[] {
+  const payments: Payment[] = []
+  for (const [product, sub] of Object.entries(subscriber.subscriptions ?? {})) {
+    const worth = storeWorth(product, subscriber)
+    const latest = Date.parse(sub.purchase_date ?? sub.original_purchase_date ?? '')
+    if (worth.kind !== 'paid' || Number.isNaN(latest)) continue
+    const every = worth.plan === 'annual' ? 12 : 1
+    const amountMinor = Math.round(worth.monthlyMinor * every)
+    // Short months pull a renewal's day back (31 October, then 30 November), so
+    // the first payment may be a few days after where counting back lands.
+    const first = Date.parse(sub.original_purchase_date ?? '') || latest
+    for (let n = 0; ; n += every) {
+      const counted = monthsBefore(latest, n)
+      if (counted < first - 4 * DAY) break
+      const at = Math.max(counted, first)
+      if (at <= now) payments.push({ currency: worth.currency, amountMinor, at })
+    }
+  }
+  return payments
 }
 
 /**

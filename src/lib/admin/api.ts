@@ -185,6 +185,8 @@ export interface Stripe {
   joinedCount: number
   leftCount: number
   invoiced: Money | null
+  /** What was paid in each month, in full. Null if the key cannot read invoices. */
+  paidByMonth?: Record<string, Money> | null
   lifetime: { count: number; countWindow: number; all: Money; window: Money }
 }
 
@@ -200,6 +202,10 @@ export interface Stores {
   mrr: Money
   /** The same worth in each month, `YYYY-MM`. Absent until admin-stats is redeployed. */
   byMonth?: Record<string, Money>
+  /** What was paid in the window, in full when it was paid. Absent until admin-stats is redeployed. */
+  paid?: Money
+  /** The same, in each month it was paid. */
+  paidByMonth?: Record<string, Money>
 }
 
 export interface AppStore {

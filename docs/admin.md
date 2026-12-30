@@ -46,8 +46,14 @@ Things to know when reading it:
 - **`memberships` keeps no history**, so when members joined and left comes from Stripe.
   App Store and Play Store members are in the member counts and in monthly recurring revenue
   (what they pay, before the store's cut, as Stripe's figure is before its fee), and not in
-  "Subscriptions started" or "Subscriptions paid", which are Stripe's alone. A sandbox or
+  "Subscriptions started" or "Paid through Stripe", which are Stripe's alone. A sandbox or
   TestFlight purchase is a member and no revenue; the tile says how many.
+- **"Subscriptions paid" on the Overview** is "Paid through Stripe" and "Paid in the apps"
+  together, in pounds at the same rates as recurring revenue.
+- **"Paid in the apps" is the money and not the monthly worth**: a yearly plan counts its whole
+  price on the day it was paid, before the store's cut, where recurring revenue counts a
+  twelfth a month. RevenueCat gives only the first and latest payment, so renewals between
+  them are counted back at the latest price (`storePayments` in `admin-stats/stores.ts`).
 - **A member is somebody paying.** A `memberships` row written by hand has `source = 'stripe'`
   and no Stripe customer; it is live in the app and in none of the member figures. The
   Members tile says how many there are ("granted, not counted"), so the count on the page
@@ -74,7 +80,7 @@ supabase secrets set X_API_KEY=… X_API_SECRET=… X_ACCESS_TOKEN=… X_ACCESS_
 
 Stripe and the stores need nothing new: `STRIPE_SECRET_KEY` is already there for billing and
 `REVENUECAT_SECRET_KEY` for `revenuecat-webhook`. If that key may
-not read invoices, "Subscriptions paid" says so and the rest still shows.
+not read invoices, "Paid through Stripe" says so and the rest still shows.
 
 Answers are kept in `admin_cache` so a page load does not call six services: half an hour for
 Umami and Stripe, six hours for search and the App Store, twelve for X. **Refresh** skips the
@@ -178,6 +184,9 @@ Things to know when reading it:
   (`supabase/functions/admin-stats/history.ts`). So this month's subscriptions are the same
   figure as "Recurring revenue", bar one that started and ended this month. It is worth
   before fees and not cash received, at the latest price, so it is an estimate.
+- **"Subscriptions paid" is the money, month by month**: what members were charged in that month,
+  a yearly plan in full (Will, 2026-12-30), in the table and on its own tile. It is beside
+  Income and not added to it, and profit is still worked out from Income.
 - **Do not record subscription payouts as an income line**: they would count twice.
   **Lifetime sales are not in the table by themselves**; record those as one-off income.
 - **An app member who has since moved to Stripe** is only in the months Stripe knows of:

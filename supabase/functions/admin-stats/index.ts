@@ -32,8 +32,15 @@
 
 import { sameSecret } from '../_shared/email.ts'
 import { admin } from '../_shared/service.ts'
-import { monthlyTotals, type Span, stripeLife } from './history.ts'
-import { type StoreSubscriber, storeSpans, storeWorth } from './stores.ts'
+import {
+  monthlyTotals,
+  type Payment,
+  paidByMonth,
+  paidSince,
+  type Span,
+  stripeLife,
+} from './history.ts'
+import { type StoreSubscriber, storePayments, storeSpans, storeWorth } from './stores.ts'
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -431,11 +438,13 @@ async function stripe(days: number) {
     if (p.created >= since) add(lifetimeWindow, p.currency, p.amount_received ?? p.amount)
   }
 
-  // What subscriptions paid in the window: every paid invoice on the account,
-  // kept only where its subscription is one of Pip's. Null if the key may not
-  // read invoices.
+  // What subscriptions paid, in the window and in each of the twelve months the
+  // Financials tab shows: every paid invoice on the account, kept only where its
+  // subscription is one of Pip's. Null if the key may not read invoices.
   const ids = new Set(subs.map((s) => s.id))
-  let invoiced: Money | null = {}
+  const today = new Date()
+  const yearStart = Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 11, 1) / 1000
+  let invoices: Payment[] | null = []
   try {
     let after: string | undefined
     let pages = 0
@@ -443,20 +452,24 @@ async function stripe(days: number) {
       const params = new URLSearchParams({
         status: 'paid',
         limit: '100',
-        'created[gte]': String(since),
+        'created[gte]': String(Math.min(since, yearStart)),
         ...(after ? { starting_after: after } : {}),
       })
       const res = await getJson(`https://api.stripe.com/v1/invoices?${params}`, { headers })
       for (const inv of res.data) {
         const sub = inv.parent?.subscription_details?.subscription ?? inv.subscription
         if (ids.has(typeof sub === 'string' ? sub : sub?.id)) {
-          add(invoiced as Money, inv.currency, inv.amount_paid)
+          invoices.push({
+            currency: inv.currency,
+            amountMinor: inv.amount_paid,
+            at: inv.created * 1000,
+          })
         }
       }
       after = res.has_more ? res.data.at(-1)?.id : undefined
     } while (after && ++pages < 20)
   } catch {
-    invoiced = null
+    invoices = null
   }
 
   return {
@@ -470,7 +483,8 @@ async function stripe(days: number) {
     left,
     joinedCount: Object.values(joined).reduce((a, b) => a + b, 0),
     leftCount: Object.values(left).reduce((a, b) => a + b, 0),
-    invoiced,
+    invoiced: invoices && paidSince(invoices, since * 1000),
+    paidByMonth: invoices && paidByMonth(invoices),
     lifetime: {
       count: payments.length,
       countWindow: payments.filter((p) => p.created >= since).length,
@@ -491,7 +505,7 @@ async function stripe(days: number) {
  * pays is asked of RevenueCat, one subscriber at a time, since the row keeps
  * only the product. Sandbox and TestFlight purchases are members and are not money.
  */
-async function stores() {
+async function stores(days: number) {
   const { data: rows, error } = await admin
     .from('memberships')
     .select('user_id, price_id, status, current_period_end')
@@ -506,6 +520,8 @@ async function stores() {
   let sandbox = 0
   let unpriced = 0
   const now = Date.now()
+  const since = startOfDay(now) - (days - 1) * DAY
+  const payments: Payment[] = []
   const spans: Span[] = []
   const members = rows ?? []
   // A few at a time: RevenueCat limits how fast one key may ask.
@@ -518,6 +534,7 @@ async function stores() {
         )
         const subscriber = (res.subscriber ?? {}) as StoreSubscriber
         spans.push(...storeSpans(subscriber, now))
+        payments.push(...storePayments(subscriber, now))
         const live =
           ['active', 'trialing'].includes(m.status) && Date.parse(m.current_period_end ?? '') > now
         return live ? storeWorth(String(m.price_id ?? ''), subscriber) : null
@@ -534,7 +551,16 @@ async function stores() {
       }
     }
   }
-  return { active, sandbox, unpriced, plans, mrr, byMonth: monthlyTotals(spans, now) }
+  return {
+    active,
+    sandbox,
+    unpriced,
+    plans,
+    mrr,
+    paid: paidSince(payments, since),
+    paidByMonth: paidByMonth(payments),
+    byMonth: monthlyTotals(spans, now),
+  }
 }
 
 // --- App Store Connect ------------------------------------------------------
