@@ -39,6 +39,7 @@ import {
   paidSince,
   type Span,
   stripeLife,
+  stripeNet,
 } from './history.ts'
 import { type StoreSubscriber, storePayments, storeSpans, storeWorth } from './stores.ts'
 
@@ -444,7 +445,7 @@ async function stripe(days: number) {
   const ids = new Set(subs.map((s) => s.id))
   const today = new Date()
   const yearStart = Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 11, 1) / 1000
-  let invoices: Payment[] | null = []
+  let invoices: (Payment & { id: string })[] | null = []
   try {
     let after: string | undefined
     let pages = 0
@@ -463,6 +464,7 @@ async function stripe(days: number) {
             currency: inv.currency,
             amountMinor: inv.amount_paid,
             at: inv.created * 1000,
+            id: inv.id,
           })
         }
       }
@@ -470,6 +472,41 @@ async function stripe(days: number) {
     } while (after && ++pages < 20)
   } catch {
     invoices = null
+  }
+
+  // The same payments as they reached our balance: in pounds, after the fee. All
+  // or nothing, so a month is never part before fees and part after.
+  let net: Payment[] | null = []
+  try {
+    const paid = (invoices ?? []).filter((p) => p.amountMinor > 0)
+    for (let i = 0; i < paid.length && net; i += 5) {
+      const settled = await Promise.all(
+        paid.slice(i, i + 5).map(async (p) => {
+          const made = await getJson(
+            `https://api.stripe.com/v1/invoice_payments?${new URLSearchParams({ invoice: p.id, status: 'paid' })}`,
+            { headers },
+          )
+          const intent = made.data[0]?.payment?.payment_intent
+          if (!intent) return null
+          const expand = new URLSearchParams([
+            ['expand[]', 'latest_charge.balance_transaction'],
+            ['expand[]', 'latest_charge.refunds.data.balance_transaction'],
+          ])
+          return stripeNet(
+            await getJson(`https://api.stripe.com/v1/payment_intents/${intent}?${expand}`, {
+              headers,
+            }),
+          )
+        }),
+      )
+      for (const moves of settled) {
+        if (moves) net?.push(...moves)
+        else net = null
+      }
+    }
+  } catch (error) {
+    console.error('admin-stats stripe net', String(error))
+    net = null
   }
 
   return {
@@ -484,7 +521,8 @@ async function stripe(days: number) {
     joinedCount: Object.values(joined).reduce((a, b) => a + b, 0),
     leftCount: Object.values(left).reduce((a, b) => a + b, 0),
     invoiced: invoices && paidSince(invoices, since * 1000),
-    paidByMonth: invoices && paidByMonth(invoices),
+    paidByMonth: invoices && paidByMonth(net ?? invoices),
+    afterFees: invoices !== null && net !== null,
     lifetime: {
       count: payments.length,
       countWindow: payments.filter((p) => p.created >= since).length,

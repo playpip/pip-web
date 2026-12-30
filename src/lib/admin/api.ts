@@ -178,8 +178,6 @@ export interface Stripe {
   cancelling: number
   plans: Record<string, number>
   mrr: Money
-  /** The same worth in each month, `YYYY-MM`. Absent until admin-stats is redeployed. */
-  byMonth?: Record<string, Money>
   joined: Record<string, number>
   left: Record<string, number>
   joinedCount: number
@@ -187,6 +185,8 @@ export interface Stripe {
   invoiced: Money | null
   /** What was paid in each month, in full. Null if the key cannot read invoices. */
   paidByMonth?: Record<string, Money> | null
+  /** Whether `paidByMonth` is what reached our balance, or the prices before Stripe's fee. */
+  afterFees?: boolean
   lifetime: { count: number; countWindow: number; all: Money; window: Money }
 }
 
@@ -200,8 +200,6 @@ export interface Stores {
   unpriced: number
   plans: Record<string, number>
   mrr: Money
-  /** The same worth in each month, `YYYY-MM`. Absent until admin-stats is redeployed. */
-  byMonth?: Record<string, Money>
   /** What was paid in the window, in full when it was paid. Absent until admin-stats is redeployed. */
   paid?: Money
   /** The same, in each month it was paid. */

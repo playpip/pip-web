@@ -178,15 +178,15 @@ Things to know when reading it:
 - **Months are UTC**, as the rest of the page is, and the table shows the last twelve.
 - **Running costs** are the monthly and yearly cost lines live this month. One-offs, such as
   an ad, are in the month table and in "by category" and not in running costs.
-- **Income in the month table is subscriptions plus the income lines**, and profit is that
-  less every cost. A subscription counts its monthly worth (a yearly one a twelfth) in every
-  month from the one it started in, up to the month before it ended
-  (`supabase/functions/admin-stats/history.ts`). So this month's subscriptions are the same
-  figure as "Recurring revenue", bar one that started and ended this month. It is worth
-  before fees and not cash received, at the latest price, so it is an estimate.
-- **"Subscriptions paid" is the money, month by month**: what members were charged in that month,
-  a yearly plan in full (Will, 2026-12-30), in the table and on its own tile. It is beside
-  Income and not added to it, and profit is still worked out from Income.
+- **Income in the month table is money, in the month it was paid** (Will, 2026-12-30): what
+  members paid plus the income lines, a yearly plan in full when it was bought, and profit is
+  that less every cost. A twelfth a month is only in "Recurring revenue".
+- **Stripe's part is what reached the balance**: pounds, after Stripe's fee, less refunds in the
+  month they were given (`stripeNet` in `admin-stats/history.ts`). If any payment cannot be read
+  that way (the key needs to read payment intents, charges and balance transactions), all of
+  Stripe is counted before fees at `ratePerGbp`, and the note over the table says which it is.
+- **The apps' part is an estimate**: the price paid, from RevenueCat, before the store's cut and
+  at `ratePerGbp`. Apple's own figures are its monthly financial reports, not read yet.
 - **Do not record subscription payouts as an income line**: they would count twice.
   **Lifetime sales are not in the table by themselves**; record those as one-off income.
 - **An app member who has since moved to Stripe** is only in the months Stripe knows of:

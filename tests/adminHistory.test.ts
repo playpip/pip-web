@@ -1,5 +1,11 @@
 import test from 'ava'
-import { monthlyTotals, type Span, stripeLife } from '../supabase/functions/admin-stats/history'
+import {
+  monthlyTotals,
+  paidByMonth,
+  type Span,
+  stripeLife,
+  stripeNet,
+} from '../supabase/functions/admin-stats/history'
 import { storeSpans } from '../supabase/functions/admin-stats/stores'
 
 const at = (iso: string) => Date.parse(iso)
@@ -74,4 +80,27 @@ test('a store subscription runs from its first purchase, not its latest renewal'
     span({ end: at('2026-12-15T00:00:00Z') }),
   ])
   t.deepEqual(storeSpans({ subscriptions: { monthly: { ...sub, is_sandbox: true } } }, NOW), [])
+})
+
+test('a Stripe payment counts what reached the balance, and a refund comes off its own month', (t) => {
+  const on = (iso: string) => Date.parse(iso) / 1000
+  const charge = {
+    balance_transaction: { net: 551, currency: 'gbp', created: on('2026-11-30T10:00:00Z') },
+    refunds: {
+      data: [
+        {
+          balance_transaction: { net: -599, currency: 'gbp', created: on('2026-12-02T10:00:00Z') },
+        },
+      ],
+    },
+  }
+  t.deepEqual(paidByMonth(stripeNet({ latest_charge: charge }) ?? []), {
+    '2026-11': { gbp: 551 },
+    '2026-12': { gbp: -599 },
+  })
+})
+
+test('a Stripe payment with no readable balance is unknown, not nothing', (t) => {
+  t.is(stripeNet({ latest_charge: null }), null)
+  t.is(stripeNet({ latest_charge: { balance_transaction: 'txn_1' } }), null)
 })

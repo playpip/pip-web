@@ -64,23 +64,19 @@ function inPence(amounts: Record<string, number>): { pence: number; partial: boo
 }
 
 /**
- * Memberships month by month, in pence: what they were worth (`byMonth`, a
- * yearly plan a twelfth) or what was paid (`paidByMonth`, a yearly plan in full
- * when it was bought). `partial` when a source or a currency is missing.
+ * What memberships paid in each month, in pence, a yearly plan in full when it
+ * was bought. `partial` when a source or a currency is missing from it.
  */
-function subscriptionMonths(
-  sources: Sources | null,
-  field: 'byMonth' | 'paidByMonth',
-): {
+function subscriptionMonths(sources: Sources | null): {
   months: Record<string, number>
   partial: boolean
 } {
   const months: Record<string, number> = {}
   let partial = false
   for (const source of [sources?.stripe, sources?.stores]) {
-    const byMonth = source?.state === 'ok' ? source.data[field] : undefined
-    if (!byMonth) partial = true
-    for (const [month, amounts] of Object.entries(byMonth ?? {})) {
+    const paid = source?.state === 'ok' ? source.data.paidByMonth : undefined
+    if (!paid) partial = true
+    for (const [month, amounts] of Object.entries(paid ?? {})) {
       const one = inPence(amounts)
       months[month] = (months[month] ?? 0) + one.pence
       partial ||= one.partial
@@ -448,11 +444,12 @@ export function FinanceView({ sources }: { sources: Sources | null }) {
 
   const costs = lines.filter((l) => l.kind === 'cost')
   const income = lines.filter((l) => l.kind === 'income')
-  const months12 = monthsTo(month, MONTHS)
-  const subscriptions = subscriptionMonths(sources, 'byMonth')
-  const paid = subscriptionMonths(sources, 'paidByMonth')
-  const paidTotal = months12.reduce((n, m) => n + (paid.months[m] ?? 0), 0)
-  const months = ledger(lines, months12, subscriptions.months).reverse()
+  const subscriptions = subscriptionMonths(sources)
+  const afterFees = sources?.stripe.state === 'ok' && sources.stripe.data.afterFees === true
+  const fees = afterFees
+    ? 'Stripe after fees, the apps before the store’s cut'
+    : 'Before Stripe’s fees and the store’s cut'
+  const months = ledger(lines, monthsTo(month, MONTHS), subscriptions.months).reverse()
   const total = months.reduce(
     (sum, m) => ({
       income: sum.income + m.income,
@@ -479,8 +476,8 @@ export function FinanceView({ sources }: { sources: Sources | null }) {
           </div>
         </div>
         <p className="text-sm text-muted-foreground">
-          In pounds. Subscriptions are read live from Stripe and the apps, before fees; costs and
-          any other income are what the team has typed in here.
+          In pounds. Subscriptions are read live from Stripe and the apps; costs and any other
+          income are what the team has typed in here.
         </p>
         {problem && <p className="text-sm text-destructive">{problem}</p>}
       </header>
@@ -523,12 +520,12 @@ export function FinanceView({ sources }: { sources: Sources | null }) {
             }
           />
           <Tile
-            label={`Subscriptions paid, ${monthName(month)}`}
-            value={`≈ ${pounds(paid.months[month] ?? 0)}`}
+            label={`Income, ${monthName(month)}`}
+            value={`≈ ${pounds(months[0].income)}`}
             sub={
-              paid.partial
-                ? 'Yearly plans in full · not every source counted'
-                : 'Yearly plans in full, before fees'
+              subscriptions.partial
+                ? 'Money paid this month · not every source counted'
+                : 'Money paid this month, yearly plans in full'
             }
           />
           <Tile
@@ -547,18 +544,17 @@ export function FinanceView({ sources }: { sources: Sources | null }) {
       <Section
         title="Month by month"
         note={
-          subscriptions.partial || paid.partial
+          subscriptions.partial
             ? 'Not every subscription source counted'
-            : 'Income spreads a yearly plan over its twelve months. Subscriptions paid shows it in full when it was bought'
+            : `Money in the month it was paid. ${fees}`
         }
       >
         <Panel title={`The last ${MONTHS} months`}>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[30rem] text-sm tabular-nums">
+            <table className="w-full min-w-[22rem] text-sm tabular-nums">
               <thead>
                 <tr className="text-left text-xs text-muted-foreground">
                   <th className="py-1.5 pr-4 font-normal">Month</th>
-                  <th className="py-1.5 pr-4 text-right font-normal">Subscriptions paid</th>
                   <th className="py-1.5 pr-4 text-right font-normal">Income</th>
                   <th className="py-1.5 pr-4 text-right font-normal">Costs</th>
                   <th className="py-1.5 text-right font-normal">Profit</th>
@@ -568,7 +564,6 @@ export function FinanceView({ sources }: { sources: Sources | null }) {
                 {months.map((m) => (
                   <tr key={m.month}>
                     <td className="py-2 pr-4">{monthName(m.month)}</td>
-                    <td className="py-2 pr-4 text-right">{pounds(paid.months[m.month] ?? 0)}</td>
                     <td className="py-2 pr-4 text-right">{pounds(m.income)}</td>
                     <td className="py-2 pr-4 text-right">{pounds(m.costs)}</td>
                     <td
@@ -585,7 +580,6 @@ export function FinanceView({ sources }: { sources: Sources | null }) {
               <tfoot>
                 <tr className="border-t border-foreground/20 font-medium">
                   <td className="py-2 pr-4">Total</td>
-                  <td className="py-2 pr-4 text-right">{pounds(paidTotal)}</td>
                   <td className="py-2 pr-4 text-right">{pounds(total.income)}</td>
                   <td className="py-2 pr-4 text-right">{pounds(total.costs)}</td>
                   <td

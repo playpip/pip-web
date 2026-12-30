@@ -1,5 +1,6 @@
 // What subscriptions were worth in each month, from when each one started and
-// ended. The Financials tab's Income column reads it (docs/admin.md).
+// ended, and what was paid in each month. The Financials tab's Income column
+// is the money paid (docs/admin.md).
 //
 // Plain TypeScript with no Deno or npm: imports, so
 // tests/adminHistory.test.ts can run it under Node. index.ts does the reading.
@@ -69,6 +70,42 @@ export function paidByMonth(payments: Payment[]): Months {
     const month = label(index(p.at))
     out[month] ??= {}
     out[month][p.currency] = (out[month][p.currency] ?? 0) + p.amountMinor
+  }
+  return out
+}
+
+/** A Stripe balance transaction: what a payment did to our balance, after the fee. */
+interface BalanceTransaction {
+  net: number
+  currency: string
+  created: number
+}
+
+/** The parts of a payment intent `stripeNet` reads, with its charge expanded. */
+export interface PaidIntent {
+  latest_charge?:
+    | {
+        balance_transaction?: BalanceTransaction | string | null
+        refunds?: { data?: { balance_transaction?: BalanceTransaction | string | null }[] } | null
+      }
+    | string
+    | null
+}
+
+/**
+ * What one Stripe payment put in our balance, in the currency it settled in and
+ * after Stripe's fee, with any refund as money out in the month it was given.
+ * Null when Stripe did not say, because the key may not read balances or the
+ * payment has not settled.
+ */
+export function stripeNet(intent: PaidIntent): Payment[] | null {
+  const charge = intent.latest_charge
+  if (!charge || typeof charge === 'string') return null
+  const moves = [charge, ...(charge.refunds?.data ?? [])].map((m) => m.balance_transaction)
+  const out: Payment[] = []
+  for (const move of moves) {
+    if (!move || typeof move === 'string') return null
+    out.push({ currency: move.currency, amountMinor: move.net, at: move.created * 1000 })
   }
   return out
 }
