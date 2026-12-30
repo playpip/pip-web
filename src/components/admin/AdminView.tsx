@@ -386,10 +386,12 @@ export function AdminView({
     .reduce((n, p) => n + p.n, 0)
   // Said on the tile, so a web-only figure is never read as the whole.
   const webOnly = storeMembers > 0 && !stores ? ' · Stripe only' : ''
+  const planCounts = (s: NonNullable<typeof stripe>) =>
+    Object.entries(sum(s.plans, stores?.plans)).map(([plan, n]) => `${num(n)} ${plan}`)
   const mrrNote = (s: NonNullable<typeof stripe>) =>
     [
       ...(Object.keys(sum(s.mrr, stores?.mrr)).length > 1 ? [money(sum(s.mrr, stores?.mrr))] : []),
-      ...Object.entries(sum(s.plans, stores?.plans)).map(([plan, n]) => `${num(n)} ${plan}`),
+      ...planCounts(s),
       ...(stores?.sandbox ? [`${num(stores.sandbox)} sandbox, not counted`] : []),
       ...(stores?.unpriced ? [`${num(stores.unpriced)} in the apps with no price`] : []),
     ].join(' · ') + webOnly
@@ -480,8 +482,19 @@ export function AdminView({
             value={stripe ? estimate(sum(stripe.mrr, stores?.mrr)) : '…'}
             sub={
               stripe
-                ? `${num(stripe.active + (stores?.active ?? 0))} subscriptions${webOnly}`
+                ? `${planCounts(stripe).join(' · ')}${webOnly} · a yearly plan counts a twelfth`
                 : 'From Stripe and the stores'
+            }
+          />
+          <Tile
+            label={`Subscriptions paid, ${span}`}
+            value={
+              stripe?.invoiced || stores?.paid ? estimate(sum(stripe?.invoiced, stores?.paid)) : '…'
+            }
+            sub={
+              stripe?.invoiced && stores?.paid
+                ? 'Yearly plans in full, before fees'
+                : 'Yearly plans in full · not every source counted'
             }
           />
           <Tile

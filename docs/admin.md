@@ -48,6 +48,8 @@ Things to know when reading it:
   (what they pay, before the store's cut, as Stripe's figure is before its fee), and not in
   "Subscriptions started" or "Paid through Stripe", which are Stripe's alone. A sandbox or
   TestFlight purchase is a member and no revenue; the tile says how many.
+- **"Subscriptions paid" on the Overview** is "Paid through Stripe" and "Paid in the apps"
+  together, in pounds at the same rates as recurring revenue.
 - **"Paid in the apps" is the money and not the monthly worth**: a yearly plan counts its whole
   price on the day it was paid, before the store's cut, where recurring revenue counts a
   twelfth a month. RevenueCat gives only the first and latest payment, so renewals between
