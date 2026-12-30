@@ -1,5 +1,6 @@
 import test from 'ava'
-import { storeWorth } from '../supabase/functions/admin-stats/stores'
+import { paidByMonth, paidSince } from '../supabase/functions/admin-stats/history'
+import { storePayments, storeWorth } from '../supabase/functions/admin-stats/stores'
 
 const MONTHLY = 'io.playpip.app.member.monthly'
 const YEARLY = 'io.playpip.app.member.yearly'
@@ -52,4 +53,43 @@ test('a trial, a refund and a missing price are not counted', (t) => {
     t.deepEqual(storeWorth(MONTHLY, holding(MONTHLY, sub)), { kind: 'unpriced' })
   }
   t.deepEqual(storeWorth(MONTHLY, { subscriptions: {} }), { kind: 'unpriced' })
+})
+
+const at = (iso: string) => Date.parse(iso)
+
+test('a year bought in the window is paid in full', (t) => {
+  const sub = {
+    purchase_date: '2026-12-29T22:29:20Z',
+    original_purchase_date: '2026-12-29T22:29:20Z',
+    price: { amount: 49, currency: 'GBP' },
+  }
+  const now = at('2026-12-30T12:00:00Z')
+  t.deepEqual(paidSince(storePayments(holding(YEARLY, sub), now), at('2026-12-01T00:00:00Z')), {
+    gbp: 4900,
+  })
+  t.deepEqual(paidSince(storePayments(holding(YEARLY, sub), now), at('2026-12-30T00:00:00Z')), {})
+  t.deepEqual(paidByMonth(storePayments(holding(YEARLY, sub), now)), { '2026-12': { gbp: 4900 } })
+})
+
+test('monthly renewals are each counted, across short months', (t) => {
+  const sub = {
+    purchase_date: '2026-12-30T09:00:00Z',
+    original_purchase_date: '2026-10-31T09:00:00Z',
+    price: { amount: 5.99, currency: 'GBP' },
+  }
+  const now = at('2026-12-30T12:00:00Z')
+  t.deepEqual(paidSince(storePayments(holding(MONTHLY, sub), now), at('2026-01-01T00:00:00Z')), {
+    gbp: 1797,
+  })
+  t.deepEqual(paidSince(storePayments(holding(MONTHLY, sub), now), at('2026-11-15T00:00:00Z')), {
+    gbp: 1198,
+  })
+})
+
+test('a sandbox purchase and a refund are not paid', (t) => {
+  const base = { purchase_date: '2026-12-29T00:00:00Z', price: { amount: 49, currency: 'GBP' } }
+  for (const extra of [{ is_sandbox: true }, { refunded_at: '2026-12-30T00:00:00Z' }]) {
+    const sub = { ...base, ...extra }
+    t.deepEqual(paidSince(storePayments(holding(YEARLY, sub), at('2026-12-31T00:00:00Z')), 0), {})
+  }
 })

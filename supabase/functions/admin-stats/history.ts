@@ -45,6 +45,34 @@ export function monthlyTotals(spans: Span[], now: number): Months {
   return out
 }
 
+/** One payment, in full, on the day it was made. */
+export interface Payment {
+  currency: string
+  amountMinor: number
+  /** Milliseconds. */
+  at: number
+}
+
+/** The payments made from `since` on, added up by currency. */
+export function paidSince(payments: Payment[], since: number): Record<string, number> {
+  const out: Record<string, number> = {}
+  for (const p of payments) {
+    if (p.at >= since) out[p.currency] = (out[p.currency] ?? 0) + p.amountMinor
+  }
+  return out
+}
+
+/** The payments made in each month: a year bought in December is all December's. */
+export function paidByMonth(payments: Payment[]): Months {
+  const out: Months = {}
+  for (const p of payments) {
+    const month = label(index(p.at))
+    out[month] ??= {}
+    out[month][p.currency] = (out[month][p.currency] ?? 0) + p.amountMinor
+  }
+  return out
+}
+
 /** The parts of a Stripe subscription that say how long it was paid for. */
 interface StripeLife {
   status: string

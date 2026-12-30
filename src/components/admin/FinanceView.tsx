@@ -64,17 +64,21 @@ function inPence(amounts: Record<string, number>): { pence: number; partial: boo
 }
 
 /**
- * What memberships were worth in each month, in pence, each counted from the
- * month it started. `partial` when a source or a currency is missing from it.
+ * Memberships month by month, in pence: what they were worth (`byMonth`, a
+ * yearly plan a twelfth) or what was paid (`paidByMonth`, a yearly plan in full
+ * when it was bought). `partial` when a source or a currency is missing.
  */
-function subscriptionMonths(sources: Sources | null): {
+function subscriptionMonths(
+  sources: Sources | null,
+  field: 'byMonth' | 'paidByMonth',
+): {
   months: Record<string, number>
   partial: boolean
 } {
   const months: Record<string, number> = {}
   let partial = false
   for (const source of [sources?.stripe, sources?.stores]) {
-    const byMonth = source?.state === 'ok' ? source.data.byMonth : undefined
+    const byMonth = source?.state === 'ok' ? source.data[field] : undefined
     if (!byMonth) partial = true
     for (const [month, amounts] of Object.entries(byMonth ?? {})) {
       const one = inPence(amounts)
@@ -444,8 +448,11 @@ export function FinanceView({ sources }: { sources: Sources | null }) {
 
   const costs = lines.filter((l) => l.kind === 'cost')
   const income = lines.filter((l) => l.kind === 'income')
-  const subscriptions = subscriptionMonths(sources)
-  const months = ledger(lines, monthsTo(month, MONTHS), subscriptions.months).reverse()
+  const months12 = monthsTo(month, MONTHS)
+  const subscriptions = subscriptionMonths(sources, 'byMonth')
+  const paid = subscriptionMonths(sources, 'paidByMonth')
+  const paidTotal = months12.reduce((n, m) => n + (paid.months[m] ?? 0), 0)
+  const months = ledger(lines, months12, subscriptions.months).reverse()
   const total = months.reduce(
     (sum, m) => ({
       income: sum.income + m.income,
@@ -516,6 +523,15 @@ export function FinanceView({ sources }: { sources: Sources | null }) {
             }
           />
           <Tile
+            label={`Subscriptions paid, ${monthName(month)}`}
+            value={`≈ ${pounds(paid.months[month] ?? 0)}`}
+            sub={
+              paid.partial
+                ? 'Yearly plans in full · not every source counted'
+                : 'Yearly plans in full, before fees'
+            }
+          />
+          <Tile
             label="Left after running costs"
             value={mrr ? `≈ ${pounds(mrr.pence - runningCosts)}` : 'n/a'}
             sub="Recurring revenue less running costs"
@@ -531,17 +547,18 @@ export function FinanceView({ sources }: { sources: Sources | null }) {
       <Section
         title="Month by month"
         note={
-          subscriptions.partial
+          subscriptions.partial || paid.partial
             ? 'Not every subscription source counted'
-            : 'Subscriptions from the month each started, plus income recorded here'
+            : 'Income spreads a yearly plan over its twelve months. Subscriptions paid shows it in full when it was bought'
         }
       >
         <Panel title={`The last ${MONTHS} months`}>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[22rem] text-sm tabular-nums">
+            <table className="w-full min-w-[30rem] text-sm tabular-nums">
               <thead>
                 <tr className="text-left text-xs text-muted-foreground">
                   <th className="py-1.5 pr-4 font-normal">Month</th>
+                  <th className="py-1.5 pr-4 text-right font-normal">Subscriptions paid</th>
                   <th className="py-1.5 pr-4 text-right font-normal">Income</th>
                   <th className="py-1.5 pr-4 text-right font-normal">Costs</th>
                   <th className="py-1.5 text-right font-normal">Profit</th>
@@ -551,6 +568,7 @@ export function FinanceView({ sources }: { sources: Sources | null }) {
                 {months.map((m) => (
                   <tr key={m.month}>
                     <td className="py-2 pr-4">{monthName(m.month)}</td>
+                    <td className="py-2 pr-4 text-right">{pounds(paid.months[m.month] ?? 0)}</td>
                     <td className="py-2 pr-4 text-right">{pounds(m.income)}</td>
                     <td className="py-2 pr-4 text-right">{pounds(m.costs)}</td>
                     <td
@@ -567,6 +585,7 @@ export function FinanceView({ sources }: { sources: Sources | null }) {
               <tfoot>
                 <tr className="border-t border-foreground/20 font-medium">
                   <td className="py-2 pr-4">Total</td>
+                  <td className="py-2 pr-4 text-right">{pounds(paidTotal)}</td>
                   <td className="py-2 pr-4 text-right">{pounds(total.income)}</td>
                   <td className="py-2 pr-4 text-right">{pounds(total.costs)}</td>
                   <td

@@ -115,8 +115,13 @@ function country(code: string): string {
 
 function planLabel(p: Metrics['members']['plans'][number]): string {
   if (p.lifetime) return 'Lifetime'
-  if (p.source === 'app_store') return 'App Store'
-  if (p.source === 'play_store') return 'Play Store'
+  if (p.source === 'app_store' || p.source === 'play_store') {
+    const store = p.source === 'app_store' ? 'App Store' : 'Play Store'
+    // The store's product id names its period: `…member.yearly`.
+    if (/year|annual/i.test(p.priceId ?? '')) return `${store}, annual`
+    if (/month/i.test(p.priceId ?? '')) return `${store}, monthly`
+    return store
+  }
   if (p.priceId && p.priceId === process.env.NEXT_PUBLIC_STRIPE_PRICE_MONTHLY) return 'Monthly'
   if (p.priceId && p.priceId === process.env.NEXT_PUBLIC_STRIPE_PRICE_ANNUAL) return 'Annual'
   return p.priceId ?? p.source
@@ -606,9 +611,16 @@ export function AdminView({
                 sub={`${num(s.leftCount)} ended`}
               />
               <Tile
-                label={`Subscriptions paid, ${span}`}
+                label={`Paid through Stripe, ${span}`}
                 value={s.invoiced ? money(s.invoiced) : 'n/a'}
                 sub={s.invoiced ? undefined : 'The key cannot read invoices'}
+              />
+              <Tile
+                label={`Paid in the apps, ${span}`}
+                value={stores?.paid ? money(stores.paid) : 'n/a'}
+                sub={
+                  stores?.paid ? 'A yearly plan in full, when paid' : 'The stores have not answered'
+                }
               />
               <Tile
                 label="Lifetime sales"
