@@ -185,8 +185,10 @@ Things to know when reading it:
   month they were given (`stripeNet` in `admin-stats/history.ts`). If any payment cannot be read
   that way (the key needs to read payment intents, charges and balance transactions), all of
   Stripe is counted before fees at `ratePerGbp`, and the note over the table says which it is.
-- **The apps' part is an estimate**: the price paid, from RevenueCat, before the store's cut and
-  at `ratePerGbp`. Apple's own figures are its monthly financial reports, not read yet.
+- **The apps' part is an estimate**: the price paid, from RevenueCat, at `ratePerGbp`, less the
+  30% the store keeps (`afterStoreCut` in `financeMaths.ts`; change it there if the rate does).
+  Apple's daily Sales summary lists no subscriptions, so it cannot be used. Its own figures are
+  its monthly financial reports, not read yet.
 - **Do not record subscription payouts as an income line**: they would count twice.
   **Lifetime sales are not in the table by themselves**; record those as one-off income.
 - **An app member who has since moved to Stripe** is only in the months Stripe knows of:

@@ -77,6 +77,14 @@ export function running(lines: Line[], month: string, kind: Kind = 'cost'): numb
     .reduce((n, l) => n + inMonth(l, month), 0)
 }
 
+/** What the store keeps of a membership sold in the app (Will, 2026-12-30). */
+const STORE_CUT = 0.3
+
+/** What is left of a price paid in the app once the store has taken its cut. */
+export function afterStoreCut(pence: number): number {
+  return pence * (1 - STORE_CUT)
+}
+
 /** One month's costs by category, largest first. */
 export function byCategory(lines: Line[], month: string): { name: string; n: number }[] {
   const totals = new Map<string, number>()

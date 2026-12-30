@@ -1,5 +1,6 @@
 import test from 'ava'
 import {
+  afterStoreCut,
   byCategory,
   inMonth,
   type Line,
@@ -107,4 +108,8 @@ test('pounds as typed become pence, and anything else is refused', (t) => {
   t.is(toPence('1.234'), null)
   t.is(toPence('twelve'), null)
   t.is(toPence(''), null)
+})
+
+test('a sale in the app counts less the store’s 30%', (t) => {
+  t.is(Math.round(afterStoreCut(4900)), 3430)
 })

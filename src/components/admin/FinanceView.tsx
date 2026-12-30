@@ -12,6 +12,7 @@ import { type CurrencyCode, MEMBERSHIP_PRICES } from '@/config/membership'
 import type { Sources } from '@/lib/admin/api'
 import { type Draft, deleteLine, loadFinance, saveLine } from '@/lib/admin/finance'
 import {
+  afterStoreCut,
   byCategory,
   type Cadence,
   type Kind,
@@ -65,7 +66,7 @@ function inPence(amounts: Record<string, number>): { pence: number; partial: boo
 
 /**
  * What memberships paid in each month, in pence, a yearly plan in full when it
- * was bought. `partial` when a source or a currency is missing from it.
+ * was bought and the apps' less the store's cut. `partial` when a source or a currency is missing from it.
  */
 function subscriptionMonths(sources: Sources | null): {
   months: Record<string, number>
@@ -78,7 +79,8 @@ function subscriptionMonths(sources: Sources | null): {
     if (!paid) partial = true
     for (const [month, amounts] of Object.entries(paid ?? {})) {
       const one = inPence(amounts)
-      months[month] = (months[month] ?? 0) + one.pence
+      months[month] =
+        (months[month] ?? 0) + (source === sources?.stores ? afterStoreCut(one.pence) : one.pence)
       partial ||= one.partial
     }
   }
@@ -447,8 +449,8 @@ export function FinanceView({ sources }: { sources: Sources | null }) {
   const subscriptions = subscriptionMonths(sources)
   const afterFees = sources?.stripe.state === 'ok' && sources.stripe.data.afterFees === true
   const fees = afterFees
-    ? 'Stripe after fees, the apps before the store’s cut'
-    : 'Before Stripe’s fees and the store’s cut'
+    ? 'After Stripe’s fees and the store’s 30%, which is an estimate'
+    : 'Stripe before its fees, the apps after the store’s 30%, which is an estimate'
   const months = ledger(lines, monthsTo(month, MONTHS), subscriptions.months).reverse()
   const total = months.reduce(
     (sum, m) => ({
