@@ -58,7 +58,7 @@ function SetupForm() {
   const { setup: last, game, start, end } = useInPerson()
   const ownName = useProfile((s) => (s.created ? s.name : ''))
   const [names, setNames] = useState(() =>
-    (last?.names ?? [ownName, '', '', '']).map((name, key) => ({ key, name })),
+    (last?.names ?? [ownName, '']).map((name, key) => ({ key, name })),
   )
   const [nextKey, setNextKey] = useState(names.length)
   const [stack, setStack] = useState(last?.stack ?? 1000)
@@ -101,9 +101,14 @@ function SetupForm() {
 
   const blinds = (d: number) => ({ smallBlind: stack / d / 2, bigBlind: stack / d })
 
+  // Only who has been typed in. An empty row is a row nobody filled, not a player.
+  const playing = names.map((n) => n.name.trim()).filter(Boolean)
+  const enough = playing.length >= MIN_PLAYERS
+
   const begin = () => {
+    if (!enough) return
     const setup: LiveSetup = {
-      names: names.map((n) => n.name.trim()),
+      names: playing,
       stack,
       ...blinds(depth),
       raiseEvery,
@@ -132,7 +137,7 @@ function SetupForm() {
                 onChange={(e) =>
                   setNames(names.map((n) => (n.key === key ? { key, name: e.target.value } : n)))
                 }
-                placeholder={`Player ${i + 1}`}
+                placeholder="Name"
                 aria-label={`Player ${i + 1}`}
                 maxLength={14}
                 autoComplete="off"
@@ -210,9 +215,10 @@ function SetupForm() {
 
       <button
         type="submit"
-        className="rounded-2xl bg-primary py-4 text-lg font-semibold text-primary-foreground shadow-lg shadow-black/20 transition hover:bg-primary/90 active:scale-[0.98]"
+        disabled={!enough}
+        className="rounded-2xl bg-primary py-4 text-lg font-semibold text-primary-foreground shadow-lg shadow-black/20 transition hover:bg-primary/90 active:scale-[0.98] disabled:opacity-40"
       >
-        Play
+        {enough ? 'Play' : 'Add two names to play'}
       </button>
       <p className="-mt-3 text-center text-xs text-muted-foreground">
         The names stay on this phone.
