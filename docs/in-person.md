@@ -30,8 +30,9 @@ who has already acted raise again, and nobody is offered a raise when everyone e
 - **One instruction at a time, as big as it goes.** It is read from across a table by people
   holding cards.
 - **Names go round the screen as people go round the table**, clockwise from the bottom edge
-  (`around`). The middle turns upside down to face a player along the top edge. It can be
-  switched off in the menu.
+  (`around`). The middle turns to face whoever it is talking to, a quarter turn at a
+  time and always onwards round the table (`turnTo`). Side on, the card is laid out tall
+  instead of wide. It can be switched off in the menu.
 - **The table is always landscape** (Will, 2026-12-31). The installed app and the store app are
   pinned upright and an iPhone gives a web page no orientation lock, so on an upright screen the
   whole table is drawn a quarter turn round (`STAGE` in `InPersonTable`), and its dialogs open

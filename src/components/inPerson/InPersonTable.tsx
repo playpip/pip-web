@@ -4,9 +4,9 @@
 //
 // Everybody's name sits along the edge of the screen on the side they are
 // sitting, and the middle says one thing at a time, as big as it will go: deal,
-// whose turn, turn the flop over, who won. The middle turns round to face the
-// person it is talking to when they are across the table, because half of the
-// people looking at a phone on a table are looking at it upside down.
+// whose turn, turn the flop over, who won. The middle turns to face the person it
+// is talking to, because most of the people looking at a phone on a table are
+// looking at it from the wrong side.
 //
 // **It is always landscape.** The installed app and the store app are pinned
 // upright, and an iPhone gives a web page no way to ask, so on an upright
@@ -16,7 +16,6 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { motion, MotionConfig } from 'framer-motion'
 import { ChevronLeft, Menu, Undo2 } from 'lucide-react'
 import { Splash } from '@/components/Splash'
 import { DialogStage } from '@/components/ui/dialog'
@@ -29,6 +28,7 @@ import {
   nextHand,
   positions,
   toAct,
+  turnTo,
 } from '@/lib/inPerson/game'
 import { sound } from '@/lib/sound'
 import { useHydrated } from '@/lib/useHydrated'
@@ -71,7 +71,13 @@ function LiveTable({ game }: { game: LiveGame }) {
   // The dealer has the job whenever nobody is betting: dealing, turning cards,
   // pushing the pot.
   const talkingTo = toAct(game)?.id ?? game.dealerId
-  const across = facing && sides.top.some((p) => p.id === talkingTo)
+  const edges = ['bottom', 'left', 'top', 'right'] as const
+  const edge = (facing && edges.find((e) => sides[e].some((p) => p.id === talkingTo))) || 'bottom'
+  // Carried from turn to turn, so it keeps going round rather than unwinding.
+  const [turned, setTurned] = useState(() => turnTo(0, edge))
+  const angle = turnTo(turned, edge)
+  if (angle !== turned) setTurned(angle)
+  const sideways = edge === 'left' || edge === 'right'
 
   const deal = () => {
     sound.play('deal')
@@ -80,34 +86,39 @@ function LiveTable({ game }: { game: LiveGame }) {
   }
 
   return (
-    <MotionConfig reducedMotion="user">
-      <DialogStage value={stage}>
-        <div ref={stage} data-stage className={STAGE}>
-          <div className={cn('size-full', SAFE)}>
-            <div className="@container/table mx-auto flex size-full max-w-6xl flex-col gap-2 p-2">
-              <div className="flex shrink-0 items-center gap-2">
-                <Corner>
-                  <BarButton label="Leave" onClick={() => router.push(SETUP)}>
-                    <ChevronLeft className="size-5" />
-                  </BarButton>
-                </Corner>
-                <Edge game={game} players={sides.top} />
-                <Corner end>
-                  <BarButton label="Undo" disabled={past.length === 0} onClick={undo}>
-                    <Undo2 className="size-5" />
-                  </BarButton>
-                  <BarButton label="Menu" onClick={() => setMenuOpen(true)}>
-                    <Menu className="size-5" />
-                  </BarButton>
-                </Corner>
-              </div>
-              <div className="flex min-h-0 flex-1 gap-2">
-                <Edge game={game} players={sides.left} upright />
-                <motion.main
-                  initial={false}
-                  animate={{ rotate: across ? 180 : 0 }}
-                  transition={{ type: 'spring', stiffness: 170, damping: 24 }}
-                  className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-[2rem] border border-foreground/10 bg-foreground/[0.03]"
+    <DialogStage value={stage}>
+      <div ref={stage} data-stage className={STAGE}>
+        <div className={cn('size-full', SAFE)}>
+          <div className="@container/table mx-auto flex size-full max-w-6xl flex-col gap-2 p-2">
+            <div className="flex shrink-0 items-center gap-2">
+              <Corner>
+                <BarButton label="Leave" onClick={() => router.push(SETUP)}>
+                  <ChevronLeft className="size-5" />
+                </BarButton>
+              </Corner>
+              <Edge game={game} players={sides.top} />
+              <Corner end>
+                <BarButton label="Undo" disabled={past.length === 0} onClick={undo}>
+                  <Undo2 className="size-5" />
+                </BarButton>
+                <BarButton label="Menu" onClick={() => setMenuOpen(true)}>
+                  <Menu className="size-5" />
+                </BarButton>
+              </Corner>
+            </div>
+            <div className="flex min-h-0 flex-1 gap-2">
+              <Edge game={game} players={sides.left} upright />
+              {/* The card turns to face whoever it is talking to. A quarter turn
+                    swaps its width and height, so side on it still fills the
+                    same space, laid out tall instead of wide. */}
+              <div className="relative min-w-0 flex-1 [container-type:size]">
+                <main
+                  style={{
+                    rotate: `${angle}deg`,
+                    width: sideways ? '100cqh' : '100cqw',
+                    height: sideways ? '100cqw' : '100cqh',
+                  }}
+                  className="@container/card absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-[2rem] border border-foreground/10 bg-foreground/[0.03] transition-[rotate,width,height] duration-500 ease-out motion-reduce:transition-none"
                 >
                   {/* Only scrolls when it has to (big text), and keyed by the
                       moment so the next step starts from its top. */}
@@ -119,22 +130,22 @@ function LiveTable({ game }: { game: LiveGame }) {
                       <StepPanel game={game} onDeal={deal} onPlayers={() => setMenuOpen(true)} />
                     </div>
                   </div>
-                </motion.main>
-                <Edge game={game} players={sides.right} upright />
+                </main>
               </div>
-              <div className="flex shrink-0 items-center gap-2">
-                <Corner>
-                  <Blinds game={game} />
-                </Corner>
-                <Edge game={game} players={[...sides.bottom].reverse()} />
-                <Corner />
-              </div>
+              <Edge game={game} players={sides.right} upright />
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <Corner>
+                <Blinds game={game} />
+              </Corner>
+              <Edge game={game} players={[...sides.bottom].reverse()} />
+              <Corner />
             </div>
           </div>
-          <TableMenu game={game} open={menuOpen} onOpenChange={setMenuOpen} />
         </div>
-      </DialogStage>
-    </MotionConfig>
+        <TableMenu game={game} open={menuOpen} onOpenChange={setMenuOpen} />
+      </div>
+    </DialogStage>
   )
 }
 

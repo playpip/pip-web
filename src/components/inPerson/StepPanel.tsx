@@ -135,7 +135,7 @@ function Turn({ game }: { game: LiveGame }) {
           {callsAllIn ? 'Call all in' : 'Call'} {formatChips(legal.callAmount)}
         </Press>
       )}
-      <div className="flex w-full gap-2">
+      <div className="flex w-full flex-col gap-2 @[12rem]/card:flex-row">
         {(legal.canBet || legal.canRaise) && (
           <Press
             quiet
@@ -207,7 +207,7 @@ function Sizer({
           <Eyebrow>
             {toAct(game)?.name} · {legal.canBet ? 'bet' : 'raise to'}
           </Eyebrow>
-          <div className="flex w-full items-center justify-between gap-1">
+          <div className="flex w-full flex-wrap items-center justify-between gap-1">
             <Nudge
               label="Less"
               onClick={() => settle(to - game.hand.bigBlind)}
@@ -215,7 +215,7 @@ function Sizer({
             >
               <Minus className="size-6" />
             </Nudge>
-            <span className="min-w-0 text-3xl font-semibold tabular-nums tracking-tight @[60rem]/table:text-6xl">
+            <span className="order-first min-w-0 basis-full text-3xl @[10rem]/say:order-none @[10rem]/say:basis-auto font-semibold tabular-nums tracking-tight @[60rem]/table:text-6xl">
               {formatChips(to)}
             </span>
             <Nudge label="More" onClick={() => settle(to + game.hand.bigBlind)} disabled={allIn}>
@@ -243,7 +243,7 @@ function Sizer({
           className="h-6 w-full touch-none @[40rem]/table:h-8 accent-foreground"
         />
       )}
-      <div className="flex w-full gap-1.5">
+      <div className="flex w-full flex-col gap-1.5 @[12rem]/card:flex-row">
         {PRESETS.map(({ label, fraction }) => (
           <Preset key={label} onClick={() => settle(presetRaiseTo(game.hand, legal, fraction))}>
             {label}
@@ -251,7 +251,7 @@ function Sizer({
         ))}
         <Preset onClick={() => setTo(max)}>All in</Preset>
       </div>
-      <div className="flex w-full flex-row-reverse gap-2">
+      <div className="flex w-full flex-col gap-2 @[12rem]/card:flex-row-reverse">
         <Press onClick={() => move(allIn ? 'allin' : type, (g) => act(g, { type, amount: to }))}>
           {allIn ? 'All in' : legal.canBet ? 'Bet' : 'Raise'}
         </Press>
@@ -321,7 +321,7 @@ function Showdown({ game }: { game: LiveGame }) {
         </>
       }
     >
-      <div className="grid w-full grid-cols-2 gap-2">
+      <div className="grid w-full grid-cols-1 gap-2 @[12rem]/card:grid-cols-2">
         {eligible.map((id) => {
           const on = picked.includes(id)
           return (
@@ -449,11 +449,13 @@ function Result({
 
 /**
  * What it says on the left, what you do about it on the right: a screen on its
- * side is short, and this is the shape that leaves both of them big.
+ * side is short, and this is the shape that leaves both of them big. Turned to
+ * face somebody at the end of the phone it is tall and narrow, so one goes above
+ * the other.
  */
 function Panel({ say, children }: { say: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-2 items-center gap-3 text-center [--big:2rem] @[40rem]/table:gap-5 @[40rem]/table:[--big:3.5rem] @[60rem]/table:gap-10 @[60rem]/table:[--big:6rem]">
+    <div className="grid grid-cols-1 items-center gap-6 @[20rem]/card:grid-cols-2 @[20rem]/card:gap-3 text-center [--big:2rem] @[40rem]/table:gap-5 @[40rem]/table:[--big:3.5rem] @[60rem]/table:gap-10 @[60rem]/table:[--big:6rem]">
       <div aria-live="polite" className="@container/say flex min-w-0 flex-col items-center gap-2">
         {say}
       </div>
@@ -496,7 +498,7 @@ function Big({ children }: { children: string }) {
 /** The pot, and how much of the board is out. */
 function Pot({ game }: { game: LiveGame }) {
   return (
-    <div className="flex items-center gap-x-3 gap-y-2 @[40rem]/table:flex-col">
+    <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 @[40rem]/table:flex-col">
       <Eyebrow>
         Pot{' '}
         <span className="text-xl font-semibold text-foreground">{formatChips(livePot(game))}</span>
@@ -512,7 +514,7 @@ function Slots({ shown, next = 0, small }: { shown: number; next?: number; small
     <div
       role="img"
       aria-label={`${shown} of 5 board cards out`}
-      className="flex w-full justify-center gap-1.5"
+      className={cn('flex justify-center gap-1.5', !small && 'w-full')}
     >
       {[0, 1, 2, 3, 4].map((i) => (
         <span

@@ -20,6 +20,7 @@ import {
   runningOut,
   setSittingOut,
   toAct,
+  turnTo,
   winner,
 } from '@/lib/inPerson/game'
 import { mulberry32 } from '@/lib/poker/cards'
@@ -252,4 +253,17 @@ test('picking an option in the set-up form does not submit it', (t) => {
     t.true(buttons.length > 0)
     for (const button of buttons) t.regex(button.split('className')[0], /type="(button|submit)"/)
   }
+})
+
+test('the middle follows the betting round the table and never unwinds', (t) => {
+  let angle = 0
+  const seen = (['left', 'top', 'right', 'bottom', 'left'] as const).map((edge) => {
+    angle = turnTo(angle, edge)
+    return angle
+  })
+  t.deepEqual(seen, [90, 180, 270, 360, 450])
+  t.is(turnTo(450, 'left'), 450)
+  // Heads-up is half a turn each time, onwards. An undo is a quarter back.
+  t.is(turnTo(180, 'bottom'), 360)
+  t.is(turnTo(450, 'bottom'), 360)
 })
