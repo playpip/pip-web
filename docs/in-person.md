@@ -40,6 +40,8 @@ who has already acted raise again, and nobody is offered a raise when everyone e
   set-up stays upright, because it is a form.
 - **It follows the text size setting**, up to 150% at the table like every felt, and 200% on the
   set-up.
+- **The board's face-down cards wear the player's own card back.** Once out they are a plain
+  face: the phone never knows which card it is.
 - **Fold is not offered when checking is free.** It is never the right move and it is one fewer
   button.
 - **Undo goes back 40 taps**, across hands. People mis-tap, and an argument about chips is worse

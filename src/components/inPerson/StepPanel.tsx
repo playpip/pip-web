@@ -20,6 +20,9 @@ import {
   toAct,
   winner,
 } from '@/lib/inPerson/game'
+import { CardBack } from '@/components/CardBack'
+import { cardBackById } from '@/config/cardBacks'
+import { useProfile } from '@/store/profile'
 import { type LegalActions, presetRaiseTo } from '@/lib/poker/engine'
 import { type Cue, sound } from '@/lib/sound'
 import { formatChips } from '@/lib/useMoney'
@@ -173,8 +176,8 @@ function LastMove({ game }: { game: LiveGame }) {
 }
 
 const PRESETS = [
-  { label: '½ pot', fraction: 0.5 },
-  { label: 'Pot', fraction: 1 },
+  { label: '½ pot', short: '½', fraction: 0.5 },
+  { label: 'Pot', short: 'Pot', fraction: 1 },
 ] as const
 
 function Sizer({
@@ -240,16 +243,18 @@ function Sizer({
           aria-valuetext={allIn ? 'All in' : formatChips(to)}
           // Dragged along a table that may be drawn on its side, so the browser
           // must not read the drag as a scroll.
-          className="h-6 w-full touch-none @[40rem]/table:h-8 accent-foreground"
+          className="h-5 w-full touch-none @[40rem]/table:h-8 accent-foreground"
         />
       )}
-      <div className="flex w-full flex-col gap-1.5 @[12rem]/card:flex-row">
-        {PRESETS.map(({ label, fraction }) => (
+      <div className="flex w-full gap-1.5">
+        {PRESETS.map(({ label, short, fraction }) => (
           <Preset key={label} onClick={() => settle(presetRaiseTo(game.hand, legal, fraction))}>
-            {label}
+            <Fit label={label} short={short} />
           </Preset>
         ))}
-        <Preset onClick={() => setTo(max)}>All in</Preset>
+        <Preset onClick={() => setTo(max)}>
+          <Fit label="All in" short="Max" />
+        </Preset>
       </div>
       <div className="flex w-full flex-col gap-2 @[12rem]/card:flex-row-reverse">
         <Press onClick={() => move(allIn ? 'allin' : type, (g) => act(g, { type, amount: to }))}>
@@ -284,7 +289,7 @@ function Board({ game, count }: { game: LiveGame; count: 1 | 3 }) {
       }
     >
       <Slots shown={game.shown} next={count} />
-      <p className="text-sm text-muted-foreground @[40rem]/table:text-base @[60rem]/table:text-xl">
+      <p className="text-sm leading-tight text-muted-foreground @[40rem]/table:text-base @[60rem]/table:text-xl">
         {runningOut(game) && game.shown === 0 && 'Betting is over. Turn your hands face up. '}
         Burn one card, then <Strong>{count === 3 ? 'three' : 'one'} face up</Strong>.
       </p>
@@ -455,7 +460,7 @@ function Result({
  */
 function Panel({ say, children }: { say: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-1 items-center gap-6 @[20rem]/card:grid-cols-2 @[20rem]/card:gap-3 text-center [--big:2rem] @[40rem]/table:gap-5 @[40rem]/table:[--big:3.5rem] @[60rem]/table:gap-10 @[60rem]/table:[--big:6rem]">
+    <div className="grid grid-cols-1 items-center gap-3 @[12rem]/card:gap-6 @[20rem]/card:grid-cols-2 @[20rem]/card:gap-3 text-center [--big:2rem] @[40rem]/table:gap-5 @[40rem]/table:[--big:3.5rem] @[60rem]/table:gap-10 @[60rem]/table:[--big:6rem]">
       <div aria-live="polite" className="@container/say flex min-w-0 flex-col items-center gap-2">
         {say}
       </div>
@@ -508,27 +513,39 @@ function Pot({ game }: { game: LiveGame }) {
   )
 }
 
-/** The five board cards as places: out, being turned over now, still to come. */
+/**
+ * The five board cards: face down in the player's own card back until they are
+ * out, then a plain face, because the phone never knows which card it is. The
+ * ones to turn over now are ringed.
+ */
 function Slots({ shown, next = 0, small }: { shown: number; next?: number; small?: boolean }) {
+  const back = cardBackById(useProfile((s) => s.cardBack))
   return (
     <div
       role="img"
       aria-label={`${shown} of 5 board cards out`}
-      className={cn('flex justify-center gap-1.5', !small && 'w-full')}
+      className={cn('flex justify-center gap-1 @[40rem]/table:gap-1.5', !small && 'w-full')}
     >
       {[0, 1, 2, 3, 4].map((i) => (
         <span
           key={i}
           className={cn(
-            'rounded-md border',
-            small ? 'h-5 w-3.5 rounded-sm' : 'aspect-[5/7] min-w-0 max-w-10 flex-1',
-            i < shown
-              ? 'border-transparent bg-cardface/80'
-              : i < shown + next
-                ? 'border-pip bg-pip/25'
-                : 'border-foreground/15',
+            'overflow-hidden',
+            small
+              ? 'h-[1.05rem] w-3 rounded-[0.15rem] @[40rem]/table:h-6 @[40rem]/table:w-4'
+              : 'aspect-[5/7] min-w-0 max-w-[min(1.75rem,6cqh)] flex-1 rounded-[0.15rem] @[40rem]/table:rounded-md @[40rem]/table:max-w-12',
+            i < shown && 'bg-cardface',
+            next > 0 &&
+              i >= shown &&
+              i < shown + next &&
+              'ring-2 ring-pip ring-offset-2 ring-offset-background',
+            next > 0 && i >= shown + next && 'opacity-40',
           )}
-        />
+        >
+          {i >= shown && (
+            <CardBack design={back} size="xs" className="size-full rounded-[inherit] shadow-none" />
+          )}
+        </span>
       ))}
     </div>
   )
@@ -582,12 +599,20 @@ function Nudge({
         sound.play('tap')
         onClick()
       }}
-      className="grid size-12 shrink-0 place-items-center rounded-full bg-foreground/[0.07] transition hover:bg-foreground/[0.12] active:scale-95 disabled:opacity-30"
+      className="grid size-9 shrink-0 @[40rem]/table:size-12 place-items-center rounded-full bg-foreground/[0.07] transition hover:bg-foreground/[0.12] active:scale-95 disabled:opacity-30"
     >
       {children}
     </button>
   )
 }
+
+/** The plain words, or the short ones on a narrow card: a small phone or big text, side on. */
+const Fit = ({ label, short }: { label: string; short: string }) => (
+  <>
+    <span className="@[12rem]/card:hidden">{short}</span>
+    <span className="hidden @[12rem]/card:inline">{label}</span>
+  </>
+)
 
 function Preset({ children, onClick }: { children: React.ReactNode; onClick: () => void }) {
   return (
@@ -597,7 +622,7 @@ function Preset({ children, onClick }: { children: React.ReactNode; onClick: () 
         sound.play('tap')
         onClick()
       }}
-      className="flex-1 rounded-xl bg-foreground/[0.05] px-1 py-1 text-sm @[40rem]/table:py-2.5 font-medium transition hover:bg-foreground/[0.1]"
+      className="flex-1 rounded-xl bg-foreground/[0.05] px-1 py-0.5 text-sm @[40rem]/table:py-2.5 font-medium transition hover:bg-foreground/[0.1]"
     >
       {children}
     </button>
