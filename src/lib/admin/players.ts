@@ -3,8 +3,9 @@
 // The admin panel's Players tab, network half (docs/admin.md → Players):
 // reports, names the word filter refuses, looking an account up, and what the
 // team can do about one. A flagged account is hidden, not banned. Every
-// call is a function in 20261216120000_admin_moderation.sql that refuses a
-// caller without the `team` badge.
+// call is a function in 20261216120000_admin_moderation.sql, or
+// 20261231225450_admin_grant_membership.sql for giving a membership, that
+// refuses a caller without the `team` badge.
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { getSupabase } from '@/lib/sync/client'
@@ -92,6 +93,8 @@ export interface Player {
     until: string | null
     cancelling: boolean
     live: boolean
+    /** Given by Team Pip, not paid for. */
+    granted: boolean
   } | null
   rating: {
     /** The name on the leaderboard row. */
@@ -133,6 +136,9 @@ export type Action =
   | 'suspend'
   | 'restore'
 
+/** How long a membership is given for. */
+type GrantLength = 'month' | 'year' | 'life'
+
 async function read<T>(fn: string, args: Record<string, unknown>): Promise<T | null> {
   const sb = await client()
   if (!sb) return null
@@ -167,6 +173,11 @@ async function write(fn: string, args: Record<string, unknown>): Promise<string 
   if (error.code === '42501') return 'This is for Team Pip.'
   if (error.message === 'team-member') return 'A Team Pip account cannot be suspended.'
   if (error.message === 'not-found') return 'That account is gone.'
+  if (error.message === 'paying') return 'They are already paying for a membership.'
+  if (error.message === 'payment-pending')
+    return 'Their last payment failed and is being retried. That has to be settled or cancelled first.'
+  if (error.message === 'for-life') return 'They are already a member for life.'
+  if (error.message === 'not-granted') return 'They have no given membership to end.'
   return 'That did not go through.'
 }
 
@@ -175,3 +186,11 @@ export const resolveReport = (id: number, resolved: boolean) =>
 
 export const act = (user: string, action: Action, note: string) =>
   write('admin_act', { p_user: user, p_action: action, p_note: note })
+
+/** Give a membership. A month or a year is added to one already given. */
+export const grantMembership = (user: string, length: GrantLength, note: string) =>
+  write('admin_grant_membership', { p_user: user, p_length: length, p_note: note })
+
+/** End a membership that was given. The server refuses one that is paid for. */
+export const endGrant = (user: string, note: string) =>
+  write('admin_end_grant', { p_user: user, p_note: note })

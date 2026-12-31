@@ -134,12 +134,18 @@ async function factsFor(ids: string[]): Promise<Map<string, Facts>> {
     // Members get double the daily reward, and the reminder says what they get.
     const { data: members, error: memberError } = await admin
       .from('memberships')
-      .select('user_id, status')
+      .select('user_id, status, current_period_end, cancel_at_period_end')
       .in('user_id', chunk)
     if (memberError) throw memberError
     for (const row of members ?? []) {
       const facts = out.get(row.user_id as string)
-      if (facts) facts.member = ['active', 'trialing'].includes(row.status as string)
+      // Set to end and past its date is over, whatever the status says: a
+      // membership given for a time ends this way (docs/admin.md).
+      const over =
+        row.cancel_at_period_end === true &&
+        typeof row.current_period_end === 'string' &&
+        Date.parse(row.current_period_end) <= Date.now()
+      if (facts) facts.member = ['active', 'trialing'].includes(row.status as string) && !over
     }
   }
   return out

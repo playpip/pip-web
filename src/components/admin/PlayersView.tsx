@@ -12,8 +12,10 @@ import {
   type Action,
   act,
   type BlockRow,
+  endGrant,
   type Found,
   findPlayers,
+  grantMembership,
   loadNames,
   loadPlayer,
   loadReports,
@@ -49,6 +51,10 @@ const DONE: Record<string, string> = {
   'reopen-report': 'Report opened again',
   suspend: 'Suspended',
   restore: 'Suspension lifted',
+  'grant-month': 'Given a month of membership',
+  'grant-year': 'Given a year of membership',
+  'grant-life': 'Given membership for life',
+  'end-grant': 'Given membership ended',
 }
 
 export function Mark({ children, strong = false }: { children: ReactNode; strong?: boolean }) {
@@ -404,6 +410,122 @@ function Blocks({ rows, onOpen }: { rows: BlockRow[]; onOpen: (id: string) => vo
   )
 }
 
+/** Give a membership, or end one that was given. A paid one is only described. */
+function GiveMembership({
+  p,
+  busy,
+  run,
+}: {
+  p: Player
+  busy: boolean
+  run: (key: string, job: () => Promise<string | null>) => Promise<string | null>
+}) {
+  const [note, setNote] = useState('')
+  const [asking, setAsking] = useState<'life' | 'end' | null>(null)
+  const [problem, setProblem] = useState<string | null>(null)
+
+  const m = p.membership
+  const given = Boolean(m?.live && m.granted)
+  const paying = Boolean(m && !m.granted && ['active', 'trialing'].includes(m.status))
+  const pending = Boolean(
+    m && !m.granted && ['past_due', 'unpaid', 'incomplete', 'paused'].includes(m.status),
+  )
+
+  const go = async (key: string, job: () => Promise<string | null>) => {
+    const failed = await run(key, job)
+    setAsking(null)
+    setProblem(failed)
+    if (!failed) setNote('')
+  }
+  const ask = (what: 'life' | 'end') => {
+    sound.play('tap')
+    setAsking(what)
+  }
+
+  const title = paying
+    ? 'Paying for a membership'
+    : pending
+      ? 'Their last payment failed'
+      : given
+        ? m?.lifetime
+          ? 'Given a membership for life'
+          : `Given a membership until ${day(m?.until)}`
+        : 'Not a member'
+
+  return (
+    <Panel title={title}>
+      <p className="text-sm text-muted-foreground">
+        {paying
+          ? 'Nothing to give: they already have everything, and giving one would not stop the charge.'
+          : pending
+            ? 'The payment is being retried, so a membership cannot be given until that is settled or cancelled.'
+            : 'A given membership has everything a paid one has. It ends by itself, nothing is charged, and it is not counted as a member in the numbers. They are not told, so tell them.'}
+      </p>
+      {!paying && !pending && (
+        <>
+          <input
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            maxLength={500}
+            placeholder="What it is for (optional)"
+            aria-label="What the membership is for"
+            className="min-h-11 rounded-xl border border-foreground/10 bg-foreground/[0.05] px-3 text-sm outline-none transition placeholder:text-muted-foreground/70 focus:border-foreground/30"
+          />
+          <div className="flex flex-wrap gap-2">
+            {asking ? (
+              <>
+                <RowButton
+                  primary
+                  disabled={busy}
+                  onClick={() =>
+                    void (asking === 'end'
+                      ? go('end-grant', () => endGrant(p.id, note))
+                      : go('grant', () => grantMembership(p.id, 'life', note)))
+                  }
+                >
+                  {asking === 'end' ? 'Yes, end it now' : 'Yes, for life'}
+                </RowButton>
+                <RowButton disabled={busy} onClick={() => setAsking(null)}>
+                  Cancel
+                </RowButton>
+              </>
+            ) : (
+              <>
+                {!(given && m?.lifetime) && (
+                  <>
+                    <RowButton
+                      primary={!given}
+                      disabled={busy}
+                      onClick={() => void go('grant', () => grantMembership(p.id, 'month', note))}
+                    >
+                      {given ? 'Add a month' : 'Give a month'}
+                    </RowButton>
+                    <RowButton
+                      disabled={busy}
+                      onClick={() => void go('grant', () => grantMembership(p.id, 'year', note))}
+                    >
+                      {given ? 'Add a year' : 'Give a year'}
+                    </RowButton>
+                    <RowButton disabled={busy} onClick={() => ask('life')}>
+                      {given ? 'Make it for life…' : 'Give for life…'}
+                    </RowButton>
+                  </>
+                )}
+                {given && (
+                  <RowButton disabled={busy} onClick={() => ask('end')}>
+                    End it…
+                  </RowButton>
+                )}
+              </>
+            )}
+          </div>
+        </>
+      )}
+      {problem && <p className="text-sm text-destructive">{problem}</p>}
+    </Panel>
+  )
+}
+
 function PlayerPage({
   id,
   onOpen,
@@ -432,17 +554,20 @@ function PlayerPage({
     }
   }, [id, version])
 
-  const run = async (key: string, job: () => Promise<string | null>) => {
+  /** Do it, then read the account again. What went wrong, or null. */
+  const change = async (key: string, job: () => Promise<string | null>) => {
     sound.play('tap')
     setBusy(key)
     const failed = await job()
     setBusy(null)
+    if (!failed) setVersion((v) => v + 1)
+    return failed
+  }
+  const run = async (key: string, job: () => Promise<string | null>) => {
+    const failed = await change(key, job)
     setSure(false)
     setProblem(failed)
-    if (!failed) {
-      setNote('')
-      setVersion((v) => v + 1)
-    }
+    if (!failed) setNote('')
   }
   const doing = (action: Action) => () => void run(action, () => act(id, action, note))
 
@@ -583,6 +708,10 @@ function PlayerPage({
         </Panel>
       </Section>
 
+      <Section title="Membership">
+        <GiveMembership key={p.id} p={p} busy={busy !== null} run={change} />
+      </Section>
+
       <Section title="The account">
         <Tiles>
           <Tile label="Joined" value={day(p.created)} sub={`Last seen ${day(p.lastSeen)}`} />
@@ -620,11 +749,13 @@ function PlayerPage({
             sub={
               p.membership
                 ? [
-                    p.membership.source.replace('_', ' '),
+                    p.membership.granted
+                      ? 'given by Team Pip'
+                      : p.membership.source.replace('_', ' '),
                     p.membership.status,
                     ...(p.membership.until && !p.membership.lifetime
                       ? [
-                          `${p.membership.cancelling ? 'ends' : 'renews'} ${day(p.membership.until)}`,
+                          `${p.membership.cancelling || p.membership.granted ? 'ends' : 'renews'} ${day(p.membership.until)}`,
                         ]
                       : []),
                   ].join(' · ')

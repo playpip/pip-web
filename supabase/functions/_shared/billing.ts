@@ -148,7 +148,9 @@ export async function caller(req: Request): Promise<User | null> {
 export async function membershipOf(userId: string) {
   const { data, error } = await admin
     .from('memberships')
-    .select('stripe_customer_id, stripe_subscription_id, status')
+    .select(
+      'stripe_customer_id, stripe_subscription_id, status, current_period_end, cancel_at_period_end',
+    )
     .eq('user_id', userId)
     .maybeSingle()
   if (error) throw error
@@ -156,6 +158,8 @@ export async function membershipOf(userId: string) {
     stripe_customer_id: string | null
     stripe_subscription_id: string | null
     status: string
+    current_period_end: string | null
+    cancel_at_period_end: boolean
   } | null
 }
 

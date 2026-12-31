@@ -63,6 +63,23 @@ test('cancelling plays out the period that was paid for', (t) => {
   t.true(leaving.cancelAtPeriodEnd)
 })
 
+// Nothing comes to change the status of a membership Team Pip gave for a month
+// (docs/admin.md), so its date has to end it. A renewing row past its date is
+// different: the webhook for the renewal may only be late.
+test('a row set to end is over once its date has passed', (t) => {
+  const past = new Date(NOW - HOUR).toISOString()
+  t.false(server(row({ cancel_at_period_end: true, current_period_end: past })).member)
+  t.true(server(row({ cancel_at_period_end: false, current_period_end: past })).member)
+  t.true(server(row({ cancel_at_period_end: true, current_period_end: null })).member)
+})
+
+test('a given membership says so, from the server and from the cache', (t) => {
+  t.true(server(row({ granted: true })).granted)
+  t.false(server(row()).granted)
+  const parsed = parseCache(JSON.stringify({ userId: 'u1', row: row({ granted: true }) }), 'u1')
+  t.true(cached(parsed).granted)
+})
+
 // The cache is what keeps a member on a plane a member. It is also the one
 // input to this file that a player can edit, so it is trusted for less: the
 // status has to entitle *and* the period has to still be running.

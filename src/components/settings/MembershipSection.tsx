@@ -40,7 +40,7 @@ export function MembershipSection() {
   const pathname = usePathname()
   const signedIn = useSync((s) => s.status === 'signed-in')
   const syncOff = useSync((s) => s.status === 'off')
-  const { member, status, periodEnd, cancelAtPeriodEnd, lifetime } = useMembership()
+  const { member, status, periodEnd, cancelAtPeriodEnd, lifetime, granted } = useMembership()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<BillingError | null>(null)
   const app = useInApp()
@@ -64,11 +64,15 @@ export function MembershipSection() {
   }
 
   const summary = member
-    ? lifetime
-      ? 'You’re a member for life. Thank you for backing Pip.'
-      : cancelAtPeriodEnd
-        ? `Cancelled. You stay a member until ${endsOn(periodEnd)}, and nothing more is charged.`
-        : `You’re a member. It renews on ${endsOn(periodEnd)}.`
+    ? granted
+      ? lifetime
+        ? 'You’re a member for life, a gift from Team Pip.'
+        : `A gift from Team Pip. You’re a member until ${endsOn(periodEnd)}, and nothing is charged.`
+      : lifetime
+        ? 'You’re a member for life. Thank you for backing Pip.'
+        : cancelAtPeriodEnd
+          ? `Cancelled. You stay a member until ${endsOn(periodEnd)}, and nothing more is charged.`
+          : `You’re a member. It renews on ${endsOn(periodEnd)}.`
     : failed
       ? 'Your last payment didn’t go through, so the membership is paused until it does.'
       : 'The side tables, the other games, the drills that price a hand and the lessons past Level 1.'
@@ -88,7 +92,10 @@ export function MembershipSection() {
       {/* In the store app, a membership bought there is managed in the store.
           One bought on the web gets no button: the portal is Stripe's, and the
           stores reject a link out to other billing. */}
-      {hasBilling && app ? (
+      {member && granted ? (
+        // A gift: no billing anywhere, so nothing to manage.
+        <SettingsRow icon={Star} tint="streak" label="Member" hint={summary} />
+      ) : hasBilling && app ? (
         storeManage ? (
           <a href={storeManage.href} className={rowButton}>
             {row(storeManage.label)}

@@ -73,7 +73,16 @@ Deno.serve(async (req) => {
   // A second subscription on top of a live one is a double charge that looks
   // like an ordinary checkout. `past_due` included: that player needs the
   // portal to fix a card, not a second membership.
-  if (row && LIVE.includes(row.status)) return json({ error: 'already-a-member' }, 409)
+  // A membership Team Pip gave for a time (docs/admin.md) keeps its `active`
+  // status after its date, with no subscription behind it: that one is over,
+  // and its holder may join.
+  const over =
+    row !== null &&
+    !row.stripe_subscription_id &&
+    row.cancel_at_period_end &&
+    row.current_period_end !== null &&
+    Date.parse(row.current_period_end) <= Date.now()
+  if (row && LIVE.includes(row.status) && !over) return json({ error: 'already-a-member' }, 409)
 
   // **Two open checkouts are a double charge waiting to happen.** The check
   // above only sees a membership once its webhook has landed, so two tabs — or
