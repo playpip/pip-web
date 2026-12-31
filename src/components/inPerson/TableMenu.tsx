@@ -54,91 +54,96 @@ export function TableMenu({
             </DialogDescription>
           </DialogHeader>
 
-          <ul className="flex flex-col gap-1.5">
-            {game.players.map((p) => {
-              const live = between ? undefined : game.hand.players.find((h) => h.id === p.id)
-              const stack = live?.stack ?? p.stack
-              return (
-                <li
-                  key={p.id}
-                  className="flex min-h-11 items-center gap-3 rounded-xl bg-foreground/[0.04] py-1 pr-1.5 pl-3.5"
+          <div className="grid grid-cols-2 items-start gap-4">
+            <div className="flex min-w-0 flex-col gap-3">
+              <ul className="flex flex-col gap-1.5">
+                {game.players.map((p) => {
+                  const live = between ? undefined : game.hand.players.find((h) => h.id === p.id)
+                  const stack = live?.stack ?? p.stack
+                  return (
+                    <li
+                      key={p.id}
+                      className="flex min-h-11 items-center gap-3 rounded-xl bg-foreground/[0.04] py-1 pr-1.5 pl-3.5"
+                    >
+                      <span className={cn('min-w-0 flex-1 truncate', p.sittingOut && 'opacity-50')}>
+                        {p.name}
+                      </span>
+                      <span className="tabular-nums text-muted-foreground">
+                        {formatChips(stack)}
+                      </span>
+                      {between && p.stack === 0 && game.setup.rebuys && (
+                        <Small onClick={() => change((g) => rebuy(g, p.id))}>Buy back in</Small>
+                      )}
+                      {between && p.stack > 0 && (
+                        <Small onClick={() => change((g) => setSittingOut(g, p.id, !p.sittingOut))}>
+                          {p.sittingOut ? 'Deal in' : 'Sit out'}
+                        </Small>
+                      )}
+                    </li>
+                  )
+                })}
+              </ul>
+
+              {between && game.players.length < MAX_PLAYERS && (
+                <form
+                  className="flex gap-2"
+                  onSubmit={(e) => {
+                    e.preventDefault()
+                    if (!late.trim()) return
+                    change((g) => addPlayer(g, late))
+                    setLate('')
+                  }}
                 >
-                  <span className={cn('min-w-0 flex-1 truncate', p.sittingOut && 'opacity-50')}>
-                    {p.name}
-                  </span>
-                  <span className="tabular-nums text-muted-foreground">{formatChips(stack)}</span>
-                  {between && p.stack === 0 && game.setup.rebuys && (
-                    <Small onClick={() => change((g) => rebuy(g, p.id))}>Buy back in</Small>
-                  )}
-                  {between && p.stack > 0 && (
-                    <Small onClick={() => change((g) => setSittingOut(g, p.id, !p.sittingOut))}>
-                      {p.sittingOut ? 'Deal in' : 'Sit out'}
-                    </Small>
-                  )}
-                </li>
-              )
-            })}
-          </ul>
-
-          {between && game.players.length < MAX_PLAYERS && (
-            <form
-              className="flex gap-2"
-              onSubmit={(e) => {
-                e.preventDefault()
-                if (!late.trim()) return
-                change((g) => addPlayer(g, late))
-                setLate('')
-              }}
-            >
-              <input
-                value={late}
-                onChange={(e) => setLate(e.target.value)}
-                placeholder="Somebody turned up"
-                aria-label="Add a player"
-                maxLength={14}
-                autoComplete="off"
-                autoCapitalize="words"
-                className="min-w-0 flex-1 rounded-xl border border-foreground/10 bg-foreground/[0.04] px-3.5 py-2 text-base outline-none placeholder:text-muted-foreground/60 focus:border-foreground/30"
-              />
-              <Small submit>Add</Small>
-            </form>
-          )}
-
-          <div className="flex flex-col gap-1.5 border-t border-foreground/10 pt-4">
-            <button
-              type="button"
-              className={ROW}
-              onClick={() => {
-                sound.play('tap')
-                setHandsOpen(true)
-              }}
-            >
-              What beats what
-            </button>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={facing}
-              className={ROW}
-              onClick={() => {
-                sound.play('tap')
-                setFacing(!facing)
-              }}
-            >
-              Turn to face each player
-              <span className="text-muted-foreground">{facing ? 'On' : 'Off'}</span>
-            </button>
-            <button
-              type="button"
-              className={ROW}
-              onClick={() => {
-                sound.play('tap')
-                router.push('/game/in-person')
-              }}
-            >
-              Leave it for later
-            </button>
-            <EndGame onEnd={end} />
+                  <input
+                    value={late}
+                    onChange={(e) => setLate(e.target.value)}
+                    placeholder="Somebody turned up"
+                    aria-label="Add a player"
+                    maxLength={14}
+                    autoComplete="off"
+                    autoCapitalize="words"
+                    className="min-w-0 flex-1 rounded-xl border border-foreground/10 bg-foreground/[0.04] px-3.5 py-2 text-base outline-none placeholder:text-muted-foreground/60 focus:border-foreground/30"
+                  />
+                  <Small submit>Add</Small>
+                </form>
+              )}
+            </div>
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <button
+                type="button"
+                className={ROW}
+                onClick={() => {
+                  sound.play('tap')
+                  setHandsOpen(true)
+                }}
+              >
+                What beats what
+              </button>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={facing}
+                className={ROW}
+                onClick={() => {
+                  sound.play('tap')
+                  setFacing(!facing)
+                }}
+              >
+                Turn to face each player
+                <span className="text-muted-foreground">{facing ? 'On' : 'Off'}</span>
+              </button>
+              <button
+                type="button"
+                className={ROW}
+                onClick={() => {
+                  sound.play('tap')
+                  router.push('/game/in-person')
+                }}
+              >
+                Leave it for later
+              </button>
+              <EndGame onEnd={end} />
+            </div>
           </div>
         </DialogContent>
       </Dialog>

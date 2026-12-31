@@ -7,20 +7,25 @@
 // whose turn, turn the flop over, who won. The middle turns round to face the
 // person it is talking to when they are across the table, because half of the
 // people looking at a phone on a table are looking at it upside down.
+//
+// **It is always landscape.** The installed app and the store app are pinned
+// upright, and an iPhone gives a web page no way to ask, so on an upright
+// screen the whole table is drawn a quarter turn round (`STAGE`). Turn the
+// phone and it is simply the right way up. Because of that, nothing in here may
+// use `sm:`/`md:`: those measure the screen, not the table. Container queries.
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { motion, MotionConfig } from 'framer-motion'
-import { Menu, Undo2 } from 'lucide-react'
-import { AppBar } from '@/components/AppBar'
+import { ChevronLeft, Menu, Undo2 } from 'lucide-react'
 import { Splash } from '@/components/Splash'
+import { DialogStage } from '@/components/ui/dialog'
 import { trackOnce } from '@/lib/analytics'
 import {
   around,
   blindsDueAt,
   type LiveGame,
   type LivePlayer,
-  livePot,
   nextHand,
   positions,
   toAct,
@@ -35,6 +40,13 @@ import { StepPanel } from './StepPanel'
 import { TableMenu } from './TableMenu'
 
 const SETUP = '/game/in-person'
+
+/** The table's own screen: the viewport, or the viewport on its side. */
+const STAGE =
+  'fixed overflow-hidden landscape:inset-0 portrait:top-0 portrait:left-full portrait:h-[100dvw] portrait:w-[100dvh] portrait:origin-top-left portrait:rotate-90'
+/** The notch and the home bar, on whichever of the table's edges they land. */
+const SAFE =
+  'landscape:pt-[env(safe-area-inset-top)] landscape:pr-[env(safe-area-inset-right)] landscape:pb-[env(safe-area-inset-bottom)] landscape:pl-[env(safe-area-inset-left)] portrait:pt-[env(safe-area-inset-right)] portrait:pr-[env(safe-area-inset-bottom)] portrait:pb-[env(safe-area-inset-left)] portrait:pl-[env(safe-area-inset-top)]'
 
 export function InPersonTable() {
   const router = useRouter()
@@ -52,6 +64,7 @@ function LiveTable({ game }: { game: LiveGame }) {
   const router = useRouter()
   const { past, undo, play, facing } = useInPerson()
   const [menuOpen, setMenuOpen] = useState(false)
+  const stage = useRef<HTMLDivElement>(null)
   useWakeLock()
 
   const sides = around(game.players)
@@ -68,68 +81,59 @@ function LiveTable({ game }: { game: LiveGame }) {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="flex h-dvh flex-col overflow-hidden pb-[calc(env(safe-area-inset-bottom)+0.5rem)]">
-        <AppBar
-          className="shrink-0 px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] md:pt-4 short:pt-2"
-          leading="back"
-          backLabel="Leave"
-          onBack={() => router.push(SETUP)}
-          showWordmark={false}
-          chrome={false}
-          title={<Blinds game={game} />}
-          actions={
-            <div className="flex items-center gap-1">
-              <BarButton
-                label="Undo"
-                disabled={past.length === 0}
-                onClick={() => {
-                  sound.play('tap')
-                  undo()
-                }}
-              >
-                <Undo2 className="size-5" />
-              </BarButton>
-              <BarButton
-                label="Menu"
-                onClick={() => {
-                  sound.play('tap')
-                  setMenuOpen(true)
-                }}
-              >
-                <Menu className="size-5" />
-              </BarButton>
-            </div>
-          }
-        />
-
-        <div className="@container mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col gap-2 px-2 pt-2">
-          <Edge game={game} players={sides.top} />
-          <div className="flex min-h-0 flex-1 gap-2">
-            {/* Clockwise is up the left side, so the first of them is lowest. */}
-            <Edge game={game} players={[...sides.left].reverse()} upright />
-            <motion.main
-              initial={false}
-              animate={{ rotate: across ? 180 : 0 }}
-              transition={{ type: 'spring', stiffness: 170, damping: 24 }}
-              className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-[2rem] border border-foreground/10 bg-foreground/[0.03]"
-            >
-              {/* Only scrolls when it has to (big text, a phone on its side), and
-                  keyed by the moment so the next step starts from its top. */}
-              <div
-                key={moment(game)}
-                className="flex min-h-0 flex-1 flex-col overflow-y-auto p-3 [scrollbar-width:none] md:p-6 short:p-3"
-              >
-                <div className="@container mx-auto my-auto w-full max-w-md">
-                  <StepPanel game={game} onDeal={deal} onPlayers={() => setMenuOpen(true)} />
-                </div>
+      <DialogStage value={stage}>
+        <div ref={stage} data-stage className={STAGE}>
+          <div className={cn('size-full', SAFE)}>
+            <div className="@container/table mx-auto flex size-full max-w-6xl flex-col gap-2 p-2">
+              <div className="flex shrink-0 items-center gap-2">
+                <Corner>
+                  <BarButton label="Leave" onClick={() => router.push(SETUP)}>
+                    <ChevronLeft className="size-5" />
+                  </BarButton>
+                </Corner>
+                <Edge game={game} players={sides.top} />
+                <Corner end>
+                  <BarButton label="Undo" disabled={past.length === 0} onClick={undo}>
+                    <Undo2 className="size-5" />
+                  </BarButton>
+                  <BarButton label="Menu" onClick={() => setMenuOpen(true)}>
+                    <Menu className="size-5" />
+                  </BarButton>
+                </Corner>
               </div>
-            </motion.main>
-            <Edge game={game} players={sides.right} upright />
+              <div className="flex min-h-0 flex-1 gap-2">
+                <Edge game={game} players={sides.left} upright />
+                <motion.main
+                  initial={false}
+                  animate={{ rotate: across ? 180 : 0 }}
+                  transition={{ type: 'spring', stiffness: 170, damping: 24 }}
+                  className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-[2rem] border border-foreground/10 bg-foreground/[0.03]"
+                >
+                  {/* Only scrolls when it has to (big text), and keyed by the
+                      moment so the next step starts from its top. */}
+                  <div
+                    key={moment(game)}
+                    className="flex min-h-0 flex-1 flex-col overflow-y-auto px-3 py-1 @[40rem]/table:px-4 @[40rem]/table:py-2 [scrollbar-width:none]"
+                  >
+                    <div className="mx-auto my-auto w-full max-w-4xl">
+                      <StepPanel game={game} onDeal={deal} onPlayers={() => setMenuOpen(true)} />
+                    </div>
+                  </div>
+                </motion.main>
+                <Edge game={game} players={sides.right} upright />
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <Corner>
+                  <Blinds game={game} />
+                </Corner>
+                <Edge game={game} players={[...sides.bottom].reverse()} />
+                <Corner />
+              </div>
+            </div>
           </div>
-          <Edge game={game} players={[...sides.bottom].reverse()} />
+          <TableMenu game={game} open={menuOpen} onOpenChange={setMenuOpen} />
         </div>
-      </div>
-      <TableMenu game={game} open={menuOpen} onOpenChange={setMenuOpen} />
+      </DialogStage>
     </MotionConfig>
   )
 }
@@ -138,6 +142,15 @@ function LiveTable({ game }: { game: LiveGame }) {
 function moment({ handNumber, shown, hand, step }: LiveGame): string {
   const pot = step.type === 'showdown' ? step.pot : ''
   return [handNumber, step.type, shown, hand.actions.length, pot].join('-')
+}
+
+/** The four corners, all one width so the seats between them stay centred. */
+function Corner({ end, children }: { end?: boolean; children?: React.ReactNode }) {
+  return (
+    <div className={cn('flex w-20 shrink-0 items-center @[40rem]:w-24', end && 'justify-end')}>
+      {children}
+    </div>
+  )
 }
 
 function BarButton({
@@ -156,7 +169,10 @@ function BarButton({
       type="button"
       aria-label={label}
       disabled={disabled}
-      onClick={onClick}
+      onClick={() => {
+        sound.play('tap')
+        onClick()
+      }}
       className="grid size-10 place-items-center rounded-full text-muted-foreground transition hover:bg-foreground/[0.06] hover:text-foreground disabled:opacity-30"
     >
       {children}
@@ -174,9 +190,10 @@ function Blinds({ game }: { game: LiveGame }) {
   }, [])
   const minutes = due === null ? null : Math.ceil((due - now) / 60_000)
   return (
-    <span className="flex flex-col items-center leading-tight">
+    <span className="flex flex-col pl-2 leading-tight">
       <span className="text-sm font-semibold tabular-nums">
-        Blinds {shortChips(game.hand.smallBlind)}/{shortChips(game.hand.bigBlind)}
+        <span className="sr-only">Blinds </span>
+        {shortChips(game.hand.smallBlind)}/{shortChips(game.hand.bigBlind)}
       </span>
       <span className="text-2xs tabular-nums text-muted-foreground">
         {minutes === null
@@ -204,13 +221,12 @@ function Edge({
   return (
     <ul
       className={cn(
-        'flex shrink-0 justify-around gap-2',
-        // Narrower once the text size leaves the middle no room (a phone at 150%).
-        upright ? 'w-12 flex-col @[20rem]:w-[4.75rem] @[48rem]:w-32' : 'px-2',
+        'flex justify-around gap-2',
+        upright ? 'w-20 shrink-0 flex-col @[40rem]:w-24' : 'min-w-0 flex-1',
       )}
     >
       {players.map((p) => (
-        <li key={p.id} className={cn('min-w-0', !upright && 'w-40 max-w-[48%]')}>
+        <li key={p.id} className={cn('min-w-0', !upright && 'max-w-44 flex-1')}>
           <Seat game={game} player={p} flat={!upright} />
         </li>
       ))}
@@ -281,7 +297,7 @@ function Seat({
       aria-current={up || undefined}
       className={cn(
         'flex flex-col items-center rounded-2xl border px-1.5 text-center transition-colors duration-300',
-        flat ? 'py-1.5' : 'py-2 short:py-1',
+        flat ? 'py-1.5' : 'py-2',
         up
           ? 'border-primary bg-primary text-primary-foreground'
           : won

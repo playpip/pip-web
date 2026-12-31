@@ -326,17 +326,20 @@ export interface Sides<T> {
   right: T[]
 }
 
-/** Seats along each edge of the phone, by player count: bottom, left, top, right. */
+/**
+ * Seats along each edge of the phone, by player count: bottom, left, top, right.
+ * The screen is always on its side, so the long edges take the crowd.
+ */
 const EDGES: Record<number, [number, number, number, number]> = {
   2: [1, 0, 1, 0],
   3: [1, 1, 0, 1],
   4: [1, 1, 1, 1],
   5: [1, 1, 2, 1],
-  6: [1, 2, 1, 2],
-  7: [1, 2, 2, 2],
-  8: [2, 2, 2, 2],
-  9: [1, 3, 2, 3],
-  10: [2, 3, 2, 3],
+  6: [2, 1, 2, 1],
+  7: [2, 1, 3, 1],
+  8: [3, 1, 3, 1],
+  9: [3, 1, 4, 1],
+  10: [4, 1, 4, 1],
 }
 
 /**

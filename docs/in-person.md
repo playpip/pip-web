@@ -32,6 +32,13 @@ who has already acted raise again, and nobody is offered a raise when everyone e
 - **Names go round the screen as people go round the table**, clockwise from the bottom edge
   (`around`). The middle turns upside down to face a player along the top edge. It can be
   switched off in the menu.
+- **The table is always landscape** (Will, 2026-12-31). The installed app and the store app are
+  pinned upright and an iPhone gives a web page no orientation lock, so on an upright screen the
+  whole table is drawn a quarter turn round (`STAGE` in `InPersonTable`), and its dialogs open
+  inside it (`DialogStage`). So `sm:`/`md:` are wrong in there: they measure the screen. The
+  set-up stays upright, because it is a form.
+- **It follows the text size setting**, up to 150% at the table like every felt, and 200% on the
+  set-up.
 - **Fold is not offered when checking is free.** It is never the right move and it is one fewer
   button.
 - **Undo goes back 40 taps**, across hands. People mis-tap, and an argument about chips is worse

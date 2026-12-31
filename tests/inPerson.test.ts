@@ -238,6 +238,6 @@ test('names go round the phone clockwise, and everybody gets a place', (t) => {
     const { bottom, left, top, right } = around(seats)
     t.deepEqual([...bottom, ...left, ...top, ...right], seats)
     t.is(left.length, right.length)
-    t.true(bottom.length > 0 && bottom.length <= 2 && top.length <= 2)
+    t.true(left.length <= 1 && bottom.length > 0 && bottom.length <= 4 && top.length <= 4)
   }
 })
