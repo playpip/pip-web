@@ -264,15 +264,17 @@ export default function PrivacyPage() {
           started a round of Poker Solitaire, that someone finished a round of Poker Solitaire, that
           someone started a round of Ten Hands, that someone finished a round of Ten Hands, that
           someone started a round of Mystery Card and that someone finished a round of Mystery Card.
-          A guest at the end of a friend’s room game sees a card about hosting their own, and we
-          count that the hosting card was shown, that its open a room button was tapped and that its
-          membership button was tapped. When someone tries to join a room with no seats left, we
-          count that a full room turned someone away. Before your first free report opens, the lobby
-          shows how many hands it needs, and we count that the free report card on the lobby was
-          shown and that the free report card on the lobby was tapped. A member’s lobby has a card
-          for their report and their last session, and we count that the member card was shown, that
-          its report row was tapped and that its review row was tapped, and at the end of a run that
-          the report button on the end card was tapped. A session review opens on a summary, and we
+          For games played with real cards we count that someone started a game in person and that
+          one reached its tenth hand. The names you type for it stay on your device. A guest at the
+          end of a friend’s room game sees a card about hosting their own, and we count that the
+          hosting card was shown, that its open a room button was tapped and that its membership
+          button was tapped. When someone tries to join a room with no seats left, we count that a
+          full room turned someone away. Before your first free report opens, the lobby shows how
+          many hands it needs, and we count that the free report card on the lobby was shown and
+          that the free report card on the lobby was tapped. A member’s lobby has a card for their
+          report and their last session, and we count that the member card was shown, that its
+          report row was tapped and that its review row was tapped, and at the end of a run that the
+          report button on the end card was tapped. A session review opens on a summary, and we
           count that the review summary was shown and that a review was started. The mistakes in a
           game can be played again, and we count that someone played their mistakes again and that
           they got to the end of them, never which hands. Without the membership one full review a

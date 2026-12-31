@@ -3,6 +3,12 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
+/* A phone on its side: too short to stack things (the in-person table). */
+@custom-variant short {
+  @media (max-height: 30rem) {
+    @slot;
+  }
+}
 
 @theme inline {
   --color-background: var(--background);

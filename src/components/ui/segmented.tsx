@@ -14,14 +14,22 @@ export function Segmented<T extends number>({
   options,
   value,
   onPick,
+  wrap = false,
 }: {
   options: { value: T; label: string; sub?: string }[]
   value: T
   onPick: (value: T) => void
+  /** Two a row once big text leaves no room for them all. Needs a `@container` around it. */
+  wrap?: boolean
 }) {
   const track = useId()
   return (
-    <div className="flex gap-1 rounded-2xl bg-foreground/[0.06] p-1">
+    <div
+      className={cn(
+        'gap-1 rounded-2xl bg-foreground/[0.06] p-1',
+        wrap ? 'grid grid-cols-2 @[14rem]:flex' : 'flex',
+      )}
+    >
       {options.map((option) => {
         const picked = option.value === value
         return (

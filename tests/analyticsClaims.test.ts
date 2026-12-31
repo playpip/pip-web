@@ -103,6 +103,8 @@ const DESCRIBED_ON_PRIVACY: Record<string, string> = {
   'friend-request-sent': 'someone sent a friend request',
   'friend-request-accepted': 'someone accepted a friend request',
   'friend-challenge-tapped': 'someone tapped to challenge a friend',
+  'in-person-started': 'someone started a game in person',
+  'in-person-ten-hands': 'one reached its tenth hand',
 }
 
 /** `track('x')` and `trackOnce('x')`, single or double quoted, literals only. */

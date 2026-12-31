@@ -28,6 +28,7 @@ import {
   Palette,
   Settings,
   ShoppingBag,
+  Smartphone,
   Trophy,
   UserPlus,
   Users,
@@ -244,6 +245,7 @@ function SidebarBody({ onGo }: { onGo?: () => void }) {
     ...(roomsConfigured()
       ? [{ href: '/game/multiplayer', label: 'Multiplayer', icon: Wifi, also: ['/game/room'] }]
       : []),
+    { href: '/game/in-person', label: 'In person', icon: Smartphone },
   ]
   const people: Item[] = [
     ...(socialEnabled()

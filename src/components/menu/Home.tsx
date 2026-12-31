@@ -4,7 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { motion } from 'framer-motion'
-import { BookOpen, Pencil, Play, Store, Target } from 'lucide-react'
+import { BookOpen, ChevronRight, Pencil, Play, Smartphone, Store, Target } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { PlayerAvatar } from '@/components/PlayerAvatar'
 import { PageShell } from '@/components/PageShell'
@@ -307,6 +307,23 @@ export function Home() {
             {/* Opened by a 21-day streak (lib/dailyReward); absent until then. */}
             {hydrated && <RegularsCard delay={0.32} />}
           </div>
+          {/* A row and not a sixth tile: it is the one thing here that needs
+              other people in the room, so most nights it is not the answer,
+              and the night it is somebody comes looking for it. */}
+          <Link
+            href="/game/in-person"
+            onClick={() => sound.play('tap')}
+            className="group mt-3 flex items-center gap-3 rounded-2xl border border-foreground/10 bg-foreground/[0.02] p-3 transition hover:border-foreground/25 hover:bg-foreground/[0.05] active:scale-[0.99] md:mt-4 md:p-4"
+          >
+            <Smartphone className="size-5 shrink-0 text-muted-foreground" />
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold">Play in person</span>
+              <span className="block text-sm text-muted-foreground">
+                Real cards, real people. Your phone runs the game.
+              </span>
+            </span>
+            <ChevronRight className="size-4 shrink-0 text-muted-foreground transition group-hover:translate-x-0.5" />
+          </Link>
         </div>
 
         {/* The three side rooms: the shop, Learn and the drills are places you
