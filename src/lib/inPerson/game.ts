@@ -356,3 +356,17 @@ export function around<T>(seats: readonly T[]): Sides<T> {
     right: seats.slice(bottom + left + top),
   }
 }
+
+/** How far round each edge is, clockwise from the bottom, as the deal goes. */
+const QUARTERS: Record<keyof Sides<unknown>, number> = { bottom: 0, left: 90, top: 180, right: 270 }
+
+/**
+ * The angle that turns the middle of the phone to face an edge, coming from
+ * `from`. It goes on past a full turn rather than unwinding, so it follows the
+ * betting round the table; a quarter back (an undo) is a quarter back. Halfway
+ * is always forwards.
+ */
+export function turnTo(from: number, edge: keyof Sides<unknown>): number {
+  const ahead = (((QUARTERS[edge] - from) % 360) + 360) % 360
+  return from + (ahead > 180 ? ahead - 360 : ahead)
+}

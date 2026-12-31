@@ -1,7 +1,7 @@
 # Play in person
 
 Real cards, real people, and a phone in the middle of the table. It says whose turn it is,
-what it costs, what is in the pot and what to do next. `/game/in-person` sets a game up;
+what the bets are, what is in the pot and what to do next. `/game/in-person` sets a game up;
 `/game/in-person/table` is the phone in the middle.
 
 Everybody can use it, with no account and no profile. It is one device for the whole table:
@@ -30,8 +30,9 @@ who has already acted raise again, and nobody is offered a raise when everyone e
 - **One instruction at a time, as big as it goes.** It is read from across a table by people
   holding cards.
 - **Names go round the screen as people go round the table**, clockwise from the bottom edge
-  (`around`). The middle turns upside down to face a player along the top edge. It can be
-  switched off in the menu.
+  (`around`). The middle turns to face whoever it is talking to, a quarter turn at a
+  time and always onwards round the table (`turnTo`). Side on, the card is laid out tall
+  instead of wide. It can be switched off in the menu.
 - **The table is always landscape** (Will, 2026-12-31). The installed app and the store app are
   pinned upright and an iPhone gives a web page no orientation lock, so on an upright screen the
   whole table is drawn a quarter turn round (`STAGE` in `InPersonTable`), and its dialogs open
@@ -39,6 +40,8 @@ who has already acted raise again, and nobody is offered a raise when everyone e
   set-up stays upright, because it is a form.
 - **It follows the text size setting**, up to 150% at the table like every felt, and 200% on the
   set-up.
+- **The board's face-down cards wear the player's own card back.** Once out they are a plain
+  face: the phone never knows which card it is.
 - **Fold is not offered when checking is free.** It is never the right move and it is one fewer
   button.
 - **Undo goes back 40 taps**, across hands. People mis-tap, and an argument about chips is worse

@@ -35,6 +35,8 @@ export function Segmented<T extends number>({
         return (
           <button
             key={option.value}
+            // Or a tap inside a form submits it: the in-person set-up dealt a game.
+            type="button"
             onClick={() => {
               sound.play('tap')
               onPick(option.value)
@@ -45,6 +47,9 @@ export function Segmented<T extends number>({
             {picked && (
               <motion.span
                 layoutId={track}
+                // Slides for a pick only, not when the page above grows and moves
+                // the whole control.
+                layoutDependency={value}
                 // The thumb has to read as *raised off* the track in both
                 // themes, and `foreground/<alpha>` alone cannot do that: the
                 // track is already a foreground tint, so a second one lands
