@@ -23,12 +23,12 @@ import { trackOnce } from '@/lib/analytics'
 import {
   around,
   blindsDueAt,
+  EDGE_ANGLE,
   type LiveGame,
   type LivePlayer,
   nextHand,
   positions,
   toAct,
-  turnTo,
 } from '@/lib/inPerson/game'
 import { sound } from '@/lib/sound'
 import { useHydrated } from '@/lib/useHydrated'
@@ -73,10 +73,6 @@ function LiveTable({ game }: { game: LiveGame }) {
   const talkingTo = toAct(game)?.id ?? game.dealerId
   const edges = ['bottom', 'left', 'top', 'right'] as const
   const edge = (facing && edges.find((e) => sides[e].some((p) => p.id === talkingTo))) || 'bottom'
-  // Carried from turn to turn, so it keeps going round rather than unwinding.
-  const [turned, setTurned] = useState(() => turnTo(0, edge))
-  const angle = turnTo(turned, edge)
-  if (angle !== turned) setTurned(angle)
   const sideways = edge === 'left' || edge === 'right'
 
   const deal = () => {
@@ -108,17 +104,21 @@ function LiveTable({ game }: { game: LiveGame }) {
             </div>
             <div className="flex min-h-0 flex-1 gap-2">
               <Edge game={game} players={sides.left} upright />
-              {/* The card turns to face whoever it is talking to. A quarter turn
-                    swaps its width and height, so side on it still fills the
-                    same space, laid out tall instead of wide. */}
-              <div className="relative min-w-0 flex-1 [container-type:size]">
+              {/* The card holds still and what is on it turns to face whoever
+                    it is talking to. A quarter turn swaps its width and height,
+                    so side on it still fills the card, laid out tall instead of
+                    wide. Keyed by the edge, so each turn plays the twist once;
+                    only transform and opacity move, which is what keeps it
+                    quick on a phone. */}
+              <div className="relative min-w-0 flex-1 overflow-hidden rounded-[2rem] border border-foreground/10 bg-foreground/[0.03] [container-type:size]">
                 <main
+                  key={edge}
                   style={{
-                    rotate: `${angle}deg`,
+                    rotate: `${EDGE_ANGLE[edge]}deg`,
                     width: sideways ? '100cqh' : '100cqw',
                     height: sideways ? '100cqw' : '100cqh',
                   }}
-                  className="@container/card absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-[2rem] border border-foreground/10 bg-foreground/[0.03] transition-[rotate,width,height] duration-500 ease-out motion-reduce:transition-none"
+                  className="@container/card absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 animate-in flex-col duration-200 ease-out fade-in-0 -spin-in-30 motion-reduce:animate-none"
                 >
                   {/* Only scrolls when it has to (big text), and keyed by the
                       moment so the next step starts from its top. */}
