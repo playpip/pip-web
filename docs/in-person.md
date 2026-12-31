@@ -1,7 +1,7 @@
 # Play in person
 
 Real cards, real people, and a phone in the middle of the table. It says whose turn it is,
-what it costs, what is in the pot and what to do next. `/game/in-person` sets a game up;
+what the bets are, what is in the pot and what to do next. `/game/in-person` sets a game up;
 `/game/in-person/table` is the phone in the middle.
 
 Everybody can use it, with no account and no profile. It is one device for the whole table:

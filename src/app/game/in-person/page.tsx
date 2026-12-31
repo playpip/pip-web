@@ -5,7 +5,7 @@ import { InPersonSetup } from '@/components/inPerson/InPersonSetup'
 export const metadata: Metadata = {
   title: 'Play in person · Pip',
   description:
-    'Playing with real cards? Put a phone in the middle. It says whose turn it is, what it costs and what is in the pot.',
+    'Playing with real cards? Put a phone in the middle. It tells you whose turn it is, what the bets are and what to do next.',
 }
 
 export default function Page() {

@@ -35,6 +35,8 @@ export function Segmented<T extends number>({
         return (
           <button
             key={option.value}
+            // Or a tap inside a form submits it: the in-person set-up dealt a game.
+            type="button"
             onClick={() => {
               sound.play('tap')
               onPick(option.value)

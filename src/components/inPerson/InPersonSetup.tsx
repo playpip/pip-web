@@ -42,8 +42,8 @@ export function InPersonSetup() {
         <header>
           <h1 className="text-3xl font-semibold tracking-tight">Play in person</h1>
           <p className="mt-2 text-muted-foreground">
-            You bring the people and a deck of cards. Put this in the middle and it says whose turn
-            it is, what it costs, and what happens next.
+            You bring the people and a deck of cards. Put your phone in the middle. It tells you
+            whose turn it is, what the bets are, and what to do next.
           </p>
         </header>
         {/* Mounted once the last set-up can be read, so the form starts from it. */}

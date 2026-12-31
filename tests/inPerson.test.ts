@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import test from 'ava'
 import {
   act,
@@ -239,5 +240,16 @@ test('names go round the phone clockwise, and everybody gets a place', (t) => {
     t.deepEqual([...bottom, ...left, ...top, ...right], seats)
     t.is(left.length, right.length)
     t.true(left.length <= 1 && bottom.length > 0 && bottom.length <= 4 && top.length <= 4)
+  }
+})
+
+test('picking an option in the set-up form does not submit it', (t) => {
+  // A button in a form is a submit button unless it says otherwise, so choosing
+  // the starting chips started the game (v1.80.0).
+  for (const file of ['ui/segmented', 'inPerson/InPersonSetup']) {
+    const source = readFileSync(new URL(`../src/components/${file}.tsx`, import.meta.url), 'utf-8')
+    const buttons = source.split('<button').slice(1)
+    t.true(buttons.length > 0)
+    for (const button of buttons) t.regex(button.split('className')[0], /type="(button|submit)"/)
   }
 })
