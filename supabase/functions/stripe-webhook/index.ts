@@ -63,17 +63,18 @@ async function sync(subscriptionId: string): Promise<void> {
   // a late event about an old dead one must not overwrite it.
   const { data: existing } = await admin
     .from('memberships')
-    .select('stripe_subscription_id, status, source, lifetime')
+    .select('stripe_customer_id, stripe_subscription_id, status, source, lifetime')
     .eq('user_id', userId)
     .maybeSingle()
   // A lifetime member is never overwritten by a subscription, live or dead
   // (cmo#252). Only a refund of the lifetime payment ends it (`refunded`).
   if (existing?.lifetime && ENTITLING.includes(existing.status)) return
-  // A live membership bought in the app (revenuecat-webhook) is never
-  // overwritten by a Stripe subscription that isn't live.
+  // A live membership bought in the app (revenuecat-webhook), or given by Team
+  // Pip (no Stripe customer, docs/admin.md), is never overwritten by a Stripe
+  // subscription that isn't live.
   if (
     existing &&
-    existing.source !== 'stripe' &&
+    (existing.source !== 'stripe' || !existing.stripe_customer_id) &&
     ENTITLING.includes(existing.status) &&
     !LIVE.includes(sub.status)
   ) {

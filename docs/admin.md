@@ -54,7 +54,7 @@ Things to know when reading it:
   price on the day it was paid, before the store's cut, where recurring revenue counts a
   twelfth a month. RevenueCat gives only the first and latest payment, so renewals between
   them are counted back at the latest price (`storePayments` in `admin-stats/stores.ts`).
-- **A member is somebody paying.** A `memberships` row written by hand has `source = 'stripe'`
+- **A member is somebody paying.** A `memberships` row [given by the team](#giving-a-membership) has `source = 'stripe'`
   and no Stripe customer; it is live in the app and in none of the member figures. The
   Members tile says how many there are ("granted, not counted"), so the count on the page
   matches what Stripe and the stores bill (`20261219120000_admin_members_paying.sql`).
@@ -151,6 +151,25 @@ Every action is written to `admin_actions` with who did it and an optional note,
 on the account's page. The room server's part needs deploying (`pnpm rooms:deploy`, or the
 push to `main`) before a flag reaches the tables.
 
+### Giving a membership
+
+The **Membership** panel on an account's page (Will, 2026-12-31;
+`supabase/migrations/20261231120000_admin_grant_membership.sql`): a month, a year or for life,
+with an optional note, or end one that was given.
+
+- **A month or a year on top of a given membership is added to its end.**
+- **It ends by itself.** The row keeps `status = 'active'`, so it is written with
+  `cancel_at_period_end`, and every reader takes such a row past its date as over. A new reader
+  of `memberships` has to do the same.
+- **A paid membership is never touched**, nor one whose payment is being retried: both are
+  refused. Once a given one has ended the player can join as anybody can. While it is running,
+  checkout says they are already a member.
+- **Nobody is told.** Tell the player yourself. Settings and /membership say it is a gift from
+  Team Pip, with no Manage button.
+- `memberships.granted` is generated (`source = 'stripe'` and no Stripe customer), so nothing
+  writes it. A given membership is in none of the member figures or in `lifetime_count()`.
+- Each one is in the account's record, as every other action is.
+
 There is no rename: the name comes from the player's device and would be sent again.
 
 ## Financials
@@ -206,6 +225,7 @@ There is no record of who changed what beyond `created_by` on the line.
 ```bash
 supabase db push                       # is_team, admin_metrics, admin_cache, the Players and Financials functions
 supabase functions deploy admin-stats
+supabase functions deploy checkout stripe-webhook send-emails   # know when a given membership is over
 ```
 
 ## Adding a number

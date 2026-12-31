@@ -32,6 +32,8 @@ export interface MembershipRow {
   source?: string
   /** Bought once, for life (cmo#252). Absent before that column. */
   lifetime?: boolean
+  /** Given by Team Pip, not paid for (docs/admin.md). Absent before that column. */
+  granted?: boolean
 }
 
 /**
@@ -58,6 +60,8 @@ export interface Entitlement {
   source: string | null
   /** A member for life: nothing renews, so there is no date to show. */
   lifetime: boolean
+  /** A gift from Team Pip: there is no billing to manage. */
+  granted: boolean
 }
 
 /** Nobody: signed out, no row, or a row that does not entitle. */
@@ -68,6 +72,7 @@ export const NOT_A_MEMBER: Entitlement = {
   cancelAtPeriodEnd: false,
   source: null,
   lifetime: false,
+  granted: false,
 }
 
 /**
@@ -77,7 +82,9 @@ export const NOT_A_MEMBER: Entitlement = {
  * session and one that came out of this device's cache:
  *
  * - **From the server**, the status decides. It was written by the webhook and
- *   it is as current as anything can be.
+ *   it is as current as anything can be. The one exception is a row that was
+ *   set to end and whose date has passed: nothing renews it, so it is over. A
+ *   membership given for a month ends this way, with no webhook to say so.
  * - **From the cache**, the status decides *and* the period it was paid for has
  *   to still be running. That is what lets a member on a plane stay a member
  *   without letting a cached row entitle somebody forever. A cached row with no
@@ -96,7 +103,9 @@ export function readEntitlement(
   const periodEnd = row.current_period_end ? Date.parse(row.current_period_end) : null
   const dated = periodEnd !== null && Number.isFinite(periodEnd)
   const entitling = ENTITLING.includes(row.status)
-  const member = opts.trusted ? entitling : entitling && dated && periodEnd > opts.now
+  const running = dated && periodEnd > opts.now
+  const over = row.cancel_at_period_end && dated && !running
+  const member = entitling && (opts.trusted ? !over : running)
 
   return {
     member,
@@ -105,6 +114,7 @@ export function readEntitlement(
     cancelAtPeriodEnd: row.cancel_at_period_end,
     source: row.source ?? null,
     lifetime: row.lifetime === true,
+    granted: row.granted === true,
   }
 }
 
@@ -135,6 +145,7 @@ export function parseCache(raw: string | null, userId: string): MembershipRow | 
       cancel_at_period_end: row.cancel_at_period_end === true,
       ...(typeof row.source === 'string' ? { source: row.source } : {}),
       ...(row.lifetime === true ? { lifetime: true } : {}),
+      ...(row.granted === true ? { granted: true } : {}),
     }
   } catch {
     return null

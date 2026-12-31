@@ -340,6 +340,7 @@ export function Join({
   const periodEnd = useMembership((s) => s.periodEnd)
   const leaving = useMembership((s) => s.cancelAtPeriodEnd)
   const forLife = useMembership((s) => s.lifetime)
+  const granted = useMembership((s) => s.granted)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<BillingError | null>(null)
   const [account, setAccount] = useState<AccountMode | null>(null)
@@ -398,6 +399,21 @@ export function Join({
   // Join for the frame before their row arrives. A quiet box instead.
   if (!ready || (signedIn && !checked && !member)) {
     body = <div aria-busy className="h-14 w-full animate-pulse rounded-2xl bg-foreground/[0.05]" />
+  } else if (member && granted) {
+    // A gift from Team Pip: no portal and no store, so nothing to manage.
+    body = (
+      <>
+        <div className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[color-mix(in_oklch,var(--color-pip)_14%,transparent)] text-base font-semibold">
+          <Star className="size-4 fill-pip text-pip" />
+          You’re a member
+        </div>
+        <p className="mt-3 text-center text-sm text-muted-foreground">
+          {forLife
+            ? 'For life, a gift from Team Pip.'
+            : `A gift from Team Pip, until ${endsOn(periodEnd)}. Nothing is charged.`}
+        </p>
+      </>
+    )
   } else if (app && (member || memberStatus === 'past_due' || memberStatus === 'unpaid')) {
     // In the store app nothing leads to Stripe: Apple and Google reject a link
     // out to other billing. A membership bought in the app is managed in the

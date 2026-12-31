@@ -181,6 +181,8 @@ const DEFINERS_WITH_ARGUMENTS: Record<string, string> = {
   admin_player: 'reads one account, only for a caller with the team badge',
   admin_resolve_report: 'closes or reopens a report, only for a caller with the team badge',
   admin_act: 'flags, tidies or suspends an account, only for a caller with the team badge',
+  admin_grant_membership: 'gives a membership, only for a caller with the team badge',
+  admin_end_grant: 'ends a given membership, only for a caller with the team badge',
   admin_flag: 'helper, revoked from every client role',
   // The Financials tab (20261217120000_admin_finance.sql, docs/admin.md). They
   // reach no player's rows at all: only `finance_lines`, the team's own books.
@@ -296,13 +298,15 @@ test('user_count is the total and nothing else', (t) => {
 test('lifetime_count is the live lifetime total and nothing else', (t) => {
   // Same shape as user_count, over memberships: a column or a filter argument
   // turns it into a buyer list or a purchase-timing oracle.
-  const body = all.match(
-    /create (?:or replace )?function public\.lifetime_count\(\)\s*returns bigint\s*language sql\s*stable\s*security definer\s*set search_path = ''\s*as \$\$([\s\S]*?)\$\$/i,
+  // The last definition is the one that stands.
+  const bodies = all.matchAll(
+    /create (?:or replace )?function public\.lifetime_count\(\)\s*returns bigint\s*language sql\s*stable\s*security definer\s*set search_path = ''\s*as \$\$([\s\S]*?)\$\$/gi,
   )
+  const body = [...bodies].at(-1)
   t.truthy(body, 'lifetime_count() is no longer a stable, no-argument function returning bigint')
   t.is(
     body?.[1].trim(),
-    "select count(*) from public.memberships where lifetime and status = 'active';",
+    "select count(*) from public.memberships where lifetime and status = 'active' and not granted;",
   )
   t.regex(all, /revoke execute on function public\.lifetime_count\(\) from public;/i)
 })
