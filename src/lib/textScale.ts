@@ -67,12 +67,18 @@ export const TABLE_MAX_TEXT_SCALE = 150 satisfies TextScale
 /**
  * Every screen drawn on a felt stops at the table's size: the ladder's table
  * (`/play/kitchen`), a drill (`/game/drills/pot-odds`) and a lesson
- * (`/game/lessons/position`). The drills and the lessons are deliberately the
+ * (`/game/lessons/position`), and the phone in the middle of a game played in
+ * person (`/game/in-person/table`). The drills and the lessons are deliberately the
  * real table, seats and board and all, so they break at 200% exactly the way
  * the table does. The pages that list them (`/game/drills`) are not felts and
  * are not capped, so a prefix only counts with something after it.
  */
-export const FELT_ROUTE_PREFIXES = ['/play/', '/game/drills/', '/game/lessons/'] as const
+export const FELT_ROUTE_PREFIXES = [
+  '/play/',
+  '/game/drills/',
+  '/game/lessons/',
+  '/game/in-person/',
+] as const
 
 /**
  * A multiplayer room (`/game/room?code=…`). Its table has the same seats, board

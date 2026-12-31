@@ -18,7 +18,8 @@ from the core.**
 Free, permanently: the whole ten-venue ladder, the Rail's cash games, the challenge tables,
 the Daily Deal, the Chip Shop economy, the Kitchen Table freeroll, the read on every hand as
 you finish it, the end-of-run card, the two drills a beginner starts on — *What have you
-got?* and *Which hand wins?* — every written guide, the odds calculator, and sync.
+got?* and *Which hand wins?* — every written guide, the odds calculator, playing in person
+([in-person.md](./in-person.md)), and sync.
 
 Behind the check: **every side table**, every game that is not Hold'em (Pot-Limit Omaha,
 Short Deck, Omaha Hi-Lo and blackjack; Five-Card Draw was one until it went free on

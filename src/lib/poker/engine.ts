@@ -719,7 +719,11 @@ function resolveShowdown(state: HandState): HandState {
  * Split a pot among winners, handling odd chips. Remainder chips go to the
  * earliest winners in seat order starting left of the button (poker convention).
  */
-function splitChips(amount: number, winners: string[], state: HandState): Array<[number, string]> {
+export function splitChips(
+  amount: number,
+  winners: string[],
+  state: HandState,
+): Array<[number, string]> {
   const base = Math.floor(amount / winners.length)
   let remainder = amount - base * winners.length
 

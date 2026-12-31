@@ -21,6 +21,7 @@ work. This file is the quick-start and the non-negotiables.
 | Anything paid / gated | [docs/membership.md](./docs/membership.md) |
 | The Pip Rating / leaderboard | [docs/rating.md](./docs/rating.md) |
 | Friends / profiles / inbox | [docs/social.md](./docs/social.md) |
+| Playing in person (real cards, a phone in the middle) | [docs/in-person.md](./docs/in-person.md) |
 | Game history (games on the account) | [docs/games.md](./docs/games.md) |
 | The admin panel (Team Pip only) | [docs/admin.md](./docs/admin.md) |
 | Persistence / backup / offline PWA | [docs/data-and-offline.md](./docs/data-and-offline.md) |

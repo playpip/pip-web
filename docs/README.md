@@ -29,6 +29,7 @@ cosmetics, multiplayer); see [brand.md](./brand.md).
 | [rating.md](./rating.md) | The Pip Rating and the public leaderboard: the maths, the anti-cheat checks, how to go live |
 | [membership.md](./membership.md) | What is paid and what is free, the gate, and the rules tests enforce |
 | [multiplayer.md](./multiplayer.md) | Private rooms and quick match: the room server, the authority model, camera and mic, and the runbook to switch it on |
+| [in-person.md](./in-person.md) | Play in person: real cards on a real table, with a phone in the middle running the betting |
 | [stripe.md](./stripe.md) | How payment is wired (Edge Functions, webhook, portal) and the runbook to switch it on |
 | [design.md](./design.md) | Design system: theme tokens, colour, typography, motion, sound, components |
 | [venues.md](./venues.md) | The venue ladder, adding venues, and the AI-image workflow |

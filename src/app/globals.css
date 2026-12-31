@@ -418,6 +418,15 @@ body:has([data-felt], [data-safe-top]) {
   top: calc(50% + (env(safe-area-inset-top) - env(safe-area-inset-bottom)) / 2);
   max-height: calc(100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
 }
+/* On the in-person table, which is drawn a quarter turn round on an upright
+   screen, the dialog is turned with it: the table is as tall as the screen is
+   wide, and the notch and the home bar are at its ends. */
+@media (orientation: portrait) {
+  [data-stage] [data-slot="dialog-content"] {
+    top: 50%;
+    max-height: calc(100dvw - 2rem);
+  }
+}
 /* A dialog that is a page on a phone (`data-page`, the Chip Shop): the whole
    screen, square, edge to edge, padded clear of the notch and the home bar
    itself. From `sm` up it is an ordinary dialog again. Tailwind centres the

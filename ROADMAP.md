@@ -56,6 +56,8 @@ and dates aren't listed on purpose. If something here matters to you,
   Solitaire, Ten Hands and Mystery Card (Hold'em where one of your two cards stays face
   down, to you too, until the river), with the membership. Poker Solitaire also has a
   Puzzle and a Daily puzzle, every one solvable
+- **Play in person** — real cards and real people, with a phone in the middle of the table
+  that keeps the chips, says whose turn it is and what it costs, and splits the side pots
 - **Reminders you switch on** — an opt-in email, and push when somebody passes you on the
   leaderboard, your streak is about to end, or a table opens
 - **A weekly changelog** on the blog, back to the first version
