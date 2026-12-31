@@ -154,7 +154,7 @@ push to `main`) before a flag reaches the tables.
 ### Giving a membership
 
 The **Membership** panel on an account's page (Will, 2026-12-31;
-`supabase/migrations/20261231120000_admin_grant_membership.sql`): a month, a year or for life,
+`supabase/migrations/20261231225450_admin_grant_membership.sql`): a month, a year or for life,
 with an optional note, or end one that was given.
 
 - **A month or a year on top of a given membership is added to its end.**

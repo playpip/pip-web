@@ -4,7 +4,7 @@
 // reports, names the word filter refuses, looking an account up, and what the
 // team can do about one. A flagged account is hidden, not banned. Every
 // call is a function in 20261216120000_admin_moderation.sql, or
-// 20261231120000_admin_grant_membership.sql for giving a membership, that
+// 20261231225450_admin_grant_membership.sql for giving a membership, that
 // refuses a caller without the `team` badge.
 
 import type { SupabaseClient } from '@supabase/supabase-js'
