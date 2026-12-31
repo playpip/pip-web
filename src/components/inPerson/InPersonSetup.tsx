@@ -65,8 +65,11 @@ function SetupForm() {
   const [depth, setDepth] = useState(last ? last.stack / last.bigBlind : 50)
   const [raiseEvery, setRaiseEvery] = useState(last?.raiseEvery ?? 15)
   const [rebuys, setRebuys] = useState(last?.rebuys ?? true)
+  // The game exists a moment before its table is on screen. Without this the
+  // form gave way to "You have a game going" in between.
+  const [starting, setStarting] = useState(false)
 
-  if (game) {
+  if (game && !starting) {
     return (
       <div className="flex flex-col gap-3 rounded-3xl border border-foreground/10 bg-foreground/[0.03] p-5">
         <div>
@@ -106,7 +109,7 @@ function SetupForm() {
   const enough = playing.length >= MIN_PLAYERS
 
   const begin = () => {
-    if (!enough) return
+    if (!enough || starting) return
     const setup: LiveSetup = {
       names: playing,
       stack,
@@ -116,6 +119,7 @@ function SetupForm() {
     }
     sound.play('deal')
     trackOnce('in-person-started')
+    setStarting(true)
     start(newGame(setup, Date.now()))
     router.push(TABLE)
   }
