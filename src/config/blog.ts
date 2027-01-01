@@ -21,6 +21,13 @@ export interface BlogPost {
 /** Newest first — the index renders this order as-is. */
 export const BLOG_POSTS: BlogPost[] = [
   {
+    slug: 'poker-with-real-cards',
+    title: 'Poker night with real cards, and one phone in the middle',
+    description:
+      'Play in person puts one phone in the middle of a real game: it says whose turn it is, what the bet is and what is in the pot, and it keeps the chips, so a deck of cards is all you need. Free, no account, and only the phone needs Pip. What it runs, what it never sees, and what stays on the phone.',
+    date: '2027-01-01',
+  },
+  {
     slug: 'the-12-days-of-chip-mas',
     title: 'The 12 Days of Chip-mas: twelve days of extra chips, and three things to keep',
     description:
