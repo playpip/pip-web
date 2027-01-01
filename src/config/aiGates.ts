@@ -240,6 +240,37 @@ export const PREFLOP_RANGES = {
 } as const
 
 /**
+ * Raised pots before the flop, under `AiExperiment.raisedPots` (issue #385):
+ * which seat opened decides how much of the big blind plays on, how often a
+ * seat in position re-raises, and what the opener does when that happens.
+ *
+ * How often a seat plays this way rises with skill, as `CHART_OPENS` does: never
+ * at `fromSkill` or below, always at a skill of 1. It is worth 4 big blinds per
+ * 100 hands at The Main Event and nothing at Downtown Casino (0.64).
+ */
+export const RAISED_POTS = {
+  fromSkill: 0.7,
+  /** With this many big blinds or more behind, both ways; shorter plays as before. */
+  fromBb: 25,
+  /**
+   * The big blind plays on with `defend * sqrt(open)` of its hands against one
+   * raiser, at the price of a raise to 2.5 big blinds, and fewer the worse the
+   * price. A root, because a wider open is answered wider but never one for
+   * one: 41% against under the gun's 15%, 68% against the button's 42%.
+   */
+  defend: 1.05,
+  defendPrice: 0.27,
+  /** In position, a re-raise is this share of the open, less `reRaiseLess`. */
+  reRaiseOfOpen: 0.6,
+  reRaiseLess: 0.01,
+  /** The floor under a re-raiser's range before the flop, in place of `TUNED_FLOOR`. */
+  floor: 0.003,
+  /** `PREFLOP_RANGES.realize` split by who acts last after the flop. */
+  realizeInPosition: 0.97,
+  realizeOutOfPosition: 0.8,
+} as const
+
+/**
  * The lowest table skill (`AiProfile.skill`, read off the venue) that plays
  * with ranged reads: weighted opponent ranges, re-raises read by 3-bet rate
  * and the rest of `RANGED_AI` (`lib/poker/ai/tableAi.ts`). Every table below

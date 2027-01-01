@@ -31,7 +31,7 @@
 // its own and cannot drift from the hand. Pure and deterministic; draws nothing
 // from the rng.
 
-import { OPENING } from '@/config/aiGates'
+import { OPENING, RAISED_POTS } from '@/config/aiGates'
 import type { Card } from '../cards'
 import { CARD_AT, COMBO_A, COMBO_B, COMBOS, cardIndex, comboIndex, deadMask } from '../combos'
 import type { ActionRecord, HandState, Player, Street } from '../engine'
@@ -112,6 +112,14 @@ export interface RangeReads {
    * that, so a player who keeps betting is read as before.
    */
   riverReads?: boolean
+  /**
+   * While the hand is still before the flop, keep a range that has re-raised at
+   * `RAISED_POTS.floor` instead of `TUNED_FLOOR`. The same trouble `riverReads`
+   * has with the river: a re-raise is a few percent of hands, so 3% on each of
+   * the rest made about a third of the range junk, and every hand an early seat
+   * opens looked good enough to call with. After the flop it reads as before.
+   */
+  reRaiseReads?: boolean
 }
 
 /** `FLOOR` under `RangeReads.wideReads`. */
@@ -587,7 +595,13 @@ export function opponentRanges(
       )
     // 1 for somebody who bets as often as most or less, 0 from twice as often.
     const believed = betRiver ? clamp(2 - t.aggression, 0, 1) : 0
-    const least = floor * (RIVER_FLOOR / floor) ** believed
+    const reRaised =
+      tuning.reRaiseReads &&
+      state.street === 'preflop' &&
+      reads.some(
+        (r) => r.record.playerId === opp.id && isAggressive(r.record) && r.raisesBefore > 0,
+      )
+    const least = reRaised ? RAISED_POTS.floor : floor * (RIVER_FLOOR / floor) ** believed
     const riverBluffs = 1 + (RIVER_BLUFFS - 1) * believed
     const reRaise = percentileReRaises
       ? (level: number) => reRaiseShare(level, open, memory, opp.id)

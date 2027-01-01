@@ -186,6 +186,39 @@ export function ratesFor(memory: TableMemory | undefined, id: string) {
   }
 }
 
+/**
+ * The table's memory with this hand's preflop raising taken back out: how often
+ * each player was known to raise and re-raise when the hand was dealt.
+ *
+ * Every action is recorded as it is taken, so by the time somebody answers a
+ * re-raise it has already been counted, and the read of how wide it is was
+ * reading the raise itself. For a player with no history one re-raise takes the
+ * rate from 8% to 16%, and the range doubled in front of the player who had to
+ * answer it. Only the raise tallies: shoves are read as they were.
+ */
+export function readsBeforeHand(memory: TableMemory, state: HandState): TableMemory {
+  const players = { ...memory.players }
+  const without = (t: Tally, hit: boolean): Tally => ({
+    hits: Math.max(0, t.hits - (hit ? 1 : 0)),
+    chances: Math.max(0, t.chances - 1),
+  })
+  let raises = 0
+  for (const a of lineOf(state)) {
+    if (a.street !== 'preflop') break
+    const raised = a.type === 'raise'
+    const reads = players[a.playerId]
+    if (reads && a.type !== 'check') {
+      players[a.playerId] = {
+        ...reads,
+        preflopRaise: without(reads.preflopRaise, raised),
+        ...(raises === 1 && reads.threeBet ? { threeBet: without(reads.threeBet, raised) } : {}),
+      }
+    }
+    if (raised) raises++
+  }
+  return { players }
+}
+
 const clamp = (n: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, n))
 
 /**

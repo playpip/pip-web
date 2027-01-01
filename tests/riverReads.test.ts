@@ -6,7 +6,7 @@ import test from 'ava'
 import { venueById } from '@/config/venues'
 import { createTableMemory, type TableMemory } from '@/lib/poker/ai/memory'
 import { type AiExperiment, type AiProfile, decideAction } from '@/lib/poker/ai/policy'
-import { RANGED_AI, WPF5 } from '@/lib/poker/ai/tableAi'
+import { WPF5, WPF6 } from '@/lib/poker/ai/tableAi'
 import { boardStrengths, opponentRanges, shareBeaten } from '@/lib/poker/ai/weightedRange'
 import { type Card, cardFromString, mulberry32 } from '@/lib/poker/cards'
 import { type Action, applyAction, type HandState, startHand } from '@/lib/poker/engine'
@@ -106,6 +106,6 @@ test('the tables fold queens under a king to a third barrel more often than they
       decideAction(s, { ...ai, iterations: 200, experiment }, mulberry32(seed + 1)),
     ).filter((a) => a.type === 'fold').length
   const before = folds(WPF5)
-  const after = folds(RANGED_AI)
+  const after = folds(WPF6)
   t.true(after > before, `${before} to ${after} of 60`)
 })

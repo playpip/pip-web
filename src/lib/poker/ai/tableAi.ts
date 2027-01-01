@@ -49,8 +49,8 @@ export const WPF4: AiExperiment = { ...WPF3, sureValue: true }
 export const WPF5: AiExperiment = { ...WPF4, chartOpens: true }
 
 /**
- * The switches ranged tables play with, the version `pnpm bot-duel` calls
- * `wpf6`: `wpf5`, and a river bet is read without the junk holdings the range's
+ * `wpf6`, what the ranged tables played from 2026-12-22 to 2026-12-31: `wpf5`,
+ * and a river bet is read without the junk holdings the range's
  * floor kept, and with more bluffs in it (`RangeReads.riverReads`).
  *
  * Measured 2026-12-22. Against `wpf5` on the same cards (10,000 cash deals, the
@@ -59,7 +59,22 @@ export const WPF5: AiExperiment = { ...WPF4, chartOpens: true }
  * pot-sized river bluff earns no more against it than before, and it folds to
  * one 59% of the time, not 67%.
  */
-export const RANGED_AI: AiExperiment = { ...WPF5, riverReads: true }
+export const WPF6: AiExperiment = { ...WPF5, riverReads: true }
+
+/**
+ * The switches ranged tables play with, the version `pnpm bot-duel` calls
+ * `wpf7`: `wpf6`, and a raised pot before the flop is played by which seat
+ * opened it, more often the higher the skill (`RAISED_POTS` in config/aiGates).
+ * It changes nothing below The Riverboat.
+ *
+ * Measured 2026-12-31. Against `wpf6` on the same cards (300,000 cash deals, a
+ * seed not used to choose it) it wins 4.1 big blinds per 100 hands a chair at
+ * The Main Event (95% 2.8 to 5.4). Played at Downtown Casino without the skill
+ * gate it won nothing (0.0, -0.9 to 1.0), which is why there is one. The price:
+ * a player who steals with any two cards loses about 50 less per 100 hands to
+ * it than to `wpf6` (`pnpm exploit-sim --hero stealer`), and still loses 196.
+ */
+export const RANGED_AI: AiExperiment = { ...WPF6, raisedPots: true }
 
 /**
  * The profile a seat plays at this table: its own, with `RANGED_AI` on when the

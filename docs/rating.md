@@ -110,6 +110,17 @@ and rate 2370 to 2450, and Vegas's 0.46% to 0.65% and 2160 to 2470: about 100 lo
 Event, inside a run's noise, though the new AI beats the old one on the same cards. The other
 rows were not run again and are the AI before it.
 
+On 2026-12-31 the tables from The Riverboat up began playing raised pots by which seat opened them
+(`raisedPots`, docs/poker-engine.md). The Main Event's regulars win 4 big blinds per 100 hands more
+against the AI before, and **rate about 500 lower**: 1750 to 2210 over five seeds (mean 1960, 0.84% given
+away) where the same seeds gave 2300 to 2840 before it (mean 2500, 0.45%). In the run broken down by
+kind, 69% of the loss is folding before the flop: a call is priced by the pot's odds, which do not
+price the streets that follow, so the grader marks down folds that win chips. One seed each at Monte
+Carlo (2050 to 1600), the Penthouse (1800 to 1970), Vegas (2310 to 2340) and the High Ring (1490 to
+1680), and five at the Riverboat (mean 1480 to 1690, 1400 to 1910), move both ways inside a run's
+noise. The table above is the AI before this, and so is the scale, which was drawn with the Main
+Event's regulars near 2500.
+
 **Scripted players, at the Garage, the Pub and the Micro Ring**
 (`--hands 1500 --seed 1 --venue garage,pub,ring-micro --hero <name>`):
 

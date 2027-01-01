@@ -13,6 +13,7 @@ import {
   PREFLOP_RANGES,
   PREFLOP_RAISE_STRENGTH,
   PREFLOP_RAISE_THIN_STRENGTH,
+  RAISED_POTS,
   SEMI_BLUFF,
 } from '@/config/aiGates'
 import { holeKey } from '@/config/handNames'
@@ -22,8 +23,17 @@ import { legalActions, potSize, type Action, type HandState } from '../engine'
 import { estimateEquity } from '../equity'
 import { holeStrength, preflopPercentile } from '../range'
 import { barrelledEveryStreet, checkRaised, lineOf, preflopAggressor, streetIsUnbet } from './line'
-import { credibility, foldiness, type TableMemory } from './memory'
-import { answerScale, levelShare, openShare, opponentShares, preflopRaises } from './preflopRanges'
+import { credibility, foldiness, readsBeforeHand, type TableMemory } from './memory'
+import {
+  actsAfter,
+  answerScale,
+  defendPercentile,
+  defendShare,
+  levelShare,
+  openShare,
+  opponentShares,
+  preflopRaises,
+} from './preflopRanges'
 import { firstInSpot, pushFoldAction } from './pushFold'
 import { opponentRanges, type RangeReads, shareBeaten } from './weightedRange'
 
@@ -149,6 +159,69 @@ export interface AiExperiment {
    * `rangeTuning`.
    */
   riverReads?: boolean
+  /**
+   * Play a raised pot before the flop by which seat opened it (`RAISED_POTS` in
+   * config/aiGates), more often the higher the skill: `true` for every part, or the parts one at a time to
+   * measure each (`RaisedPots`). Needs `preflopRanges`. Hold'em only, and deep.
+   */
+  raisedPots?: boolean | RaisedPots
+}
+
+/**
+ * The parts of `AiExperiment.raisedPots`, one for each thing issue #385
+ * measured at The Main Event.
+ */
+export interface RaisedPots {
+  /**
+   * The big blind against one raiser plays on with a share of its hands set by
+   * the seat that opened. Every hand over the junk cutoff had the price, so the
+   * cutoff decided alone, and it does not look at who raised: 38% folded to
+   * under the gun and to the button alike.
+   */
+  defend?: boolean
+  /**
+   * In position, a hand in the re-raising range re-raises without first having
+   * the equity to call against everybody still to act, and the range widens
+   * faster with the open. Ace-jack folded on the button to a cutoff raise.
+   */
+  reRaise?: boolean
+  /**
+   * Re-raised, read the range without the junk its floor kept
+   * (`RangeReads.reRaiseReads`), and expect a call to keep less of its equity
+   * out of position than in. An early raiser folded 5% of the time.
+   */
+  answer?: boolean
+  /**
+   * Judge a raise by what the table knew of the player before this hand
+   * (`readsBeforeHand`), not by a rate the raise itself has just moved.
+   */
+  priorReads?: boolean
+}
+
+const ALL_RAISED_POTS: RaisedPots = {
+  defend: true,
+  reRaise: true,
+  answer: true,
+  priorReads: true,
+}
+
+/** The `raisedPots` parts in force: none unless re-raises are read by ranges, at Hold'em and deep. */
+function raisedPotsOf(
+  experiment: AiExperiment | undefined,
+  state: HandState,
+  skill: number,
+  rng: Rng,
+): RaisedPots {
+  const parts = experiment?.raisedPots
+  const often = (skill - RAISED_POTS.fromSkill) / (1 - RAISED_POTS.fromSkill)
+  if (!parts || !experiment?.preflopRanges || often <= 0) return {}
+  if (state.variant !== 'holdem' || state.street !== 'preflop') return {}
+  const self = state.players[state.toActIndex]
+  const behind = (p: HandState['players'][number]) => p.stack + p.committedThisStreet
+  const deepest = Math.max(...liveOpponents(state, self.id).map(behind))
+  if (Math.min(behind(self), deepest) < RAISED_POTS.fromBb * state.bigBlind) return {}
+  if (often < 1 && rng() >= often) return {}
+  return parts === true ? ALL_RAISED_POTS : parts
 }
 
 /** The seats the opening chart covers, by players still to act behind. */
@@ -368,7 +441,7 @@ export function decideAction(
   state: HandState,
   baseProfile: AiProfile,
   rng: Rng = Math.random,
-  memory?: TableMemory,
+  tableMemory?: TableMemory,
 ): Action {
   const legal = legalActions(state)
   const player = state.players[state.toActIndex]
@@ -410,7 +483,11 @@ export function decideAction(
   const chartMove = pushFoldAction(state, rng)
   if (chartMove && rng() < skill * skill) return chartMove
 
-  const tuning = rangeTuningOf(profile.experiment, state)
+  const raisedPots = raisedPotsOf(profile.experiment, state, skill, rng)
+  const memory =
+    raisedPots.priorReads && tableMemory ? readsBeforeHand(tableMemory, state) : tableMemory
+  const baseTuning = rangeTuningOf(profile.experiment, state)
+  const tuning = raisedPots.answer ? { ...baseTuning, reRaiseReads: true } : baseTuning
 
   // `rangeTuning.shoveReads`: facing an all in before the flop, the hand is
   // between the AI and whoever has put the whole price in, the shover and any
@@ -745,6 +822,26 @@ export function decideAction(
     }
   }
 
+  // The big blind against one raiser (`raisedPots.defend`): how much of its hand
+  // range plays on follows the seat that opened, in place of the junk cutoff
+  // below and the price after it.
+  const lone = opponents.length === 1 && ranges?.length === 1 && !facingShove ? opponents[0] : null
+  const blindRaiser =
+    raisedPots.defend &&
+    lone?.id === lastRaiser &&
+    player.committedThisStreet === state.bigBlind &&
+    state.currentBet > state.bigBlind
+      ? lone
+      : null
+  const defends = blindRaiser
+    ? defendPercentile(player.hole) + misread * 0.5 >=
+      1 -
+        defendShare(
+          opponentShares(state, [blindRaiser], memory, skill)[0] ?? openShare(state),
+          legal.callAmount / (potSize(state) + legal.callAmount),
+        )
+    : undefined
+
   // Muck preflop junk to any bet rather than peel with 2-3 — no price is good
   // enough for a hand a real player never entered the pot with.
   //
@@ -752,7 +849,7 @@ export function decideAction(
   // Against them the cutoff shrinks with how little their raise means, or a
   // player who simply raises every hand takes the blinds off the top table
   // forty times in a hundred and never has to show a card.
-  if (trashPreflop) {
+  if (trashPreflop && defends === undefined) {
     const raiser = opponents.reduce((a, b) =>
       b.committedThisStreet > a.committedThisStreet ? b : a,
     )
@@ -858,6 +955,8 @@ export function decideAction(
     return reRaiseAction(state, { ...profile, bluff: bluffing }, legal, ranges.length, {
       answer: threeBetReads ? answerScale(state, memory, skill) : 1,
       facingShove,
+      raisedPots,
+      defends,
       equity,
       potOdds,
       continueThreshold,
@@ -940,6 +1039,9 @@ function reRaiseAction(
     answer: number
     /** Facing an all in, under `rangeTuning.shoveReads`: the call buys a showdown. */
     facingShove: boolean
+    raisedPots: RaisedPots
+    /** The big blind's answer to one raiser, where `raisedPots.defend` has one. */
+    defends: boolean | undefined
     equity: number
     potOdds: number
     continueThreshold: number
@@ -953,6 +1055,8 @@ function reRaiseAction(
   const {
     answer,
     facingShove,
+    raisedPots,
+    defends,
     equity,
     potOdds,
     continueThreshold,
@@ -961,11 +1065,19 @@ function reRaiseAction(
     misread,
     rng,
   } = read
+  const raiserId = preflopRaises(state)[raises - 1].playerId
+  const inPosition = actsAfter(state, player.id, raiserId)
   const open = openShare(state)
   // The range a raise from here would represent, and where this holding sits.
   const light = profile.habit === 'threeBettor' && raises === 1
+  // In position against an open, `raisedPots.reRaise` widens it with the open,
+  // and it does not need the equity to call first.
+  const wide = !!raisedPots.reRaise && raises === 1 && inPosition && !facingShove
+  const level = levelShare(raises + 1, open)
   const raiseShare = Math.min(
-    levelShare(raises + 1, open) * answer * (light ? HABIT.threeBettorShare : 1),
+    (wide ? Math.max(level, open * RAISED_POTS.reRaiseOfOpen - RAISED_POTS.reRaiseLess) : level) *
+      answer *
+      (light ? HABIT.threeBettorShare : 1),
     PREFLOP_RANGES.widest,
   )
   const percentile = clamp(preflopPercentile(player.hole) + misread * 0.5, 0, 1)
@@ -986,8 +1098,11 @@ function reRaiseAction(
   if (raises === 1) {
     // Facing the open: the shipped equity read and threshold decide whether to
     // continue, as they always have. Only which hands re-raise moves.
-    if (equity < continueThreshold) {
+    const reRaises = wide && legal.canRaise && valueRaise
+    if (reRaises && roll < 0.45 + profile.aggression * 0.5) return raise(0.7)
+    if (!(defends ?? equity >= continueThreshold)) {
       if (legal.canRaise && roll < profile.bluff * PREFLOP_RANGES.bluff) return raise(0.6)
+      if (defends === false) return { type: 'fold' }
       const cheap = legal.callAmount <= potSize(state) * 0.15
       if (legal.canCall && cheap && equity > potOdds * 0.85 && roll < 0.5) return { type: 'call' }
       return { type: 'fold' }
@@ -1013,7 +1128,12 @@ function reRaiseAction(
     state.players.every((p) => p.id === player.id || p.status !== 'active')
   const need = closesBetting
     ? potOdds
-    : potOdds / PREFLOP_RANGES.realize +
+    : potOdds /
+        (!raisedPots.answer
+          ? PREFLOP_RANGES.realize
+          : inPosition
+            ? RAISED_POTS.realizeInPosition
+            : RAISED_POTS.realizeOutOfPosition) +
       profile.tightness * PREFLOP_RANGES.perTightness * fieldScale
   if (equity < need) {
     if (legal.canRaise && roll < profile.bluff * PREFLOP_RANGES.bluff) return raise(0.6)

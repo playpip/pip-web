@@ -9,8 +9,11 @@
 // opened from, each re-raise a slice of the range it answers (Loki/Poki's
 // "re-weight by the action" idea, reduced to one number per level).
 
-import { OPENING, PREFLOP_RANGES } from '@/config/aiGates'
+import { OPENING, PREFLOP_RANGES, RAISED_POTS } from '@/config/aiGates'
+import type { Card } from '../cards'
+import { CARD_AT, COMBO_A, COMBO_B, COMBOS, cardIndex, comboIndex } from '../combos'
 import type { HandState } from '../engine'
+import { holeStrength } from '../range'
 import { lineOf } from './line'
 import { credibility, ratesFor, type TableMemory, TYPICAL } from './memory'
 
@@ -164,4 +167,65 @@ export function answerScale(
   const read = opponentShares(state, [raiser], memory, skill, true)[0]
   const table = levelShare(raises.length, openShare(state))
   return read ? Math.max(1, read / table) : 1
+}
+
+/**
+ * How well a holding plays on after calling a raise from the big blind, before
+ * ranking. `holeStrength` sorts hands for raising, and puts nine-seven suited
+ * and the small pairs behind king-four offsuit; a call that has to make
+ * something of a flop wants them the other way round.
+ */
+function playability(hole: readonly Card[]): number {
+  const [a, b] = hole
+  const ia = cardIndex(a) >> 2
+  const ib = cardIndex(b) >> 2
+  const gap = Math.abs(ia - ib)
+  const suited = a.suit === b.suit
+  return (
+    holeStrength([a, b], []) +
+    (gap === 0 ? 0.15 : 0) +
+    (suited ? 0.08 : 0) +
+    (gap === 1 || gap === 2 ? 0.03 : 0)
+  )
+}
+
+let playPct: Float64Array | null = null
+
+/** The share of holdings that play on worse than this one (ties half), built once. */
+export function defendPercentile(hole: readonly Card[]): number {
+  if (!playPct) {
+    const score = Array.from({ length: COMBOS }, (_, c) =>
+      playability([CARD_AT[COMBO_A[c]], CARD_AT[COMBO_B[c]]]),
+    )
+    const sorted = [...score].sort((x, y) => x - y)
+    const first = new Map<number, number>()
+    const count = new Map<number, number>()
+    sorted.forEach((s, i) => {
+      if (!first.has(s)) first.set(s, i)
+      count.set(s, (count.get(s) ?? 0) + 1)
+    })
+    playPct = Float64Array.from(
+      score,
+      (s) => ((first.get(s) ?? 0) + (count.get(s) ?? 0) / 2) / COMBOS,
+    )
+  }
+  return playPct[comboIndex(hole[0], hole[1])]
+}
+
+/**
+ * The share of its hands the big blind plays on with against one raiser
+ * (`RAISED_POTS`): by how wide that seat opens, as read for this player
+ * (`opponentShares`), and by the price.
+ */
+export function defendShare(open: number, potOdds: number): number {
+  const price = Math.min(1, RAISED_POTS.defendPrice / Math.max(potOdds, 0.01))
+  return clamp(RAISED_POTS.defend * Math.sqrt(open) * price, 0, 1)
+}
+
+/** Whether `id` acts after `other` on every street after the flop. */
+export function actsAfter(state: HandState, id: string, other: string): boolean {
+  const n = state.players.length
+  const turn = (who: string) =>
+    (state.players.findIndex((p) => p.id === who) - state.buttonIndex - 1 + n) % n
+  return turn(id) > turn(other)
 }
