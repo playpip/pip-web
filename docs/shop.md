@@ -205,13 +205,15 @@ them.
 
 | | How | Stock |
 |---|---|---|
-| **Free** | everybody has them | eight emoji: Joker, Dice, Clover, Shark, Fish, Rock, Coffee, Moon |
-| **Bought** | chips | Spade (500) · Cherries (1k) · Bolt (2k) · Horseshoe (3.5k) · Bullseye (5k) · Stack (8k) · Rocket (12k) · Star (20k) · Gem (40k) · Trophy (75k) · Crown (150k) · Ingot (10M) |
+| **Free** | everybody has them | eleven emoji: Joker, Dice, Clover, Shark, Fish, Rock, Coffee, Moon, Duck, Snail, Frog |
+| **Bought** | chips | Spade (500) · Fried Egg (750) · Cherries (1k) · Cactus (1.5k) · Bolt (2k) · Bee (3k) · Horseshoe (3.5k) · Bullseye (5k) · Ghost (6k) · Stack (8k) · Cat (10k) · Rocket (12k) · Fox (15k) · Star (20k) · Owl (30k) · Gem (40k) · Penguin (60k) · Trophy (75k) · Octopus (100k) · Crown (150k) · Ingot (10M) |
 | **Earned** | a streak | Ember (day 45) · Comet (day 220) |
 | **Members** | the membership | The Pip (included) · Laurel (100k on the members' shelf) |
 
 A free flair is an emoji and every other flair is drawn for Pip, so a bought or
-earned one never looks like a free one (`tests/flairs.test.ts` holds that).
+earned one never looks like a free one (`tests/flairs.test.ts` holds that). The
+animals are cute up to a point: a straight face and a dry line, no hearts, no
+blushing, no sparkles.
 
 - **Where it is chosen:** the shop's Flairs shelf, and the Flair tab in Style.
 - **Where it shows now:** after your own name in the sidebar and the bar, after
