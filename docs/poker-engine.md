@@ -246,9 +246,9 @@ equity + pot odds + a personality.
   so against a player who re-raises half their hands it 4-bets wider.
 - **Which AI sits at a table** (`ai/tableAi.ts`): a table whose skill is
   `RANGED_AI_FROM_SKILL` (`config/aiGates.ts`, the one place the line is drawn)
-  or more plays `RANGED_AI`, the `wpf6` switches (`wpf3`; since 2026-12-07 `sureValue`:
+  or more plays `RANGED_AI`, the `wpf7` switches (`wpf3`; since 2026-12-07 `sureValue`:
   a hand well ahead is bet nearly every time, `SURE_VALUE` in config/aiGates; since
-  2026-12-21 `chartOpens`, above; and since 2026-12-22 `riverReads`, below); every softer table plays with
+  2026-12-21 `chartOpens`, above; and since 2026-12-22 `riverReads`, and since 2026-12-31 `raisedPots`, both below); every softer table plays with
   none, decision for decision as before. The Daily keeps no switches at every
   tier, whatever its skill, so its seeded replay stands. `tableAi` is applied
   where the tables' players decide, the game store and a multiplayer room's
@@ -265,6 +265,20 @@ equity + pot odds + a personality.
   calls are made with better hands. The floor alone won more against the tables'
   own AI and was dropped: a pot-sized river bluff earned 9 big blinds against it,
   up from 3. It fades out against a player seen betting a lot.
+- **A raised pot is played by which seat opened it** (`raisedPots`, `RAISED_POTS` in
+  config/aiGates, issue #385). Four parts, each switchable alone: the big blind plays on with a
+  share of its hands set by the opener's seat (`defend`; the junk cutoff used to decide alone); a
+  seat in position re-raises its range without first needing the equity to call (`reRaise`); a
+  re-raised opener reads the range without the junk its floor kept, and expects less from a call
+  out of position (`answer`); and a raise is judged by what was known before the hand
+  (`priorReads`, `readsBeforeHand`), because the table records each action as it is taken and one
+  re-raise used to double the read of itself. How often a seat plays this way rises with skill from
+  0.7, as `chartOpens` does. `pnpm raised-pots <venue>` prints the frequencies. At the Main Event
+  an under-the-gun raiser folds to a re-raise in position about 40% of the time, up from 3%, and the
+  big blind folds 55% to under the gun and 30% to the button, where it folded about 21% to both.
+  Against `wpf6` it wins 4.1 bb/100 there (2.8 to 5.4, 300,000 deals, a fresh seed). Ungated at
+  Downtown Casino it won 0.0 (-0.9 to 1.0), hence the gate. The scripted `stealer` of
+  `pnpm exploit-sim`, who raises any two cards late, loses 196 bb/100 to it and lost 247 to `wpf6`.
 - **`pnpm replay-grade`** plays every choice at a decision to the end against the
   table's own AI, to find what a player gives away, bluffs and later streets
   included. It found the river leak above. Over 2,250 hands its advice won what
@@ -281,29 +295,34 @@ A taught chart, not solver output, cut four ways: an early or a late raise, and 
 or in the big blind. The small blind is not asked.
 
 `pnpm raise-cost` checks it. A seat raises a hand its opening chart raises; the same deal is
-played re-raised, called and folded, with the Main Event's AI in every seat afterwards. 60 to 240
+played re-raised, called and folded, with the Main Event's AI in every seat afterwards. 100
 deals a hand and seating, seed 1; big blinds against folding, 95% intervals:
 
 | Raise, and you | The chart's | Re-raise | Call |
 |---|---|---:|---:|
-| Early, in position | re-raises | 13.4 ±3.3 | 12.6 ±3.0 |
-| | calls | -0.4 ±1.5 | 1.5 ±1.1 |
-| | folds | -2.9 ±0.7 | -0.8 ±0.5 |
-| Early, big blind | re-raises | 13.1 ±3.2 | 3.8 ±2.0 |
-| | calls | -3.1 ±0.7 | 0.5 ±0.4 |
-| | folds | -4.7 ±1.0 | -1.6 ±0.6 |
-| Late, in position | re-raises | 7.5 ±2.1 | 7.2 ±1.9 |
-| | calls | 0.8 ±1.3 | 1.8 ±1.1 |
-| | folds, suited | -0.5 ±0.7 | 0.5 ±0.7 |
-| | folds, offsuit | 0.1 ±0.9 | 0.5 ±0.8 |
-| Late, big blind | re-raises | 7.6 ±1.8 | 3.1 ±1.1 |
-| | calls | -1.1 ±0.6 | 0.7 ±0.3 |
-| | folds | -1.1 ±0.9 | 0.1 ±0.6 |
+| Early, in position | re-raises | 12.1 ±2.2 | 12.5 ±2.3 |
+| | calls | -0.8 ±0.9 | 0.6 ±0.9 |
+| | folds | -1.9 ±0.4 | -0.9 ±0.4 |
+| Early, big blind | re-raises | 9.6 ±3.6 | 3.3 ±2.4 |
+| | calls | -1.5 ±0.7 | -0.2 ±0.5 |
+| | folds | -2.5 ±0.9 | -1.0 ±0.7 |
+| Late, in position | re-raises | 6.8 ±2.4 | 8.2 ±3.1 |
+| | calls | 2.6 ±1.5 | 2.9 ±1.8 |
+| | folds | 1.0 ±0.7 | 0.1 ±0.9 |
+| Late, big blind | re-raises | 7.0 ±1.7 | 4.1 ±1.4 |
+| | calls | 1.1 ±0.5 | 0.7 ±0.4 |
+| | folds | -0.4 ±0.8 | -0.3 ±0.6 |
+
+That is against `wpf7` (2026-12-31, 100 deals a hand and seating). Against `wpf6`, which hardly folded
+to a re-raise, re-raising a late open with the chart's big-blind calls lost 1.1 ±0.6 and with its
+in-position folds made nothing; now both make about 1. The big blind's calls against an early raise made
+0.5 ±0.4 and now make nothing that can be told from folding.
 
 What it settles and what it does not:
 
-- **Folding is right against an early raise**, and calling more from the big blind is too. The
-  first draft folded the weaker suited hands there; they made 0.6 ±0.5 by calling, so they call.
+- **Folding is right against an early raise.** From the big blind the chart's calls are now level
+  with folding. The first draft folded the weaker suited hands there; they made 0.6 ±0.5 by calling
+  against `wpf6`, so they call.
 - **In position, re-raising the best hands and calling with them come out level** against this AI.
   The chart re-raises because opponents who call too much pay it, not because of this table.
 - **Folds to a late raise are close.** The suited ones are not asked (`tooClose`). The offsuit

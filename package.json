@@ -34,6 +34,7 @@
     "accuracy-sim": "tsx scripts/accuracy-sim.ts",
     "rating-calibrate": "tsx scripts/rating-calibrate.ts",
     "limp-cost": "tsx scripts/limp-cost.ts",
+    "raised-pots": "tsx scripts/raised-pots.ts",
     "raise-cost": "tsx scripts/raise-cost.ts",
     "turn-calls": "tsx scripts/turn-calls.ts",
     "turn-checks": "tsx scripts/turn-checks.ts",
