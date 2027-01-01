@@ -34,6 +34,9 @@ who has already acted raise again, and nobody is offered a raise when everyone e
   (`EDGE_ANGLE`). The card itself holds still and only what is on it twists round, in a fifth
   of a second: turning the whole card swung its ends off the screen. Side on, it is laid out
   tall instead of wide. It can be switched off in the menu.
+  **On a computer it never turns** (Will, 2027-01-01), and the menu does not offer it: a laptop
+  stands up, so everybody reads it the same way round. That goes by the main pointer
+  (`useIsComputer`), not the width, because a tablet can lie flat.
 - **The table is always landscape** (Will, 2026-12-31). The installed app and the store app are
   pinned upright and an iPhone gives a web page no orientation lock, so on an upright screen the
   whole table is drawn a quarter turn round (`STAGE` in `InPersonTable`), and its dialogs open

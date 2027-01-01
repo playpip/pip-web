@@ -15,4 +15,10 @@ export function useMediaQuery(query: string): boolean {
   )
 }
 
+/**
+ * A computer, by its main pointer rather than its width: a screen that stands
+ * up, where a phone or a tablet can lie flat. A laptop with a touchscreen counts.
+ */
+export const useIsComputer = () => useMediaQuery('(hover: hover) and (pointer: fine)')
+
 export const useIsMobile = () => useMediaQuery('(max-width: 820px)')

@@ -16,6 +16,7 @@ import {
 import { addPlayer, type LiveGame, MAX_PLAYERS, rebuy, setSittingOut } from '@/lib/inPerson/game'
 import { sound } from '@/lib/sound'
 import { formatChips } from '@/lib/useMoney'
+import { useIsComputer } from '@/lib/useMediaQuery'
 import { cn } from '@/lib/utils'
 import { useInPerson } from '@/store/inPerson'
 
@@ -33,6 +34,7 @@ export function TableMenu({
 }) {
   const router = useRouter()
   const { play, end, facing, setFacing } = useInPerson()
+  const computer = useIsComputer()
   const [handsOpen, setHandsOpen] = useState(false)
   const [late, setLate] = useState('')
   const between = game.step.type === 'result'
@@ -119,19 +121,22 @@ export function TableMenu({
               >
                 What beats what
               </button>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={facing}
-                className={ROW}
-                onClick={() => {
-                  sound.play('tap')
-                  setFacing(!facing)
-                }}
-              >
-                Turn to face each player
-                <span className="text-muted-foreground">{facing ? 'On' : 'Off'}</span>
-              </button>
+              {/* A computer never turns (InPersonTable). */}
+              {!computer && (
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={facing}
+                  className={ROW}
+                  onClick={() => {
+                    sound.play('tap')
+                    setFacing(!facing)
+                  }}
+                >
+                  Turn to face each player
+                  <span className="text-muted-foreground">{facing ? 'On' : 'Off'}</span>
+                </button>
+              )}
               <button
                 type="button"
                 className={ROW}

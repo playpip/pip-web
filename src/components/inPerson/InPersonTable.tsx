@@ -6,7 +6,8 @@
 // sitting, and the middle says one thing at a time, as big as it will go: deal,
 // whose turn, turn the flop over, who won. The middle turns to face the person it
 // is talking to, because most of the people looking at a phone on a table are
-// looking at it from the wrong side.
+// looking at it from the wrong side. A computer stands up and everybody looks at
+// it the same way round, so there it never turns.
 //
 // **It is always landscape.** The installed app and the store app are pinned
 // upright, and an iPhone gives a web page no way to ask, so on an upright
@@ -33,6 +34,7 @@ import {
 import { sound } from '@/lib/sound'
 import { useHydrated } from '@/lib/useHydrated'
 import { shortChips } from '@/lib/useMoney'
+import { useIsComputer } from '@/lib/useMediaQuery'
 import { useWakeLock } from '@/lib/useWakeLock'
 import { cn } from '@/lib/utils'
 import { useInPerson } from '@/store/inPerson'
@@ -65,6 +67,7 @@ function LiveTable({ game }: { game: LiveGame }) {
   const { past, undo, play, facing } = useInPerson()
   const [menuOpen, setMenuOpen] = useState(false)
   const stage = useRef<HTMLDivElement>(null)
+  const computer = useIsComputer()
   useWakeLock()
 
   const sides = around(game.players)
@@ -72,7 +75,8 @@ function LiveTable({ game }: { game: LiveGame }) {
   // pushing the pot.
   const talkingTo = toAct(game)?.id ?? game.dealerId
   const edges = ['bottom', 'left', 'top', 'right'] as const
-  const edge = (facing && edges.find((e) => sides[e].some((p) => p.id === talkingTo))) || 'bottom'
+  const turns = facing && !computer
+  const edge = (turns && edges.find((e) => sides[e].some((p) => p.id === talkingTo))) || 'bottom'
   const sideways = edge === 'left' || edge === 'right'
 
   const deal = () => {
@@ -118,7 +122,11 @@ function LiveTable({ game }: { game: LiveGame }) {
                     width: sideways ? '100cqh' : '100cqw',
                     height: sideways ? '100cqw' : '100cqh',
                   }}
-                  className="@container/card absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 animate-in flex-col duration-200 ease-out fade-in-0 -spin-in-30 motion-reduce:animate-none"
+                  className={cn(
+                    '@container/card absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col',
+                    turns &&
+                      'animate-in duration-200 ease-out fade-in-0 -spin-in-30 motion-reduce:animate-none',
+                  )}
                 >
                   {/* Only scrolls when it has to (big text), and keyed by the
                       moment so the next step starts from its top. */}
