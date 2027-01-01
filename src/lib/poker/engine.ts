@@ -350,6 +350,11 @@ export function legalActions(state: HandState): LegalActions | null {
   const toCall = state.currentBet - p.committedThisStreet
   const allInTo = p.committedThisStreet + p.stack
   const betOpen = state.currentBet > 0
+  // A side bet needs another player who can put chips in beyond the current price.
+  const canContest = state.players.some(
+    (other) =>
+      other !== p && canAct(other) && other.committedThisStreet + other.stack > state.currentBet,
+  )
 
   // Omaha is pot-limit here, and Hold'em is no-limit. They are not separate
   // settings because we do not ship the other two combinations, and a `betting`
@@ -364,12 +369,12 @@ export function legalActions(state: HandState): LegalActions | null {
     canCheck: toCall === 0,
     callAmount: Math.min(toCall, p.stack),
     canCall: toCall > 0 && p.stack > 0,
-    canBet: !betOpen && p.stack > 0,
+    canBet: canContest && !betOpen && p.stack > 0,
     // At pot limit the cap can sit below the minimum raise on a short stack, in
     // which case the only legal aggressive action is all-in — and that is
     // already covered by calling. Offering a raise you cannot size is worse
     // than not offering one.
-    canRaise: betOpen && p.stack > toCall && maxRaiseTo > state.currentBet,
+    canRaise: canContest && betOpen && p.stack > toCall && maxRaiseTo > state.currentBet,
     minRaiseTo: Math.min(betOpen ? minRaiseTo : minBetTo, maxRaiseTo),
     maxRaiseTo,
     canDraw: false,
@@ -437,6 +442,9 @@ export function applyAction(prev: HandState, action: Action): HandState {
     }
     case 'bet':
     case 'raise': {
+      if (action.type === 'raise' ? !legal.canRaise : !legal.canBet) {
+        throw new Error('Bet or raise unavailable')
+      }
       const target = action.amount ?? 0
       const isAllIn = target === legal.maxRaiseTo
       if (target > legal.maxRaiseTo) throw new Error('Raise exceeds stack')

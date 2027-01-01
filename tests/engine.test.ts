@@ -95,6 +95,34 @@ test('all-in confrontation runs the board out and pays the winner', (t) => {
   t.is(byId(s, 'P1').stack, 0)
 })
 
+test('a covering stack can call or fold but cannot raise a lone all-in', (t) => {
+  const players = seats()
+  players[0].stack = 40
+  const hand = startHand({ seats: players, buttonIndex: 0, smallBlind: 5, bigBlind: 10 })
+  const s = applyAction(hand, { type: 'raise', amount: 40 })
+  const legal = legalActions(s)!
+  t.true(legal.canCall)
+  t.true(legal.canFold)
+  t.is(legal.callAmount, 30)
+  t.false(legal.canRaise)
+  t.throws(() => applyAction(s, { type: 'raise', amount: 70 }))
+  t.true(isHandComplete(applyAction(s, { type: 'call' })))
+})
+
+test('a side raise needs another opponent who can go beyond the current bet', (t) => {
+  const shove = (stack: number) => {
+    const players = [{ id: 'BTN', name: 'Button', stack: 40 }, ...seats()]
+    players[2].stack = stack
+    const hand = startHand({ seats: players, buttonIndex: 0, smallBlind: 5, bigBlind: 10 })
+    return applyAction(hand, { type: 'raise', amount: 40 })
+  }
+  const s = shove(200)
+  t.true(legalActions(s)!.canRaise)
+  t.notThrows(() => applyAction(s, { type: 'raise', amount: 70 }))
+  t.false(legalActions(applyAction(s, { type: 'fold' }))!.canRaise)
+  t.false(legalActions(shove(40))!.canRaise)
+})
+
 test('a completed hand exposes no player to act', (t) => {
   const s0 = startHand({ seats: seats(), buttonIndex: 0, smallBlind: 5, bigBlind: 10 })
   const s = applyAction(s0, { type: 'fold' })
