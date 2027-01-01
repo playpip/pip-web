@@ -39,6 +39,12 @@ who has already acted raise again, and nobody is offered a raise when everyone e
   whole table is drawn a quarter turn round (`STAGE` in `InPersonTable`), and its dialogs open
   inside it (`DialogStage`). So `sm:`/`md:` are wrong in there: they measure the screen. The
   set-up stays upright, because it is a form.
+- **The set-up is a different screen on a desktop** (Will, 2027-01-01). It lines up at the left
+  like every `PageShell` screen. From `lg`, the table being made stands beside the questions
+  (`TablePreview`, seated by the same `around` as the game) with Play under it, Enter goes down
+  the names and adds the next one, and a QR code opens the page on a phone, because a phone in
+  the middle is still the better way to play. The code carries no names: it is only the link.
+  A phone keeps the one column with Play at the end.
 - **It follows the text size setting**, up to 150% at the table like every felt, and 200% on the
   set-up.
 - **The board's face-down cards wear the player's own card back.** Once out they are a plain

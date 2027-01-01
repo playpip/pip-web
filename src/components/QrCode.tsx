@@ -9,7 +9,15 @@ import { useEffect, useState } from 'react'
  * itself is fixed black-on-white (theme tokens wouldn't survive the camera).
  * We frame it in a white rounded card so that reads as deliberate in both themes.
  */
-export function QrCode({ value, size = 208 }: { value: string; size?: number }) {
+export function QrCode({
+  value,
+  size = 208,
+  alt = 'Scan to load this profile on another device',
+}: {
+  value: string
+  size?: number
+  alt?: string
+}) {
   const [src, setSrc] = useState<string | null>(null)
 
   useEffect(() => {
@@ -31,14 +39,7 @@ export function QrCode({ value, size = 208 }: { value: string; size?: number }) 
       className="mx-auto grid place-items-center rounded-2xl bg-white p-3"
       style={{ width: size + 24, height: size + 24 }}
     >
-      {src && (
-        <img
-          src={src}
-          alt="Scan to load this profile on another device"
-          width={size}
-          height={size}
-        />
-      )}
+      {src && <img src={src} alt={alt} width={size} height={size} />}
     </div>
   )
 }
