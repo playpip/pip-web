@@ -91,7 +91,7 @@ test('every band has a pool to draw from', (t) => {
   for (const band of BANDS) t.true(challengeable(band).length >= 5)
 })
 
-test('the collection is 26, not the whole cast of 48', (t) => {
+test('the collection is 28, not the whole cast of 50', (t) => {
   // Seven characters are pinned to a venue. The scalp shelf has to be sized to
   // what is actually winnable or it can never be completed.
   //
@@ -119,9 +119,12 @@ test('the collection is 26, not the whole cast of 48', (t) => {
   // (lib/awards: the top rung is the collection's size, never a literal).
   //
   // Fourteen faces who sit only at Play Bots (2026-12-23), pinned: 48, still 26.
+  //
+  // Two locals at the high tables (`home`, 2027-01-02), challengeable like any
+  // regular, moved both: 50 and 28.
   const collectible = new Set(BANDS.flatMap((b) => challengeable(b).map((ch) => ch.id)))
-  t.is(CAST.length, 48)
-  t.is(collectible.size, 26)
+  t.is(CAST.length, 50)
+  t.is(collectible.size, 28)
 })
 
 // --- the band --------------------------------------------------------------

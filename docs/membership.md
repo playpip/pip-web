@@ -167,7 +167,7 @@ are left out: neither is one game you sit down to and finish. **Lessons are left
 
 ## Play Bots: six free, the rest with the membership (2026-12-23)
 
-`/game/bots` lists forty opponents by rating, and you pick who sits down. **Six are free for
+`/game/bots` lists forty-two opponents by rating, and you pick who sits down. **Six are free for
 everybody: three beginners, two intermediate, one advanced** (`free` in `config/bots.ts`).
 The shape is chess.com's, which gives some of its bots away across the levels and locks the
 rest: a free player can find a fair game wherever they are, most of the free ones are where

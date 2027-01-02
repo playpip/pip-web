@@ -59,8 +59,8 @@ test('every level is worth opening, and has somebody free in it', (t) => {
 
 test('the membership page counts the roster it sells', (t) => {
   const blurb = MEMBERSHIP_FEATURES.find((f) => f.id === 'bots')?.blurb ?? ''
-  t.is(BOTS.length, 40)
-  t.regex(blurb, /^Forty players/)
+  t.is(BOTS.length, 42)
+  t.regex(blurb, /^Forty-two players/)
   t.is(BOTS.filter((b) => b.free).length, 6)
   t.regex(blurb, /Six of them are free/)
   t.is(MAX_BOTS, 7)

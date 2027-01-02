@@ -79,3 +79,26 @@ test('profileFor nudges personality but never skill, and clamps to [0,1]', (t) =
   t.true(venue.ai.tightness + (doris.delta?.tightness ?? 0) < 0)
   t.is(profileFor(venue, doris).tightness, 0)
 })
+
+test('a local plays only their home rooms, beside everybody who travels', (t) => {
+  const locals = CAST.filter((ch) => ch.home)
+  t.true(locals.length > 0)
+  for (const ch of locals) {
+    t.falsy(ch.only, `${ch.id} is pinned, so has no home`)
+    for (const id of ch.home!) {
+      const venue = ALL_VENUES.find((v) => v.id === id)
+      t.truthy(venue, `${ch.id} is at home in "${id}", which is not a venue`)
+      t.true(ch.bands.includes(bandFor(venue!)), `${ch.id} is at home outside their band`)
+    }
+    for (const venue of ALL_VENUES) {
+      const seated = rosterFor(venue).some((c) => c.id === ch.id)
+      t.is(seated, ch.home!.includes(venue.id), `${ch.id} at ${venue.id}`)
+    }
+  }
+  // The Main Event is for the players who travel: no locals, and nobody soft.
+  const mainEvent = rosterFor(ALL_VENUES.find((v) => v.id === 'mainevent')!)
+  t.true(mainEvent.every((ch) => !ch.home && ch.habit !== 'caller'))
+  // Every top room still seats a different table from the next one.
+  const high = ALL_VENUES.filter((v) => bandFor(v) === 'high' && rosterFor(v).every((c) => !c.only))
+  for (const venue of high) t.true(rosterFor(venue).length >= 9, venue.id)
+})

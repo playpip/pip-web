@@ -60,6 +60,13 @@ export interface Character {
   bands: readonly CastBand[]
   /** Pin a character to specific venues (the Kitchen host, the Vault boss). */
   only?: readonly string[]
+  /**
+   * A local: of the venues in their bands, the only ones they play. Unlike
+   * `only` they share the room with everybody who travels (a room's roster is
+   * its locals plus the band's travellers), and they are a regular like any
+   * other: challengeable, with a career record.
+   */
+  home?: readonly string[]
   /** Personality nudges over the venue's AiProfile. Never touches skill. */
   delta?: Partial<Pick<AiProfile, 'tightness' | 'aggression' | 'bluff'>>
   /**
@@ -640,6 +647,55 @@ export const CAST: readonly Character[] = [
       challenge: 'Stacks Thabo has a big bet and nobody to make it at.',
     },
   },
+  // Two locals at the high tables (`home`): a caller at the Penthouse and a
+  // barreler at the Penthouse and Monte Carlo, habits the mid tables have and
+  // the top rooms lacked. Neither travels, so the Main Event seats nobody soft.
+  {
+    id: 'odile',
+    name: 'Odile',
+    bio: 'Has never believed a bet in her life. Pays to check.',
+    avatar: av('odile', 'ffd5dc'),
+    bands: ['high'],
+    home: ['penthouse'],
+    delta: { tightness: -0.2, aggression: -0.15 },
+    habit: 'caller',
+    lines: {
+      seat: [
+        'Odile sits down already unconvinced.',
+        'Odile counts out calling chips before the cards are dealt.',
+      ],
+      win: [
+        '“I thought so,” says Odile. She always thinks so.',
+        'Odile was right to look. This time.',
+      ],
+      bust: ['Odile pays to see it one last time.', '“You had it,” says Odile, satisfied to know.'],
+      challenge: 'Odile would like to see what you have. She usually pays to.',
+      read: ['Odile never believed you. Tonight she had company.'],
+    },
+  },
+  {
+    id: 'anneliese',
+    name: 'Anneliese',
+    bio: 'Bets the flop, the turn and the river. Has it for one of them.',
+    avatar: av('anneliese', 'c0aede'),
+    bands: ['high'],
+    home: ['penthouse', 'montecarlo'],
+    delta: { aggression: 0.1, bluff: 0.14 },
+    habit: 'barreler',
+    lines: {
+      seat: [
+        'Anneliese stacks her chips nearest the middle. Saves time.',
+        'Anneliese is betting before she is sitting.',
+      ],
+      win: [
+        'Anneliese bet again. Nobody checked whether she had to.',
+        '“Three streets,” says Anneliese. “Standard.”',
+      ],
+      bust: ['Anneliese ran out of streets.', 'Anneliese bets her last chip like the first.'],
+      challenge: 'Anneliese has a bet ready. She would like somebody to make it at.',
+      read: ['“Every street,” says Anneliese. “I see we have met.”'],
+    },
+  },
 
   // --- pinned characters ------------------------------------------------------
   {
@@ -1062,7 +1118,9 @@ export function rosterFor(venue: Venue): Character[] {
   const pinned = CAST.filter((ch) => ch.only?.includes(venue.id))
   if (pinned.length > 0) return pinned
   const band = bandFor(venue)
-  return CAST.filter((ch) => !ch.only && ch.bands.includes(band))
+  return CAST.filter(
+    (ch) => !ch.only && ch.bands.includes(band) && (!ch.home || ch.home.includes(venue.id)),
+  )
 }
 
 /** Hardest first, so a character's band is read off the top of their list. */
