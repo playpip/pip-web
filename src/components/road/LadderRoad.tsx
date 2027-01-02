@@ -228,7 +228,11 @@ export function LadderRoad({ late = false }: { late?: boolean }) {
                     />
                     <div className="min-w-0">
                       <p className="font-semibold leading-snug">{KITCHEN_TABLE.name}</p>
-                      <p className="mt-0.5 text-sm text-muted-foreground">{freeLine}</p>
+                      {/* Large text has no room for it over the road; the table's page
+                          says the same. */}
+                      <p className="mt-0.5 hidden text-sm text-muted-foreground @[18rem]:block">
+                        {freeLine}
+                      </p>
                     </div>
                   </div>
                 ) : (
