@@ -11,6 +11,7 @@ import { bandFor, isProvisional } from '@/lib/rating'
 import { styleNamed } from '@/lib/playStyle'
 import { type Badge, BADGE_LABEL } from '@/lib/social/badges'
 import type { Card, ShowKey } from '@/lib/social/card'
+import { EXAMS } from '@/lib/exams'
 import { formatChips } from '@/lib/useMoney'
 import { cn } from '@/lib/utils'
 
@@ -121,6 +122,13 @@ export function shownTiles(
     }
     if (key === 'road' && card.road) {
       tiles.push({ label: 'The Ladder', value: `${card.road.ladder}`, detail: 'steps' })
+      if (card.road.exams > 0) {
+        tiles.push({
+          label: 'Webb’s exams',
+          value: `${card.road.exams}`,
+          detail: `of ${EXAMS.length}`,
+        })
+      }
     }
   }
   return tiles

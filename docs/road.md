@@ -12,13 +12,15 @@ players from before it started with what they had earned.
 | Road | Steps | Done when |
 |---|---|---|
 | The ladder, 55 | Sit down, Win a showdown, Knock someone out, Get to heads-up, Win the table, at each rung and then The Invitational | `venueRecords`: `entered`, `showdown`, `knockout`, `headsUp` (or a best finish of 2nd), `won`. **Winning does all five** |
-| Webb's, 24 | The tour, every lesson, every drill of `COURSE` | `profile.lessons` has it; a drill has 10 answers. The tour also counts for anybody with 20 hands behind them |
+| After hours, 50 | The same five, at the ten rooms late | As the ladder |
+| Webb's, 29 | The tour, every lesson, every drill of `COURSE`, and an exam a level | `profile.lessons` has it; a drill has 10 answers. The tour also counts for anybody with 20 hands behind them |
 
 - **Steps pay nothing** (Will). The daily reward is the one thing that hands out chips.
 - **You stand on the first step not done.** A step done past it stays ticked, ahead of you.
 - **The Invitational is on the road and is still not a rung** (`LADDER_PLACES`, against `VENUES`): the
   daily reward, a room's stakes and the lobby's strip never see it ([venues.md](./venues.md)).
-- **Steps are not locks.** What opens a room is the Roll, as it was; only The Invitational asks for a win.
+- **A room opens once the one before it is won**, which is the ladder's rule and not the road's
+  (`rungBefore`, [training.md](./training.md)). The steps inside a room can be done in any order.
 - **Three marks a rung** (`marksFor`) never hold anybody up: win it, win it 3 times, win it with 90%
   accuracy (`bestAccuracy`, [review.md](./review.md#accuracy)).
 - New on the profile at `PERSIST_VERSION` 45: `lessons`, and four optional fields on a venue's
@@ -56,9 +58,9 @@ chip, no name over a label, nothing off the side.
 Your friends' faces stand beside the step they have got to, on both roads (Will, 2027-01-02). Three
 at a step, then a number; a tap opens the profile.
 
-- Friends only, accepted both ways, and only those who show **Your place on the road** in Your
+- Friends only, accepted both ways, and only those who show **Your progress** in Your
   profile. **On by default**, except for anybody who keeps out of search.
-- What is shared is two counts, `card.road` (`lib/social/card`), sent when you open a road and it has
+- What is shared is a few counts, `card.road`: steps on each road, exams passed, the month (`lib/social/card`), sent when you open a road and it has
   moved. `my_friends()` returns it (`20270102190000_friends_on_the_road.sql`). A friend appears once
   their own app has sent it.
 
@@ -69,4 +71,4 @@ at a step, then a number; a tap opens the profile.
 
 ## Not built
 
-- **After hours**: the same ten rooms again, harder, once the Main Event is won.
+- Anything past After hours.

@@ -40,6 +40,7 @@ import {
   subtractSeatStats,
 } from '@/lib/reads'
 import { heroDecision, readFrom, scoreDecisions, type HandRead } from '@/lib/coach'
+import { monthOf, rightIn, skillFor } from '@/lib/month'
 import { LADDER_PLACES, ladderSteps } from '@/lib/road/steps'
 import { accuracyOf } from '@/lib/review/accuracy'
 import { gradeDecision, isGraded, type GradedDecision } from '@/lib/review/grade'
@@ -485,7 +486,8 @@ export interface RunTally {
 }
 
 /** A place on the ladder's road (lib/road/steps). */
-const onLadder = (venue: Venue): boolean => LADDER_PLACES.some((place) => place.id === venue.id)
+const onLadder = (venue: Venue): boolean =>
+  Boolean(venue.lateOf) || LADDER_PLACES.some((place) => place.id === venue.id)
 
 const emptyRunTally = (peakAtStart: number): RunTally => {
   const { rating, venueRecords } = useProfile.getState()
@@ -897,6 +899,10 @@ export const useGame = create<GameState>((set, get) => {
     // The career table behind the report. Same rule: written at reviewed tables
     // only, for everybody, and the screen that reads it is the gated one.
     if (reviewed) {
+      // The month's skill (lib/month): what this hand got right of it, for everybody.
+      const month = monthOf(dailyDateKey())
+      const right = rightIn(skillFor(month), reviewed.record, reviewed.moves ?? [])
+      if (right > 0) useProfile.getState().countMonth(month, right)
       useProfile.getState().recordReviewHand(reviewed)
       // Up to your games on the account, if there is one (lib/games/upload).
       queueGameUpload()

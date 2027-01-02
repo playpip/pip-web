@@ -31,6 +31,16 @@ import { type FreeReviewRecord, spendFreeReview } from '@/lib/membership/freeRev
 import type { FocusRecord } from '@/lib/report/focus'
 import { type QuickBests, type QuickRounds, recordBest, spendFreeRound } from '@/lib/quick/rounds'
 import { deepRead } from '@/lib/deepCoach'
+import { type ExamRecords, examAward, sitExam } from '@/lib/exams'
+import {
+  MONTH_GOAL,
+  type MonthRecord,
+  addRight,
+  monthOf,
+  rightThisMonth,
+  skillFor,
+} from '@/lib/month'
+import type { PlanRecord } from '@/lib/plan'
 import { claimable, rewardFor, yourTable, type Reward, type RewardRecord } from '@/lib/dailyReward'
 import { recordChipmas, withChipmas, type ChipmasRecord } from '@/lib/chipmas'
 import { endedLoans, lend, onLoan, type Loans } from '@/lib/loans'
@@ -263,6 +273,14 @@ export interface ProfileState {
    * What ticks a step on his road; nothing is scored and none is ever undone.
    */
   lessons: string[]
+  /** Webb's exams, by level (lib/exams): the best sitting, and the day it was passed. */
+  exams: ExamRecords
+  /** The UTC day the free *Fix it now* was last used (lib/fix). Client-written, like `taste`. */
+  fixedOn: string | null
+  /** This week's plan from Webb (lib/plan), or the last one made. Null before the first. */
+  plan: PlanRecord | null
+  /** Right answers at the month's skill (lib/month). */
+  month: MonthRecord | null
   /**
    * Chips out of the Roll and sitting on a table, and which device has them.
    *
@@ -405,6 +423,14 @@ export interface ProfileState {
     run: number,
     shape: string,
   ) => void
+  /** An exam sat to the end: `right` of ten. Returns whether this sitting passed it for the first time. */
+  recordExam: (level: number, right: number, today: string) => boolean
+  /** Use the day's free *Fix it now*. */
+  spendFix: (today: string) => void
+  /** Keep this week's plan. */
+  setPlan: (plan: PlanRecord) => void
+  /** Count right answers towards the month's skill. */
+  countMonth: (month: string, right: number) => void
   /** A lesson played to its last beat, or the tour to its last page. */
   recordLesson: (id: string) => void
   setTableTalk: (value: boolean) => void
@@ -520,7 +546,7 @@ export function plainWhere(s: Worn, gone: (id: string) => boolean): Partial<Worn
   }
 }
 
-export const PERSIST_VERSION = 45
+export const PERSIST_VERSION = 46
 const PERSIST_KEY = 'pip.profile'
 
 /**
@@ -583,6 +609,10 @@ export const useProfile = create<ProfileState>()(
       challengesPlayed: 0,
       drills: {},
       lessons: [],
+      exams: {},
+      fixedOn: null,
+      plan: null,
+      month: null,
       escrow: null,
       customTable: null,
       botTable: null,
@@ -658,7 +688,12 @@ export const useProfile = create<ProfileState>()(
               ? [...s.challengeWins, characterId]
               : s.challengeWins,
         })),
-      recordDrill: (kindId, correct, difficulty, run, shape) =>
+      recordDrill: (kindId, correct, difficulty, run, shape) => {
+        // Right on the month's skill, wherever it was answered (lib/month).
+        const month = monthOf(dailyDateKey())
+        if (correct && skillFor(month).drills.some((id) => id === kindId)) {
+          get().countMonth(month, 1)
+        }
         set((s) => {
           const rec = s.drills[kindId] ?? emptyDrillRecord()
           const was = rec.shapes?.[shape] ?? { answered: 0, correct: 0 }
@@ -695,7 +730,8 @@ export const useProfile = create<ProfileState>()(
               },
             },
           }
-        }),
+        })
+      },
       setTableTalk: (value) => set({ tableTalk: value }),
       setHandCoaching: (value) => set({ handCoaching: value }),
       setShowOdds: (value) => set({ showOdds: value }),
@@ -786,7 +822,34 @@ export const useProfile = create<ProfileState>()(
           return same ? s : { venueRecords: { ...s.venueRecords, [venueId]: next } }
         }),
       recordLesson: (id) =>
-        set((s) => (s.lessons.includes(id) ? s : { lessons: [...s.lessons, id] })),
+        set((s) => {
+          // Playing it again is still this week's lesson, so the plan is asked first.
+          const planned = s.plan !== null && s.plan.lesson === id && !s.plan.lessonDone
+          if (s.lessons.includes(id) && !planned) return s
+          return {
+            lessons: s.lessons.includes(id) ? s.lessons : [...s.lessons, id],
+            ...(planned && s.plan ? { plan: { ...s.plan, lessonDone: true } } : {}),
+          }
+        }),
+      recordExam: (level, right, today) => {
+        const was = get().exams[String(level)]
+        const now = sitExam(was, right, today)
+        set((s) => ({ exams: { ...s.exams, [String(level)]: now } }))
+        const first = now.passed !== null && !was?.passed
+        if (first) get().grantAwards([examAward(level)])
+        return first
+      },
+      spendFix: (today) => set({ fixedOn: today }),
+      setPlan: (plan) => set((s) => (s.plan === plan ? s : { plan })),
+      countMonth: (month, right) =>
+        set((s) => {
+          const next = addRight(s.month, month, right)
+          if (next === s.month) return s
+          // The goal is a chip, once, whichever month it was reached in.
+          const reached = next.right >= MONTH_GOAL && rightThisMonth(s.month, month) < MONTH_GOAL
+          if (reached) queueMicrotask(() => get().grantAwards(['journey-month']))
+          return { month: next }
+        }),
       recordVenueResult: (venueId, finish, hands) =>
         set((s) => {
           const rec = s.venueRecords[venueId] ?? emptyVenueRecord()
@@ -943,6 +1006,10 @@ export const useProfile = create<ProfileState>()(
           challengesPlayed: 0,
           drills: {},
           lessons: [],
+          exams: {},
+          fixedOn: null,
+          plan: null,
+          month: null,
           escrow: null,
           customTable: null,
           botTable: null,
@@ -1221,6 +1288,14 @@ export function migrateProfile(persisted: unknown, fromVersion: number): Profile
   // v44 → v45: lessons finished, for Webb's road. Nothing recorded them before.
   // The road's own marks on a venue's record are optional and need no filling in.
   if (fromVersion < 45) s.lessons = []
+  // v45 → v46: Webb's exams, the day's free fix, the weekly plan and the month's
+  // skill (docs/training.md). Nobody has sat, used, been set or counted anything.
+  if (fromVersion < 46) {
+    s.exams = {}
+    s.fixedOn = null
+    s.plan = null
+    s.month = null
+  }
   // v39 → v40: raises before the flop, counted once a hand (lib/reads), for the
   // report's comparison with a strong player. Nothing counted so far says which
   // hands were raised, so both counters start at zero.

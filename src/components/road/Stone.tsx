@@ -13,6 +13,8 @@ const ICONS: Partial<Record<StepKind, string>> = {
   lesson: 'M34 14.500 L50 23 L34 31.500 Z',
   drill: 'M40 13 A15 10 0 1 1 39.900 13 M40 19 A6 4 0 1 1 39.900 19',
   tour: 'M33 33 V13 L50 17.500 L33 23',
+  // A star, lying down like everything else on the face of a chip.
+  exam: 'M40 12.500 L43.300 19.800 L52.500 20.400 L45.400 25 L47.800 32.200 L40 28 L32.200 32.200 L34.600 25 L27.500 20.400 L36.700 19.800 Z',
 }
 
 export function Stone({
@@ -75,7 +77,7 @@ export function Stone({
       ) : here ? null : icon ? (
         <path
           d={icon}
-          fill={kind === 'lesson' ? 'var(--color-cardface)' : 'none'}
+          fill={kind === 'lesson' || kind === 'exam' ? 'var(--color-cardface)' : 'none'}
           stroke={grey(84)}
           strokeWidth="2.4"
           strokeLinecap="round"

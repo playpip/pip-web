@@ -7,7 +7,9 @@
 
 import { derivePlayStyle, type StyleKey } from '@/lib/playStyle'
 import type { SeatStats } from '@/lib/reads'
-import { ladderRoad, learnRoad, standingAt } from '@/lib/road/steps'
+import { type ExamRecords, EXAMS, examsPassed } from '@/lib/exams'
+import type { MonthRecord } from '@/lib/month'
+import { ladderRoad, lateRoad, learnRoad, standingAt } from '@/lib/road/steps'
 import type { PlayStreak } from '@/lib/streak'
 import type { DrillRecord, VenueRecord } from '@/store/profile'
 
@@ -22,8 +24,9 @@ export const SHOWABLE = [
   { key: 'awards', label: 'Awards' },
   // Not a number: the list of games on the profile, each one open to replay (docs/games.md).
   { key: 'games', label: 'Games' },
-  // Your face on your friends' ladder and Webb's road, where you have got to (docs/road.md).
-  { key: 'road', label: 'Your place on the road' },
+  // Where you have got to, for your friends: your face on their roads (docs/road.md), the
+  // month's skill and Webb's exams (docs/training.md).
+  { key: 'road', label: 'Your progress' },
 ] as const
 
 export type ShowKey = (typeof SHOWABLE)[number]['key']
@@ -49,6 +52,12 @@ export interface Card {
 export interface RoadPlace {
   ladder: number
   learn: number
+  /** On After hours. */
+  late: number
+  /** Webb's exams passed. */
+  exams: number
+  /** Right answers at the month's skill, and which month. */
+  month: MonthRecord | null
 }
 
 /** The parts of the profile a card is made from. */
@@ -58,28 +67,49 @@ export interface CardSource {
   venueRecords: Readonly<Record<string, VenueRecord>>
   lessons: readonly string[]
   drills: Readonly<Record<string, DrillRecord>>
+  exams: ExamRecords
+  month: MonthRecord | null
   tendencies: SeatStats
   streak: PlayStreak
   awards: Record<string, number>
 }
 
 export function roadPlace(
-  p: Pick<CardSource, 'stats' | 'venueRecords' | 'lessons' | 'drills'>,
+  p: Pick<CardSource, 'stats' | 'venueRecords' | 'lessons' | 'drills' | 'exams' | 'month'>,
 ): RoadPlace {
   return {
     ladder: standingAt(ladderRoad(p.venueRecords)),
     learn: standingAt(
-      learnRoad({ lessons: p.lessons, drills: p.drills, handsPlayed: p.stats.handsPlayed }),
+      learnRoad({
+        lessons: p.lessons,
+        drills: p.drills,
+        handsPlayed: p.stats.handsPlayed,
+        exams: p.exams,
+      }),
     ),
+    late: standingAt(lateRoad(p.venueRecords)),
+    exams: examsPassed(p.exams),
+    month: p.month,
   }
 }
 
-/** A place read back from somebody else: null unless both are whole steps. */
+/** A place read back from somebody else: null unless both roads are whole steps. */
 export function parseRoad(v: unknown): RoadPlace | null {
   if (typeof v !== 'object' || v === null) return null
-  const { ladder, learn } = v as Record<string, unknown>
+  const { ladder, learn, late, exams, month } = v as Record<string, unknown>
   const step = (x: unknown): x is number => Number.isInteger(x) && (x as number) >= 0
-  return step(ladder) && step(learn) ? { ladder, learn } : null
+  if (!step(ladder) || !step(learn)) return null
+  const m = month as Partial<MonthRecord> | null | undefined
+  return {
+    ladder,
+    learn,
+    late: step(late) ? late : 0,
+    exams: step(exams) ? Math.min(exams, EXAMS.length) : 0,
+    month:
+      typeof m?.month === 'string' && /^\d{4}-\d{2}$/.test(m.month) && step(m.right)
+        ? { month: m.month, right: m.right }
+        : null,
+  }
 }
 
 export function cardOf(p: CardSource, shown: readonly ShowKey[]): Card {

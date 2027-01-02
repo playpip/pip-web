@@ -114,7 +114,7 @@ export function ShovePack({
       ) : (
         <>
           {allowed && <PackProgress results={results} onLesson={() => setPhase('lesson')} />}
-          <Spot
+          <ShoveSpot
             key={pack}
             kind={kind}
             allowed={allowed}
@@ -135,7 +135,7 @@ export function ShovePack({
   )
 }
 
-function Spot({
+export function ShoveSpot({
   kind,
   allowed,
   answered,
@@ -145,6 +145,7 @@ function Spot({
   onRated,
   onAnswered,
   onFinished,
+  until = PACK_SIZE,
 }: {
   kind: DrillKind
   allowed: boolean
@@ -155,9 +156,11 @@ function Spot({
   onRated: (delta: number | null) => void
   onAnswered: (result: PackResult) => void
   onFinished: () => void
+  /** How many answers this run of spots stops at: fewer where an exam moves on (drills/ExamScreen). */
+  until?: number
 }) {
   const router = useRouter()
-  const last = answered >= PACK_SIZE
+  const last = answered >= until
   const record = useProfile((s) => s.drills[SHOVE_PACK_ID])
   const recordDrill = useProfile((s) => s.recordDrill)
   const progress = record ?? emptyDrillRecord()
@@ -312,7 +315,11 @@ function Spot({
           <div className="flex flex-col gap-2">
             <Breakdown drill={drill} />
             <NextButton
-              label={last ? 'See how you did' : `Next hand · ${answered + 1} of ${PACK_SIZE}`}
+              label={
+                answered >= PACK_SIZE
+                  ? 'See how you did'
+                  : `Next hand · ${answered + 1} of ${PACK_SIZE}`
+              }
               onClick={onward}
             />
           </div>

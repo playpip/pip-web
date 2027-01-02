@@ -8,12 +8,24 @@
 // shut. Nothing here decides whether you may sit down.
 
 import { useMemo, useState } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { Moon, Sun } from 'lucide-react'
 import { PageShell } from '@/components/PageShell'
 import { TablesTabs } from '@/components/menu/TablesTabs'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
-import { type Venue, tablePagePath } from '@/config/venues'
-import { type Bend, type Mark, ladderRoad, marksFor, standingAt, stepsDone } from '@/lib/road/steps'
+import { AFTER_HOURS_EXAM, type Venue, tablePagePath, venueById } from '@/config/venues'
+import { examFor, examPassed } from '@/lib/exams'
+import {
+  type Bend,
+  type Mark,
+  ladderRoad,
+  lateRoad,
+  marksFor,
+  standingAt,
+  stepsDone,
+} from '@/lib/road/steps'
+import { rungBefore } from '@/lib/sitDown'
 import { sound } from '@/lib/sound'
 import { useMoney } from '@/lib/useMoney'
 import { useSpendableRoll } from '@/lib/useSpendableRoll'
@@ -29,15 +41,16 @@ import { ViewButton } from './view'
 const LAST_OF_ROOM = (step: number) => step % 5 === 4
 
 /** Drawn once the profile has been read: the walk starts from what it says. */
-export function LadderRoad() {
+export function LadderRoad({ late = false }: { late?: boolean }) {
   const router = useRouter()
   const money = useMoney()
   const spendable = useSpendableRoll()
   const records = useProfile((s) => s.venueRecords)
-  const bends = useMemo(() => ladderRoad(records), [records])
+  const exams = useProfile((s) => s.exams)
+  const bends = useMemo(() => (late ? lateRoad(records) : ladderRoad(records)), [late, records])
   const standing = standingAt(bends)
-  const walk = useWalk('ladder', standing, LAST_OF_ROOM)
-  const friends = useRoadFriends('ladder')
+  const walk = useWalk(late ? 'late' : 'ladder', standing, LAST_OF_ROOM)
+  const friends = useRoadFriends(late ? 'late' : 'ladder')
   const steps = bends.flatMap((b) => b.steps)
   const next = steps[standing] ?? null
   // Where you are: the room of your next step, or the last once they are all done.
@@ -45,8 +58,32 @@ export function LadderRoad() {
   const [view, setView] = useState<Bend<Venue>>(at)
   const [open, setOpen] = useState<Bend<Venue> | null>(null)
 
+  /** The room that has to be won before this one opens, if it has not been. */
+  const before = (bend: Bend<Venue>) => {
+    const { requiresWin } = bend.about
+    if (requiresWin && !((records[requiresWin]?.won ?? 0) > 0))
+      return venueById(requiresWin) ?? null
+    return rungBefore(bend.about, records)
+  }
+
   const short = spendable < at.about.buyIn
-  const on = (
+  const name = late ? 'After hours' : 'The Ladder'
+  // What is in front of After hours, in the order to do it.
+  const shut = !late
+    ? null
+    : !((records.mainevent?.won ?? 0) > 0)
+      ? { href: '/game/ladder', label: 'Win The Main Event first' }
+      : !examPassed(exams, AFTER_HOURS_EXAM)
+        ? {
+            href: `/game/exam/${AFTER_HOURS_EXAM}`,
+            label: `Pass the ${examFor(AFTER_HOURS_EXAM)?.title} exam`,
+          }
+        : null
+  const on = shut ? (
+    <OnButton href={shut.href} locked>
+      {shut.label}
+    </OnButton>
+  ) : (
     <OnButton href={tablePagePath(at.about)}>
       {/* Less of it where large text leaves no room: the table's page says the
           price next. */}
@@ -68,12 +105,17 @@ export function LadderRoad() {
   )
 
   return (
-    <PageShell leading="back" fill>
+    <PageShell
+      leading="back"
+      backLabel={late ? 'The Ladder' : undefined}
+      onBack={late ? () => router.push('/game/ladder') : undefined}
+      fill
+    >
       <RoadLayout
         panel={
           <>
             <div>
-              <h1 className="text-2xl font-semibold tracking-tight">The Ladder</h1>
+              <h1 className="text-2xl font-semibold tracking-tight">{name}</h1>
               <div className="mt-1">
                 <RoadProgress done={stepsDone(bends)} of={steps.length} />
               </div>
@@ -89,7 +131,7 @@ export function LadderRoad() {
         }
         road={
           <Road
-            label="The Ladder"
+            label={name}
             bends={bends}
             standing={standing}
             walk={walk}
@@ -100,7 +142,9 @@ export function LadderRoad() {
             placeNote={(bend) => (
               <>
                 <span className="mt-0.5 text-xs tabular-nums text-muted-foreground">
-                  Buy-in {money(bend.about.buyIn)}
+                  {before(bend)
+                    ? `Win ${before(bend)?.name} first`
+                    : `Buy-in ${money(bend.about.buyIn)}`}
                 </span>
                 <MarkRow marks={marksFor(records[bend.id])} accent={bend.accent} />
               </>
@@ -108,16 +152,37 @@ export function LadderRoad() {
             header={
               <>
                 <div className="flex items-start justify-between gap-2">
-                  <TablesTabs on="ladder" className="min-w-0" oneRow />
-                  <ViewButton view="road" />
+                  {late ? (
+                    <p className="flex min-h-11 min-w-0 items-center gap-2 px-1 text-lg font-semibold tracking-tight">
+                      <Moon aria-hidden className="size-5 shrink-0 text-pip" />
+                      <span className="truncate">After hours</span>
+                    </p>
+                  ) : (
+                    <TablesTabs on="ladder" className="min-w-0" oneRow />
+                  )}
+                  {!late && <ViewButton view="road" />}
                 </div>
-                <h1 className="sr-only @4xl:hidden">The Ladder</h1>
-                <p
-                  aria-live="polite"
-                  className="mt-2 hidden truncate px-1 text-sm font-semibold @[18rem]:block"
-                >
-                  {view.title}
-                </p>
+                <h1 className="sr-only @4xl:hidden">{name}</h1>
+                <div className="mt-2 flex items-center justify-between gap-2">
+                  <p
+                    aria-live="polite"
+                    className="hidden min-w-0 truncate px-1 text-sm font-semibold @[18rem]:block"
+                  >
+                    {view.title}
+                  </p>
+                  <Link
+                    href={late ? '/game/ladder' : '/game/late'}
+                    onClick={() => sound.play('tap')}
+                    className="flex shrink-0 items-center gap-1.5 rounded-full bg-popover px-3 py-1.5 text-xs font-semibold shadow-md shadow-black/40 transition active:scale-95"
+                  >
+                    {late ? (
+                      <Sun aria-hidden className="size-3.5" />
+                    ) : (
+                      <Moon aria-hidden className="size-3.5 text-pip" />
+                    )}
+                    {late ? 'The Ladder' : 'After hours'}
+                  </Link>
+                </div>
               </>
             }
             footer={
@@ -130,9 +195,24 @@ export function LadderRoad() {
               </div>
             }
             end={
-              <p className="max-w-xs text-center text-sm text-muted-foreground text-balance">
-                The road stops here. So far nobody has complained about the walk.
-              </p>
+              late ? (
+                <p className="max-w-xs text-center text-sm text-muted-foreground text-balance">
+                  The sun comes up. Nobody mentions it.
+                </p>
+              ) : (
+                <Link
+                  href="/game/late"
+                  onClick={() => sound.play('tap')}
+                  className="flex max-w-xs flex-col items-center gap-2 rounded-3xl px-6 py-4 text-center transition hover:bg-foreground/[0.04]"
+                >
+                  <Moon aria-hidden className="size-8 text-pip" />
+                  <span className="text-xl font-semibold tracking-tight">After hours</span>
+                  <span className="text-sm text-muted-foreground text-balance">
+                    The same ten rooms, once the crowd has gone home. Sharper regulars, faster
+                    blinds.
+                  </span>
+                </Link>
+              )
             }
           />
         }

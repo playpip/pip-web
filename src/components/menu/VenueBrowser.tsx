@@ -7,7 +7,9 @@ import { sound } from '@/lib/sound'
 import { useMoney } from '@/lib/useMoney'
 import { useSpendableRoll } from '@/lib/useSpendableRoll'
 import { tablePagePath, venueTag, type Venue } from '@/config/venues'
+import { rungBefore } from '@/lib/sitDown'
 import { useEntitlement } from '@/store/entitlement'
+import { useProfile } from '@/store/profile'
 import { SectionScreen } from './SectionScreen'
 import { arrivedByTab, TablesTabs, type TablesTab } from './TablesTabs'
 import { VenueTile, type TileVM } from './venueCard'
@@ -59,12 +61,15 @@ export function VenueBrowser({
   // the other way round. A tile that unlocks is a pleasant surprise; a tile
   // that locks itself as you reach for it is a bug report.
   const member = useEntitlement()
+  const records = useProfile((s) => s.venueRecords)
 
   const models: TileVM[] = useMemo(
     () =>
       venues.map((venue, index) => {
         const locked = memberLocked(venue, member)
         const affordable = spendable >= venue.buyIn
+        // A rung opens once the one before it is won (lib/sitDown).
+        const before = rungBefore(venue, records)
         return {
           artId: venue.id,
           accent: venue.accent,
@@ -76,12 +81,14 @@ export function VenueBrowser({
           // Two locks, and the membership one comes first: telling a player
           // with 400 chips that a 3,000 member room needs 3,000 sends them off
           // to win chips that will not open it.
-          playable: !locked && affordable,
+          playable: !locked && !before && affordable,
           lockedReason: locked
             ? MEMBERS_ONLY_NOTE
-            : affordable
-              ? undefined
-              : `Need ${money(venue.buyIn)}`,
+            : before
+              ? `Win ${before.name} first`
+              : affordable
+                ? undefined
+                : `Need ${money(venue.buyIn)}`,
           // Marks the kind, not the lock — so it stays on once you have joined.
           premium: Boolean(venue.membersOnly),
           onOpen: () => {
@@ -90,7 +97,7 @@ export function VenueBrowser({
           },
         }
       }),
-    [venues, tiered, spendable, member, money, router],
+    [venues, tiered, spendable, member, money, router, records],
   )
 
   if (!ready) return <Splash />

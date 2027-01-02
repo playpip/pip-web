@@ -11,13 +11,14 @@
 //
 // Pure: no clock, no store, no React.
 
-import { THE_INVITATIONAL, type Venue, VENUES } from '@/config/venues'
+import { LATE_TABLES, THE_INVITATIONAL, type Venue, VENUES } from '@/config/venues'
 import type { DrillKindId } from '@/lib/drills/types'
 import { drillKind } from '@/config/drills'
 import { COURSE, type CourseLevel, type LessonId, lessonById } from '@/config/lessons'
+import { type ExamRecords, examFor, examPassed } from '@/lib/exams'
 import type { DrillRecord, VenueRecord } from '@/store/profile'
 
-export type StepKind = 'table' | 'win' | 'tour' | 'lesson' | 'drill'
+export type StepKind = 'table' | 'win' | 'tour' | 'lesson' | 'drill' | 'exam'
 
 export interface RoadStep {
   /** Unique on its road. */
@@ -104,7 +105,16 @@ type Records = Readonly<Record<string, VenueRecord | undefined>>
 export const LADDER_PLACES: readonly Venue[] = [...VENUES, THE_INVITATIONAL]
 
 export function ladderRoad(records: Records): Bend<Venue>[] {
-  return LADDER_PLACES.map((venue) => {
+  return roadPast(LADDER_PLACES, records)
+}
+
+/** After hours: the same ten rooms, late, as a road of their own. */
+export function lateRoad(records: Records): Bend<Venue>[] {
+  return roadPast(LATE_TABLES, records)
+}
+
+function roadPast(places: readonly Venue[], records: Records): Bend<Venue>[] {
+  return places.map((venue) => {
     const record = records[venue.id]
     const won = (record?.won ?? 0) > 0
     return {
@@ -113,7 +123,7 @@ export function ladderRoad(records: Records): Bend<Venue>[] {
       sub: '',
       accent: venue.accent,
       art: venue.id,
-      props: LADDER_PROPS[venue.id] ?? ['trees', 'lamp'],
+      props: LADDER_PROPS[venue.lateOf ?? venue.id] ?? ['trees', 'lamp'],
       about: venue,
       steps: LADDER_STEPS.map((step) => ({
         id: `${venue.id}:${step.id}`,
@@ -125,8 +135,9 @@ export function ladderRoad(records: Records): Bend<Venue>[] {
   })
 }
 
-/** Steps done on the ladder, for the end of a run to say how far it took you. */
-export const ladderSteps = (records: Records): number => stepsDone(ladderRoad(records))
+/** Steps done on both of the table roads, for the end of a run to say how far it took you. */
+export const ladderSteps = (records: Records): number =>
+  stepsDone(ladderRoad(records)) + stepsDone(lateRoad(records))
 
 /**
  * The accuracy a win needs for the third mark. In a sample of players' own wins
@@ -178,12 +189,14 @@ export const KNOWS_THE_TOUR_HANDS = 20
 /** What the tour is called in `profile.lessons`, beside the lessons' own ids. */
 export const TOUR_ID = 'tour'
 /** Most steps a bend holds before the road goes round another. */
-const BEND_STEPS = 4
+const BEND_STEPS = 5
 
 export type LearnItem =
   | { kind: 'tour' }
   | { kind: 'lesson'; id: LessonId }
   | { kind: 'drill'; id: DrillKindId }
+  /** The end of a level (lib/exams). */
+  | { kind: 'exam'; level: number }
 
 const LEARN_LOOK: Readonly<
   Record<number, { accent: string; props: readonly (readonly [string, string])[] }>
@@ -206,7 +219,8 @@ const RUN_ON_ART = ['chips', 'cards', 'books'] as const
 
 /**
  * A level's steps in the order to do them: the tour, then each lesson with the
- * practice it hands you into, and the drills no lesson leads to after the first.
+ * practice it hands you into, the drills no lesson leads to after the first, and
+ * its exam at the end.
  */
 export function learnItems(level: CourseLevel): LearnItem[] {
   const drills = level.items.flatMap((i) => (i.kind === 'drill' ? [i.id as DrillKindId] : []))
@@ -224,29 +238,37 @@ export function learnItems(level: CourseLevel): LearnItem[] {
   })
   const loose = drills.filter((id) => !led.has(id)).map((id): LearnItem => ({ kind: 'drill', id }))
   const tour: LearnItem[] = level.items.some((i) => i.kind === 'tour') ? [{ kind: 'tour' }] : []
-  return [...tour, ...(pairs[0] ?? []), ...loose, ...pairs.slice(1).flat()]
+  const exam: LearnItem[] = examFor(level.level) ? [{ kind: 'exam', level: level.level }] : []
+  return [...tour, ...(pairs[0] ?? []), ...loose, ...pairs.slice(1).flat(), ...exam]
 }
 
 export const learnItemId = (item: LearnItem): string =>
-  item.kind === 'tour' ? TOUR_ID : `${item.kind}:${item.id}`
+  item.kind === 'tour'
+    ? TOUR_ID
+    : item.kind === 'exam'
+      ? `exam:${item.level}`
+      : `${item.kind}:${item.id}`
 
 export interface LearnProgress {
   /** Lessons finished, and `TOUR_ID`. */
   lessons: readonly string[]
   drills: Readonly<Record<string, Pick<DrillRecord, 'answered'> | undefined>>
   handsPlayed: number
+  exams: ExamRecords
 }
 
 function learnDone(item: LearnItem, p: LearnProgress): boolean {
   if (item.kind === 'tour')
     return p.lessons.includes(TOUR_ID) || p.handsPlayed >= KNOWS_THE_TOUR_HANDS
   if (item.kind === 'lesson') return p.lessons.includes(item.id)
+  if (item.kind === 'exam') return examPassed(p.exams, item.level)
   return (p.drills[item.id]?.answered ?? 0) >= DRILL_STEP_ANSWERS
 }
 
 function learnLabel(item: LearnItem): string {
   if (item.kind === 'tour') return 'The tour'
   if (item.kind === 'lesson') return lessonById(item.id).title
+  if (item.kind === 'exam') return `${examFor(item.level)?.title}, the exam`
   const { title } = drillKind(item.id)
   // Two drills share their lesson's name, and side by side they need telling apart.
   const shared = COURSE.some((level) =>

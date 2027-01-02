@@ -15,7 +15,7 @@ enough to afford higher buy-ins.
 ## Stores
 
 ### `profile` (persisted — localStorage)
-Key: `pip.profile`, versioned (`PERSIST_VERSION`, currently **45**) with a `migrate` hook.
+Key: `pip.profile`, versioned (`PERSIST_VERSION`, currently **46**) with a `migrate` hook.
 - `created`, `name`, `avatar`, `roll` (bankroll), **`peakRoll`** (the Roll's milestone chips),
   `stats` (hands, showdowns, tournaments, biggest pot), **`rollHistory`** (Roll
   sampled at tournament results/cash-outs, capped ring buffer — feeds the stats
@@ -140,7 +140,8 @@ Three rules hold it in shape:
 - **Roll** = bankroll (play money). Always displayed as **chips** — never a fiat
   symbol (see docs/brand.md). Use the `useMoney()` hook (`src/lib/useMoney.ts`) to
   format any amount for display; never hardcode `.toLocaleString()` for money.
-- **Venues** unlock by affordability: playable when `roll >= venue.buyIn`. The Garage
+- **Venues** open one at a time: a rung needs the one before it won ([training.md](./training.md)) and
+  `roll >= venue.buyIn`. The Garage
   (buy-in 100) is the entry rung. Higher venues = higher buy-ins, blinds and prizes.
 - **Rank is the Pip Rating's band** (Novice to Master, `RATING_BANDS` in `lib/rating`) and
   nothing else (Will, 2026-12-23). The Roll had titles of its own, from `peakRoll`; what is

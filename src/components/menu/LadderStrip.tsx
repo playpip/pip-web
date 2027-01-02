@@ -25,7 +25,7 @@ import { cn } from '@/lib/utils'
  * grid is still one tap away, and now it is a page you go to on purpose rather
  * than the only way to find out where you stand.
  *
- * **Filled means won.** The ladder is gated by the Roll alone, so what you can
+ * **Filled means won.** Each rung asks for the one before it and the buy-in, so what you can
  * afford says what is open, never what you have done — the same line
  * `lib/challenge.ts` draws when it picks a band.
  *

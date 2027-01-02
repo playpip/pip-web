@@ -2,12 +2,13 @@
 -- default should be on"; docs/road.md, docs/social.md).
 --
 -- One more thing a profile can show, `road`: how many steps along each road a
--- player is, two whole numbers in `card` like the other shown values. It says
+-- player is, Webb's exams passed and the month's count, whole numbers in `card`
+-- like the other shown values. It says
 -- nothing about the Roll.
 --
 -- On by default, and switched on for the profiles there are, except for anybody
 -- who keeps out of search: they chose to be hard to find. The switch is "Your
--- place on the road" in Your profile. Nobody's place shows until their own app
+-- progress" in Your profile. Nobody's place shows until their own app
 -- has sent it, which the release that reads this does.
 --
 -- `my_friends()` gains one column and only for friends, never for a request

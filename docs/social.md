@@ -21,8 +21,8 @@ bio and picks what their profile shows.
   leaderboard starts hidden here too: out of search and showing nothing. **The Roll is
   private unless the player chooses to show them here** (this overrides the old rule, for
   profiles only; nobody at a table sees them). **Games** is on the same list: the profile's
-list of games, each one open to go through (docs/games.md). On by default. So is **Your place on the
-road** (since 2027-01-02): your face on your friends' ladder and Webb's road (docs/road.md). Only the shown values leave the device
+list of games, each one open to go through (docs/games.md). On by default. So is **Your progress**
+(since 2027-01-02): your face on your friends' roads, the month's skill and Webb's exams (docs/road.md). Only the shown values leave the device
   (`cardOf` in `src/lib/social/card.ts`). The rating is read from `ratings`, so it is the one
   number nobody can make up. The others come from the player's own device, like the rest of
   their profile.

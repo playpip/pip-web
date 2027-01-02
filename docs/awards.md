@@ -35,7 +35,7 @@ Unearned chips show as hollow outlines (the hatch pattern used for face-down car
 so the shelf reads as a collection with visible gaps — the pull is seeing what's
 missing, not a nag.
 
-## The set (96 chips)
+## The set (102 chips)
 
 ### Venue chips — one per rung and the Invitational, earned by **winning** the venue (11)
 

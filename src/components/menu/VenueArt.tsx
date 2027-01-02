@@ -308,11 +308,11 @@ function VenueScene({ id, accent, className }: { id: string; accent: string; cla
 
 /** The venue's painting, or undefined where it has none (a built table). */
 export function venueImage(id: string): string | undefined {
-  return VENUE_IMAGES[id]
+  return VENUE_IMAGES[id.replace(/^late-/, '')]
 }
 
 export function VenueArt({
-  id,
+  id: given,
   accent,
   className,
 }: {
@@ -320,6 +320,9 @@ export function VenueArt({
   accent: string
   className?: string
 }) {
+  // An After hours room is the same room with the lights down (config/venues).
+  const late = given.startsWith('late-')
+  const id = late ? given.slice('late-'.length) : given
   const image = VENUE_IMAGES[id]
   const ambience = AMBIENCE[id]
   const [status, setStatus] = useState<'loading' | 'loaded' | 'error'>('loading')
@@ -331,7 +334,13 @@ export function VenueArt({
   const showSkeleton = Boolean(image) && status === 'loading'
 
   return (
-    <div className={cn('relative overflow-hidden bg-[#0A0A0A]', className)}>
+    <div
+      className={cn(
+        'relative overflow-hidden bg-[#0A0A0A]',
+        late && 'brightness-75 hue-rotate-[28deg] saturate-75',
+        className,
+      )}
+    >
       {showScene && <VenueScene id={id} accent={accent} className="absolute inset-0 size-full" />}
       {showSkeleton && (
         // Accent-tinted so it reads on the always-dark stage in both themes.

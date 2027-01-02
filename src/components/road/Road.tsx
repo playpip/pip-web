@@ -338,7 +338,8 @@ export function Road<T>({
                         const [x, y] = roadAt(look, places[n])
                         // Done but not walked yet is still ahead of you.
                         const state = stateOf(n, step.done)
-                        const big = step.kind === 'win' || step.kind === 'lesson'
+                        const big =
+                          step.kind !== 'table' && step.kind !== 'drill' && step.kind !== 'tour'
                         const width = look.chip * (big ? 1.25 : 0.95)
                         return (
                           <li key={step.id} className="contents">

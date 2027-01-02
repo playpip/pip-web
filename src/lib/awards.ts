@@ -6,9 +6,11 @@
 import { THE_INVITATIONAL, VENUES, type Venue } from '@/config/venues'
 import { NICKNAMES, nicknameKeyFor } from '@/config/handNames'
 import { CHALLENGEABLE_CAST, isChallengeTable } from '@/lib/challenge'
+import { EXAMS, EXAM_PASS, EXAM_SIZE, examAward } from '@/lib/exams'
+import { MONTH_GOAL } from '@/lib/month'
 import type { Card } from '@/lib/poker/cards'
 
-export type AwardKind = 'venue' | 'hand' | 'moment' | 'nickname' | 'journey' | 'scalp'
+export type AwardKind = 'venue' | 'hand' | 'moment' | 'nickname' | 'journey' | 'scalp' | 'exam'
 
 export interface AwardDef {
   id: string
@@ -363,7 +365,26 @@ const journeyChips: AwardDef[] = [
     color: PIP,
     glyph: 'ALL',
   },
+  {
+    id: 'journey-month',
+    kind: 'journey',
+    name: 'The Long Month',
+    how: `Get the month's skill right ${MONTH_GOAL} times in one month`,
+    color: PIP,
+    glyph: String(MONTH_GOAL),
+  },
 ]
+
+/** Webb's exams, by level, in the level's own colour on his road (lib/road/steps). */
+const EXAM_COLOURS = ['#7c8cf0', '#4fb477', '#e0a458', '#d9534f', '#c049d4']
+const examChips: AwardDef[] = EXAMS.map((exam, i) => ({
+  id: examAward(exam.level),
+  kind: 'exam',
+  name: exam.title,
+  how: `Pass Webb's ${exam.title} exam, ${EXAM_PASS} of ${EXAM_SIZE}`,
+  color: EXAM_COLOURS[i],
+  glyph: `L${exam.level}`,
+}))
 
 export const AWARDS: readonly AwardDef[] = [
   ...venueChips,
@@ -372,6 +393,7 @@ export const AWARDS: readonly AwardDef[] = [
   ...nicknameChips,
   ...scalpChips,
   ...journeyChips,
+  ...examChips,
 ]
 
 /** The scalp collection, in cast order. The shelf renders it as one block. */

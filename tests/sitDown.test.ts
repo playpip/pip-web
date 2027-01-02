@@ -27,9 +27,11 @@ import {
   type SitDownInput,
 } from '@/lib/sitDown'
 import {
+  AFTER_HOURS_EXAM,
   ALL_VENUES,
   CHALLENGE_TABLES,
   KITCHEN_TABLE,
+  LATE_TABLES,
   RING_TABLES,
   SIDE_SHELF,
   SIDE_TABLES,
@@ -64,13 +66,19 @@ const player = (roll: number, escrow: Escrow | null = null): SitDownInput => ({
 })
 
 /**
- * The same player with the Main Event won, for the tests that sweep every table
- * and ask only about money: the Invitational asks for the win first
- * (tests/invitational.test.ts).
+ * The same player with every room won, by day and late, and the exam passed: for
+ * the tests that sweep every table and ask only about money. What those locks ask
+ * for has tests of its own (tests/training.test.ts, tests/invitational.test.ts).
  */
 const invited = (p: SitDownInput): SitDownInput => ({
   ...p,
-  venueRecords: { mainevent: { entered: 1, won: 1, bestFinish: 1, fastestWinHands: 20 } },
+  venueRecords: Object.fromEntries(
+    [...VENUES, ...LATE_TABLES].map((v) => [
+      v.id,
+      { entered: 1, won: 1, bestFinish: 1, fastestWinHands: 20 },
+    ]),
+  ),
+  exams: { [AFTER_HOURS_EXAM]: { best: 8, tries: 1, passed: '2027-01-02' } },
 })
 
 const heldBy = (deviceId: string, chips: number): Escrow => ({
@@ -170,7 +178,7 @@ test('an unaffordable challenge is refused for money, not for identity', (t) => 
 // it owes them.
 
 test('a member room is refused to a stranger and opened to a member', (t) => {
-  const rich = player(1_000_000)
+  const rich = invited(player(1_000_000))
   for (const venue of ALL_VENUES.filter((v) => v.membersOnly)) {
     t.is(
       refuseSitDown(venue, rich, A, STRANGER),
@@ -185,7 +193,7 @@ test('a member room is refused to a stranger and opened to a member', (t) => {
 // is a lie told to somebody whose Roll is fine, and the worst kind: they can act
 // on it. They go and win the buy-in and the room still says no.
 test('a member room refuses for the membership before it refuses for money', (t) => {
-  const skint = player(0)
+  const skint = invited(player(0))
   // The `custom` entry is excluded because it is not a table: it is the route
   // placeholder that lets a built table have somewhere to be played under the
   // static export, and its buy-in is 0, so there is no money refusal to put in

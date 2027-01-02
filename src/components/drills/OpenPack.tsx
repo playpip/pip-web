@@ -109,7 +109,7 @@ export function OpenPack({
       ) : (
         <>
           {allowed && <PackProgress results={results} onLesson={toLesson} />}
-          <Spot
+          <OpenSpot
             key={pack}
             kind={kind}
             allowed={allowed}
@@ -142,7 +142,7 @@ export function openFaces(drill: Drill): Partial<Record<SeatId, SeatFace>> {
   return faces
 }
 
-function Spot({
+export function OpenSpot({
   kind,
   allowed,
   answered,
@@ -152,6 +152,7 @@ function Spot({
   onRated,
   onAnswered,
   onFinished,
+  until = PACK_SIZE,
 }: {
   kind: DrillKind
   allowed: boolean
@@ -163,9 +164,11 @@ function Spot({
   onRated: (delta: number | null) => void
   onAnswered: (result: PackResult) => void
   onFinished: () => void
+  /** How many answers this run of spots stops at: fewer where an exam moves on (drills/ExamScreen). */
+  until?: number
 }) {
   const router = useRouter()
-  const last = answered >= PACK_SIZE
+  const last = answered >= until
   const record = useProfile((s) => s.drills[OPEN_PACK_ID])
   const recordDrill = useProfile((s) => s.recordDrill)
   const progress = record ?? emptyDrillRecord()
@@ -306,7 +309,11 @@ function Spot({
           />
         ) : grade ? (
           <NextButton
-            label={last ? 'See how you did' : `Next hand · ${answered + 1} of ${PACK_SIZE}`}
+            label={
+              answered >= PACK_SIZE
+                ? 'See how you did'
+                : `Next hand · ${answered + 1} of ${PACK_SIZE}`
+            }
             onClick={onward}
           />
         ) : (

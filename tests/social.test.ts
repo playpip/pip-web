@@ -111,6 +111,8 @@ const source = (): CardSource => ({
   venueRecords: { garage: { entered: 2, won: 1, bestFinish: 1, fastestWinHands: 20 } },
   lessons: ['tour'],
   drills: {},
+  exams: { 1: { best: 9, tries: 1, passed: '2027-01-02' } },
+  month: { month: '2027-01', right: 12 },
 })
 
 test('only what is shown leaves the device', (t) => {
@@ -127,9 +129,12 @@ test('only what is shown leaves the device', (t) => {
 })
 
 test('a place on the road is two counts, sent only when it is shown', (t) => {
-  t.deepEqual(cardOf(source(), ['road']), { road: { ladder: 5, learn: 1 } })
-  t.deepEqual(parseCard({ road: { ladder: 5, learn: 1, roll: 9 } }), {
-    road: { ladder: 5, learn: 1 },
+  const road5 = { ladder: 5, learn: 1, late: 0, exams: 1, month: { month: '2027-01', right: 12 } }
+  t.deepEqual(cardOf(source(), ['road']), { road: road5 })
+  t.deepEqual(parseCard({ road: { ...road5, roll: 9 } }), { road: road5 })
+  // From an app before the exams and the month: the two roads, and nothing made up.
+  t.deepEqual(parseCard({ road: { ladder: 5, learn: 1, month: 'x' } }), {
+    road: { ladder: 5, learn: 1, late: 0, exams: 0, month: null },
   })
   for (const bad of [{ ladder: 5 }, { ladder: -1, learn: 0 }, { ladder: 1.5, learn: 0 }, 'x', null])
     t.deepEqual(parseCard({ road: bad }), {})

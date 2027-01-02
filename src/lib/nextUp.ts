@@ -177,7 +177,7 @@ export interface LadderProgress {
  * above your game forever.
  *
  * Counts wins wherever they fall rather than the length of an unbroken run from
- * the bottom: skipping the Pub is a legitimate way up, and a strip that refused
+ * the bottom: until 2027 skipping the Pub was a legitimate way up, and a strip that refused
  * to credit it would read as the game losing track.
  */
 export function ladderProgress(

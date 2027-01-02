@@ -11,7 +11,7 @@
 //
 // Deterministic, like the paintings: a diff in a picture is a diff here.
 
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 const ROOT = path.resolve(import.meta.dirname, '../..')
@@ -1177,6 +1177,30 @@ for (const [k, f] of Object.entries(S)) {
     `<svg xmlns="http://www.w3.org/2000/svg" width="${w * 3}" height="${h * 3}" viewBox="${x} ${y} ${w} ${h}">${out.join('')}</svg>`,
   )
 }
+// After hours: the ladder's rooms with the lights down. Every colour goes two
+// fifths of the way to midnight except the ones that are lit, so the windows and
+// the lamps are what is left.
+const NIGHT = '#141a44'
+const LIT = new Set([WARM, IVORY, '#ffffff', '#fafafa'])
+const ROOMS = [
+  'garage',
+  'pub',
+  'poolhall',
+  'cardroom',
+  'casino',
+  'riverboat',
+  'penthouse',
+  'montecarlo',
+  'vegas',
+  'mainevent',
+]
+for (const name of ROOMS) {
+  const day = readFileSync(`${OUT}/${name}.svg`, 'utf-8')
+  const night = day.replace(/#[0-9a-fA-F]{6}/g, (c) => (LIT.has(c) ? c : mix(c, NIGHT, 0.42)))
+  writeFileSync(`${OUT}/late-${name}.svg`, night)
+  meta[`late-${name}`] = meta[name]
+}
+
 const sizes = Object.entries(meta)
   .map(([name, m]) => `  ${/^\w+$/.test(name) ? name : `'${name}'`}: [${m.join(', ')}],`)
   .join('\n')

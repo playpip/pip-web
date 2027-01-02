@@ -17,6 +17,7 @@ work. This file is the quick-start and the non-negotiables.
 | Copy / naming / tone | [docs/brand.md](./docs/brand.md) |
 | Venues / venue art | [docs/venues.md](./docs/venues.md) |
 | The roads (the ladder and Learn with Webb) | [docs/road.md](./docs/road.md) |
+| Exams, Webb's week, the month's skill, Fix it now, After hours, the locks | [docs/training.md](./docs/training.md) |
 | Blackjack | `src/lib/blackjack/` — its own engine, deliberately outside `src/lib/poker/` |
 | Coaching / review / the report | [docs/review.md](./docs/review.md) |
 | Anything paid / gated | [docs/membership.md](./docs/membership.md) |

@@ -18,7 +18,9 @@
 // only true of the sit-down path. A rebuy at a table already open here, or the
 // Chip Shop, spends `roll` and must keep reading it (see lib/useSpendableRoll).
 
-import { canAfford, freerollOpen, type Venue } from '@/config/venues'
+import { VENUES, canAfford, freerollOpen, type Venue } from '@/config/venues'
+import { type ExamRecords, examPassed } from '@/lib/exams'
+import type { VenueRecord } from '@/store/profile'
 import {
   currentChallenge,
   isChallengeTable,
@@ -45,6 +47,8 @@ export interface RollInput {
 export interface SitDownInput extends ChallengeInput, RollInput {
   /** What the player holds: a streak table opens only for an id in here. */
   owned?: readonly string[]
+  /** Webb's exams: After hours opens only with one passed. */
+  exams?: ExamRecords
 }
 
 /** Why the table said no. `null` from {@link refuseSitDown} means it said yes. */
@@ -55,6 +59,8 @@ export type SitDownRefusal =
   | 'members-only'
   | 'streak-locked'
   | 'not-invited'
+  | 'rung-locked'
+  | 'exam-first'
 
 /**
  * The Roll every question on this page is answered against.
@@ -64,6 +70,26 @@ export type SitDownRefusal =
  */
 export function rollToSitDownWith(p: RollInput, device: string): number {
   return spendableRoll(p.roll, p.escrow, device)
+}
+
+/**
+ * The rung somebody has to win before this one opens, or null when it is open
+ * (Will, 2027-01-02: each room opens once you have won the one before).
+ *
+ * **Nobody was shut out of a room they already had.** Until that day the Roll
+ * was the only gate, so there are players past a rung they never won. A rung is
+ * open to anybody who has sat at it, or at any above it, as well.
+ */
+export function rungBefore(
+  venue: Venue,
+  records: Readonly<Record<string, VenueRecord | undefined>>,
+): Venue | null {
+  const at = VENUES.findIndex((v) => v.id === venue.id)
+  if (at <= 0) return null
+  const before = VENUES[at - 1]
+  if ((records[before.id]?.won ?? 0) > 0) return null
+  const been = VENUES.slice(at).some((v) => (records[v.id]?.entered ?? 0) > 0)
+  return been ? null : before
 }
 
 /**
@@ -95,11 +121,13 @@ export function refuseSitDown(
   // "you cannot afford it" would be a lie told to a player whose Roll is fine.
   // It also keeps the buy-in off the screen for a table they cannot open.
   if (venue.membersOnly && !member) return 'members-only'
-  // The one lock that comes before the money: chips alone never open it, so
+  // The locks that come before the money: chips alone never open these, so
   // naming a price would send somebody off to win chips that will not.
+  if (rungBefore(venue, p.venueRecords)) return 'rung-locked'
   if (venue.requiresWin && !((p.venueRecords[venue.requiresWin]?.won ?? 0) > 0)) {
     return 'not-invited'
   }
+  if (venue.requiresExam && !examPassed(p.exams, venue.requiresExam)) return 'exam-first'
   const roll = rollToSitDownWith(p, device)
   if (!canAfford(venue, roll)) return 'cannot-afford'
   // The freeroll is a safety net, not a farm: only when you can't afford the

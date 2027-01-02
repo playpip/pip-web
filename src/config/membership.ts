@@ -431,6 +431,27 @@ export const MEMBERSHIP_FEATURES: readonly MembershipFeature[] = [
     needs: 'rating',
   },
   {
+    // Webb's week (Will, 2027-01-02, docs/training.md): the report's finding
+    // turned into something to do about it.
+    id: 'plan',
+    title: 'A plan from Webb, every week',
+    line: 'One thing to work on from your own games, and what to do about it.',
+    blurb:
+      'On Monday Webb picks the thing costing you most in your own games and sets three jobs: a lesson, twenty spots of practice and three tournaments to use it in. By Sunday he has counted how often it happened this week against before. Too few hands and he says so. Next Monday, something else.',
+    shipped: true,
+    place: { href: '/game/week', name: 'Webb’s week' },
+  },
+  {
+    // After hours (Will, 2027-01-02): LATE_TABLES in config/venues.
+    id: 'after-hours',
+    title: 'After hours',
+    line: 'The ladder’s ten rooms again, late, for players who have won it.',
+    blurb:
+      'Win The Main Event and pass Webb’s Tournaments exam, and the ladder’s ten rooms open again once the crowd has gone home. The regulars come from three rooms further up, the blinds climb faster, and the last four rooms seat eight. A road of its own, with its own steps and marks.',
+    shipped: true,
+    place: { href: '/game/late', name: 'After hours' },
+  },
+  {
     id: 'progress',
     title: 'A rating on every drill that prices a hand',
     line: 'Every paid drill keeps a rating that moves as you do.',

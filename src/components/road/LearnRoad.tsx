@@ -19,7 +19,9 @@ import { Sheet, SheetContent } from '@/components/ui/sheet'
 import { characterById } from '@/config/cast'
 import { canPlayDrill, drillKind, membershipForDrill } from '@/config/drills'
 import { guideBySlug } from '@/config/learn'
+import { included, membershipFor } from '@/config/membership'
 import { canTakeLesson, lessonById, membershipForLesson } from '@/config/lessons'
+import { EXAM_PASS, EXAM_SIZE, examFor } from '@/lib/exams'
 import {
   type Bend,
   DRILL_STEP_ANSWERS,
@@ -69,6 +71,18 @@ function wayTo(item: LearnItem, member: boolean, known: boolean): Way {
       locked,
     }
   }
+  if (item.kind === 'exam') {
+    const exam = examFor(item.level)
+    if (!exam) throw new Error(`No exam at level ${item.level}`)
+    const locked = known && !included(exam, member)
+    return {
+      title: `${exam.title}, the exam`,
+      line: `${exam.line} ${EXAM_SIZE} spots, ${EXAM_PASS} to pass.`,
+      href: locked ? membershipFor('lessons') : `/game/exam/${exam.level}`,
+      go: locked ? 'See the membership' : 'Sit the exam',
+      locked,
+    }
+  }
   const kind = drillKind(item.id)
   const locked = known && !canPlayDrill(kind, member)
   return {
@@ -90,9 +104,10 @@ export function LearnRoad() {
   const lessons = useProfile((s) => s.lessons)
   const drills = useProfile((s) => s.drills)
   const handsPlayed = useProfile((s) => s.stats.handsPlayed)
+  const exams = useProfile((s) => s.exams)
   const bends = useMemo(
-    () => learnRoad({ lessons, drills, handsPlayed }),
-    [lessons, drills, handsPlayed],
+    () => learnRoad({ lessons, drills, handsPlayed, exams }),
+    [lessons, drills, handsPlayed, exams],
   )
   const friends = useRoadFriends('learn')
   const steps = bends.flatMap((b) => b.steps)

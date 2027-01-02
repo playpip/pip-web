@@ -103,6 +103,10 @@ export interface Venue extends MembersOnly {
   streakUnlock?: string
   /** Opens only once this venue has been won. `refuseSitDown` checks it. */
   requiresWin?: string
+  /** Opens only once this level's exam has been passed too (lib/exams). */
+  requiresExam?: number
+  /** An After hours room: the ladder's own, late. Holds the id of the room it is. */
+  lateOf?: string
   /** The Welcome Table: a new player's first game, played once (onboarding). */
   welcome?: boolean
   /** The Daily's tier: the rating band that plays it (`dailyFor`). */
@@ -1458,6 +1462,7 @@ export const SIDE_SHELF: readonly TableFamily[] = [
  * for a free table.
  */
 export function featureForVenue(venue: Venue): string | null {
+  if (venue.lateOf) return 'after-hours'
   if (!venue.membersOnly) return null
   if (venue.id === CUSTOM_TABLE_ROUTE.id || venue.id === BOTS_ROUTE.id) return 'bots'
   if (DEEP_STACK_TABLES.some((room) => room.id === venue.id)) return 'rooms'
@@ -1600,8 +1605,63 @@ export const THE_INVITATIONAL: Venue = {
   ai: { tightness: 0.6, aggression: 0.75, bluff: 0.2, iterations: 1_800, skill: 1 },
 }
 
+/** What is said about each room once the crowd has gone home. */
+const LATE_LINES: Readonly<Record<string, string>> = {
+  garage: 'The friends went home. Somebody else did not.',
+  pub: 'Last orders was an hour ago.',
+  poolhall: 'The lights are off. The table is not.',
+  cardroom: 'The door is locked. You are on the right side of it.',
+  casino: 'The floor is closed. This is not the floor.',
+  riverboat: 'It left the dock at midnight.',
+  penthouse: 'The party ended. The game did not.',
+  montecarlo: 'The orchestra has packed up.',
+  vegas: 'It is always late here. Tonight it is later.',
+  mainevent: 'No crowd, no cameras, same cup.',
+}
+
+/** The level whose exam opens After hours (lib/exams): Tournaments. */
+export const AFTER_HOURS_EXAM = 4
+
+/** How many rungs up the regulars come from, late. */
+const LATE_STEP = 3
+
+/**
+ * After hours (docs/training.md; Will, 2027-01-02): the ladder's ten rooms
+ * again, once the Main Event is won and Webb's Tournaments exam is passed.
+ *
+ * - **Sharper regulars.** Each room plays the profile of the room three rungs
+ *   above it, and the last three the Main Event's, because skill 1 is the top of
+ *   the scale. What is harder there is the field and the clock.
+ * - **Faster blinds**: every five hands low down and every four from the Casino,
+ *   which is what the exam is about.
+ * - **Fuller tables at the top**: eight seats in the last four rooms.
+ * - The price is the room's own and the prize is a buy-in a chair, as by day.
+ *
+ * It comes with the membership, and the day's free member game sits at it like
+ * any other. **These are not rungs**: nothing that reads `VENUES` sees them, so
+ * the daily reward, a room's stakes and the lobby's strip are as they were.
+ */
+export const LATE_TABLES: readonly Venue[] = VENUES.map((room, i) => {
+  const seats = i >= VENUES.length - 4 ? 8 : room.seats
+  return {
+    ...room,
+    id: `late-${room.id}`,
+    lateOf: room.id,
+    name: `${room.name}, late`,
+    tagline: LATE_LINES[room.id],
+    seats,
+    prize: room.buyIn * seats,
+    handsPerLevel: i < 4 ? 5 : 4,
+    ai: VENUES[Math.min(VENUES.length - 1, i + LATE_STEP)].ai,
+    membersOnly: true,
+    requiresWin: i === 0 ? 'mainevent' : `late-${VENUES[i - 1].id}`,
+    requiresExam: AFTER_HOURS_EXAM,
+  }
+})
+
 export const ALL_VENUES: readonly Venue[] = [
   ...VENUES,
+  ...LATE_TABLES,
   ...SIDE_TABLES,
   ...RING_TABLES,
   ...CHALLENGE_TABLES,
@@ -1768,6 +1828,7 @@ export function cashOutValue(venue: Venue, stack: number): number {
 /** The tables with a page at `/game/table/<id>`. */
 export const TABLE_PAGE_VENUES: readonly Venue[] = [
   ...VENUES,
+  ...LATE_TABLES,
   ...CHALLENGE_TABLES,
   THE_DAILY,
   KITCHEN_TABLE,

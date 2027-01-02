@@ -21,6 +21,7 @@ import { ShopDialog } from './ShopDialog'
 import { ShopWant } from './ShopWant'
 import { BotsCard } from './BotsCard'
 import { CategoryCard } from './CategoryCard'
+import { TrainingCards } from '@/components/training/TrainingCards'
 import { LadderStrip } from './LadderStrip'
 import { NextUpCard } from './NextUpCard'
 import { ResumeTableCard } from './ResumeTableCard'
@@ -225,6 +226,9 @@ export function Home() {
           </div>
           <LadderStrip delay={0.15} />
         </div>
+
+        {/* What to work on: Webb's week and the month's skill (docs/training.md). */}
+        <TrainingCards delay={0.17} />
 
         {/* The one place the lobby says the membership exists: under the
             Ladder, the way the account offer sits under the Roll. */}

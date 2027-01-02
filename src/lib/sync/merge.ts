@@ -33,6 +33,9 @@ import { mergeRatings } from '@/lib/rating/local'
 import { mergeBests, mergeFreeRounds } from '@/lib/quick/rounds'
 import { mergeChipmas } from '@/lib/chipmas'
 import { mergeRewards } from '@/lib/dailyReward'
+import { mergeExams } from '@/lib/exams'
+import { mergeMonth } from '@/lib/month'
+import { mergePlan } from '@/lib/plan'
 import { mergeLoans } from '@/lib/loans'
 import { STARTING_ROLL } from '@/config/venues'
 import { hasPlaceholderName } from '@/lib/newPlayer'
@@ -139,6 +142,16 @@ export function mergeProfiles(local: ProfileData, remote: ProfileData, side: Sid
     drills: mergeDrills(local.drills, remote.drills),
     // A lesson finished on either device is finished. `??`: a copy from before v45.
     lessons: Array.from(new Set([...(local.lessons ?? []), ...(remote.lessons ?? [])])),
+    // An exam passed on either device is passed.
+    exams: mergeExams(local.exams, remote.exams),
+    // The day's free fix stays spent, like the day's free game.
+    fixedOn:
+      [local.fixedOn, remote.fixedOn]
+        .filter((d): d is string => Boolean(d))
+        .sort()
+        .at(-1) ?? null,
+    plan: mergePlan(local.plan, remote.plan),
+    month: mergeMonth(local.month, remote.month),
 
     // Onboarding is one-way: if either device says you're a player, you are.
     created: local.created || remote.created,
@@ -292,7 +305,9 @@ export function isPristine(p: ProfileData): boolean {
     // in on that device adopts the account's row and the rating is gone.
     Object.keys(p.drills ?? {}).length === 0 &&
     // So is a lesson, for the same reason.
-    (p.lessons ?? []).length === 0
+    (p.lessons ?? []).length === 0 &&
+    Object.keys(p.exams ?? {}).length === 0 &&
+    (p.fixedOn ?? null) === null
   )
 }
 
@@ -534,6 +549,10 @@ function pickUnhandled(winner: ProfileData, loser: ProfileData): Partial<Profile
     'challengesPlayed',
     'drills',
     'lessons',
+    'exams',
+    'fixedOn',
+    'plan',
+    'month',
     'escrow',
   ])
   const out: Record<string, unknown> = {}

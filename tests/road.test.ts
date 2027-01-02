@@ -34,7 +34,7 @@ const record = (r: Partial<VenueRecord> = {}): VenueRecord => ({
   fastestWinHands: null,
   ...r,
 })
-const nobody = { lessons: [], drills: {}, handsPlayed: 0 }
+const nobody = { lessons: [], drills: {}, handsPlayed: 0, exams: {} }
 
 test('the ladder is every rung, five steps each, and starts at the first', (t) => {
   const road = ladderRoad({})
@@ -79,7 +79,7 @@ test('the marks: a win, three wins, and a sharp one', (t) => {
   t.deepEqual(done(record({ won: 1, bestAccuracy: MARK_ACCURACY })), [true, false, true])
 })
 
-test("Webb's road has every lesson, drill and tour of the course, once", (t) => {
+test("Webb's road has every lesson, drill and tour of the course, once, and the exams", (t) => {
   const ids = learnRoad(nobody).flatMap((b) => b.about.items.map(learnItemId))
   t.is(new Set(ids).size, ids.length)
   const course = COURSE.flatMap((level) =>
@@ -91,7 +91,10 @@ test("Webb's road has every lesson, drill and tour of the course, once", (t) => 
           : [],
     ),
   )
-  t.deepEqual([...ids].sort(), [...course].sort())
+  const exams = COURSE.map((level) => `exam:${level.level}`)
+  t.deepEqual([...ids].sort(), [...course, ...exams].sort())
+  // An exam is the last thing in its level.
+  for (const level of COURSE) t.is(learnItems(level).at(-1)?.kind, 'exam')
   // Nothing unbuilt, and nothing to read, is a step.
   for (const level of COURSE) t.true(learnItems(level).length > 0, `level ${level.level}`)
 })
@@ -100,7 +103,7 @@ test('no two steps of a road say the same thing side by side, or hold up a bend 
   const road = learnRoad(nobody)
   const labels = road.flatMap((b) => b.steps.map((s) => s.label))
   t.is(new Set(labels).size, labels.length)
-  for (const bend of road) t.true(bend.steps.length >= 2 && bend.steps.length <= 4, bend.id)
+  for (const bend of road) t.true(bend.steps.length >= 2 && bend.steps.length <= 5, bend.id)
   // One title a level: a level that runs on does not say its name twice.
   t.is(road.filter((b) => b.title).length, COURSE.length)
 })
