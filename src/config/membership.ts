@@ -486,7 +486,7 @@ export const MEMBERSHIP_FEATURES: readonly MembershipFeature[] = [
     title: 'Double daily rewards',
     line: 'Twice the chips, every day you come back.',
     blurb:
-      'Come back each day and claim chips counted in buy-ins at your table: one on day 1, three by day 7, and three every day after that while the streak lasts. Members get double, so six buy-ins a day once the week is done. The streak items and the Regulars’ Table are the same for everybody.',
+      'Come back each day and claim chips counted in buy-ins at the last table you beat on the ladder: one on day 1, three by day 7, and three every day after that while the streak lasts. Members get double, so six buy-ins a day once the week is done. The streak items and the Regulars’ Table are the same for everybody.',
     shipped: true,
   },
 ]

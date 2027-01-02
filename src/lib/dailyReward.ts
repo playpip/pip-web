@@ -7,10 +7,12 @@
 // again at day 1; items already earned stay yours.
 //
 // **The ladder** is seven days that repeat, measured in buy-ins at your table:
-// the lowest rung of the ladder you have not won yet (Will, 2026-10-25: a
-// reward has to be at least enough to sit down at your level). Day 1 is one
-// buy-in, day 7 is three. So 100 chips at the Garage and a million at the Main
-// Event mean the same thing: a seat, and then some. **Past the first week the
+// the last rung of the ladder you have beaten, one below the one you are trying
+// to beat (Will, 2027-01-02). It was the rung you had not won yet, which handed
+// over a free go at it every day, so turning up was enough to clear the ladder.
+// Now a claim is always a seat somewhere you have won, and the next rung is
+// reached by winning there or by keeping the streak. Day 1 is one buy-in, day 7
+// is three. **Past the first week the
 // top rate holds** (Will, 2026-10-25): every day of a streak longer than seven
 // pays day 7's reward, so a long streak is always worth more than starting one.
 //
@@ -169,16 +171,17 @@ export function pickChoices(streakDay: number, owned: readonly string[] = []): S
 }
 
 /**
- * The table at your level: the lowest ladder rung you have not won, or the top
- * rung once you have won them all. Its buy-in is what the reward is counted in.
+ * The last table you have beaten: the rung below the lowest one you have not
+ * won, so the top rung once you have won them all, and the Garage until you have
+ * won it. Its buy-in is what the reward is counted in.
  */
 export function yourTable(venueRecords: Readonly<Record<string, { won?: number } | undefined>>): {
   id: string
   name: string
   buyIn: number
 } {
-  const venue =
-    VENUES.find((v) => (venueRecords[v.id]?.won ?? 0) === 0) ?? VENUES[VENUES.length - 1]
+  const next = VENUES.findIndex((v) => (venueRecords[v.id]?.won ?? 0) === 0)
+  const venue = VENUES[next === -1 ? VENUES.length - 1 : Math.max(0, next - 1)]
   return { id: venue.id, name: venue.name, buyIn: venue.buyIn }
 }
 

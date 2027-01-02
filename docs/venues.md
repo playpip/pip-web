@@ -35,8 +35,8 @@ Event** (`requiresWin`, refused as `not-invited` in `lib/sitDown.ts` before the 
 about). It sits at the end of the ladder page, locked, for everybody, and Home's Next up offers
 it once every rung is won.
 
-**It is not rung 11, and must not become one.** The daily reward pays in buy-ins at the lowest
-rung not yet won and holds at the top rung after that (`yourTable`), so a 10M rung would give
+**It is not rung 11, and must not become one.** The daily reward pays in buy-ins at the last
+rung beaten, which is the top one once all are (`yourTable`), so a 10M rung would give
 everyone who had cleared the ladder 10M or more free chips a day. Multiplayer stakes and Play
 Bots read their prices off `VENUES` too. `tests/invitational.test.ts` holds it off the ladder.
 

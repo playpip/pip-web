@@ -11,11 +11,15 @@ a retention feature, and the one place Pip hands out chips for turning up.
 
 - **One flame.** Claiming counts the day for the streak (`lib/streak`), the same as playing a
   hand. The streak is days you showed up.
-- **Counted in buy-ins at your table**, the lowest ladder rung you have not won yet (the Main
-  Event once you have won them all). Day 1 is always at least a seat there (Will, 2026-10-25:
-  "it needs to be at least enough to get to a table relative to your level").
+- **Counted in buy-ins at the last table you beat** (`yourTable`): the rung below the lowest one
+  you have not won, the Garage until you have won it, the Main Event once you have won them all.
+  Day 1 is always a seat there.
+  - Changed on 2027-01-02 (Will). It was the lowest rung not yet won ("at least enough to get to
+    a table relative to your level", 2026-10-25), which paid for a free go at the next rung every
+    day. A rough simulation at the win rates players were getting, three games a day, cleared
+    the ladder in a median of 21 days on the old rule and 43 on this one.
 - **A seven-day ladder:** 1 / 1.25 / 1.5 / 1.75 / 2 / 2.5 / 3 buy-ins. A brand-new player gets
-  100 on day 1 and 300 on day 7; someone climbing toward the Main Event gets a million on day 1.
+  100 on day 1 and 300 on day 7; someone climbing toward the Main Event gets 300,000 on day 1.
 - **Past the first week the top rate holds** (Will, 2026-10-25): every day after day 7 pays three
   buy-ins, so a long streak is always worth more than starting one.
 - **Miss a day and it goes back to day 1.** Earned items stay yours.
@@ -121,7 +125,7 @@ second lock.
   A missed day pushes the player back: miss the second day and the third pays reward 2. The
   window still closes on its date, so each missed day costs a reward off the top end, and only
   twelve claims in twelve days reaches reward 12 (Will, 2026-12-15).
-- **The extra is in buy-ins at your table** (`CHIPMAS_EXTRA`): 0.5, 0.5, 0.75, 0.75, 1, 1,
+- **The extra is in buy-ins at the same table as the reward** (`CHIPMAS_EXTRA`): 0.5, 0.5, 0.75, 0.75, 1, 1,
   1.25, 1.5, 1.75, 2, 2.5, 3. Sixteen and a half buy-ins over the twelve days, on top of the
   ladder. Members double it with the rest. The ticket's first sketch was a flat 20 and 30
   chips, which would have meant nothing beside a day 1 that already pays a buy-in.

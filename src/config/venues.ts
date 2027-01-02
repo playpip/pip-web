@@ -1575,8 +1575,8 @@ export const REGULARS_TABLE: Venue = {
  * it (Will, 2026-12-23: "a super exclusive table above the main event").
  *
  * **It is past the ladder, not on it, and that is about chips.** The daily
- * reward pays in buy-ins at your lowest unwon rung (`yourTable`, lib/dailyReward)
- * and holds at the top one once the ladder is cleared. An eleventh rung at this
+ * reward pays in buy-ins at the last rung you have beaten (`yourTable`,
+ * lib/dailyReward), which is the top one once the ladder is cleared. An eleventh rung at this
  * price would hand every player who had cleared the ladder ten million free
  * chips a day, and a member twenty. The same goes for a room's stakes and Play
  * Bots', which read their prices off `VENUES`.

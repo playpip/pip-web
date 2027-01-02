@@ -431,6 +431,10 @@ test("the email's ladder is the app's, and finds the same table", (t) => {
   const records = { garage: { won: 2 }, pub: { won: 1 } }
   t.is(tableBuyIn(records), yourTable(records).buyIn)
   t.is(tableBuyIn(null), yourTable({}).buyIn)
+  for (let n = 0; n <= VENUES.length; n++) {
+    const won = Object.fromEntries(VENUES.slice(0, n).map((v) => [v.id, { won: 1 }]))
+    t.is(tableBuyIn(won), yourTable(won).buyIn, `${n} won`)
+  }
 })
 
 test('the email names the same streak items on the same days as the app', (t) => {

@@ -33,9 +33,18 @@ test('ladderDay repeats every seven days', (t) => {
   t.deepEqual([1, 2, 7, 8, 14, 15, 30].map(ladderDay), [1, 2, 7, 1, 7, 1, 2])
 })
 
-test('your table is the lowest rung not yet won, or the top once all are', (t) => {
+test('your table is the last rung beaten: the Garage to begin with, the top once all are', (t) => {
   t.is(yourTable({}).id, 'garage')
-  t.is(yourTable({ garage: { won: 1 }, pub: { won: 0 } }).id, 'pub')
+  t.is(yourTable({ garage: { won: 1 }, pub: { won: 0 } }).id, 'garage')
+  // Every rung: having won all below it, the reward is counted in the one just beaten.
+  for (let next = 1; next < VENUES.length; next++) {
+    const won = Object.fromEntries(VENUES.slice(0, next).map((v) => [v.id, { won: 1 }]))
+    t.is(yourTable(won).id, VENUES[next - 1].id)
+    // So a day 1 claim never pays for a go at the next one.
+    t.true(rewardFor(1, yourTable(won).buyIn, false).chips < VENUES[next].buyIn)
+  }
+  // A rung won out of order does not lift it past the first gap.
+  t.is(yourTable({ garage: { won: 1 }, mainevent: { won: 1 } }).id, 'garage')
   const all = Object.fromEntries(VENUES.map((v) => [v.id, { won: 1 }]))
   t.is(yourTable(all).id, VENUES[VENUES.length - 1].id)
 })
