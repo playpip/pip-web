@@ -109,13 +109,54 @@ code is the lossless option for everything.
 ## Offline (the service worker)
 
 The whole game is client-side, so after the first visit Pip is fully playable
-offline. `public/sw.js` is a small, hand-rolled shell — no build-tool coupling:
+offline, including tables, drills and lessons the player has never opened.
+`public/sw.js` is a small, hand-rolled shell — no build-tool coupling:
 
-- **Navigations:** network-first, falling back to the cached shell (`/`) offline.
+- **Install:** the worker fetches the **precache list**, the app's routes and
+  assets (below).
+- **Navigations:** network-first, falling back to that page's cached copy offline,
+  and to the shell (`/`) for a page this device has never held.
+- **Route payloads** (`<route>.txt`, what Next's router fetches to move between
+  screens): network-first, falling back to the cached copy.
 - **Hashed/static assets** (`/_next/static`, icons, venue art): cache-first.
 - **Everything else:** straight to the network.
 - **404s are never cached** (the `response.ok` guards), so a deploy-window 404 can't
   become an asset forever.
+
+### The precache list
+
+Caching only what a player has already loaded leaves a hole exactly where it hurts:
+the venue they first sit down at on a plane. So the worker fetches the app up front.
+
+`scripts/precache-list.mjs` chooses the files and `scripts/stamp-sw.mjs` writes the
+list into `out/sw.js` after `next build` (chunk names are hashed per build, so it
+cannot be written by hand). `pnpm build` prints the count and size; it is about 540
+files and 21 MB on the device, roughly half that to download (measured 2027-01-02).
+
+- **In:** every app route (`/`, `/game/**`, `/play/**`, `/hand`, `/daily`, `/stats`,
+  `/settings`, `/tutorial`, `/welcome`, `/membership`, `/credits`) as its page and its
+  one route payload; all of `/_next/static`; venue, menu and badge art.
+- **Out:** the blog, the guides and the marketing pages, the store screenshots and
+  the landing video. They stay cache-on-visit. A first visit should not download
+  them unasked, and nobody needs them at a table.
+- **Also out:** the per-segment prefetch payloads (`<route>/__next.*.txt`). They
+  repeat `<route>.txt` in pieces; offline a prefetch simply misses and the router
+  fetches the one payload that is cached.
+
+A new app route needs its prefix added to `APP_ROUTES` in `precache-list.mjs`, or it
+works offline only once visited.
+
+Three properties worth keeping:
+
+- **It can't fail the install.** Only the shell is required, as before. A file that
+  doesn't arrive is skipped, so a worker with gaps still installs.
+- **It resumes.** A run skips what the cache already holds, and every app open
+  checks for gaps, so a first visit that was closed early finishes on the next one.
+- **An update is whole before it is offered.** The install waits for the list, so
+  "new version → Reload" appears once the new build is fully on the device.
+
+Network features stay network features offline: multiplayer, sync (it retries on
+reconnect, see [sync.md](./sync.md)), the leaderboard and checkout.
 
 The worker is registered in production only, from `useServiceWorkerUpdate`
 (see [development.md](./development.md#versioning--cache-busting) for the update flow

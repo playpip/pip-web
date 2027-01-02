@@ -94,8 +94,8 @@ src/
   types/pokersolver.d.ts    # ambient types for the CJS pokersolver module
 
 tests/                      # AVA specs for the engine + a deck helper
-scripts/                    # sim.ts, test.sh, stamp-sw.mjs (stamps the SW cache with the git SHA)
-public/sw.js                # hand-rolled offline service worker (cache name stamped at build)
+scripts/                    # sim.ts, test.sh, stamp-sw.mjs (stamps the SW cache name and precache list)
+public/sw.js                # hand-rolled offline service worker (cache name + precache list stamped at build)
 public/venues/              # generated venue art (garage.jpg … mainevent.jpg)
 ```
 
@@ -139,7 +139,8 @@ choreography (timers, sounds, transitions) on top.
   across devices with no account via a shared backup envelope (file / copyable code /
   QR deep link). See [data-and-offline.md](./data-and-offline.md).
 - **Offline PWA + self-update.** A small hand-rolled service worker (`public/sw.js`)
-  makes the app playable offline after first visit. Its cache name is stamped with
+  precaches the app's routes and assets, so it is playable offline after first visit,
+  unvisited tables included. Its cache name is stamped with
   the git SHA at build (`scripts/stamp-sw.mjs`) so every deploy busts the cache; a new
   version waits for the player's next move between screens (or a Reload prompt after a
   minute on one screen) rather than swapping under them. See
