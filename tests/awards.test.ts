@@ -34,14 +34,14 @@ const ids = (ctx: AwardContext, owned: Record<string, number> = {}) =>
 const showdownWin = (name: string, description: string, over: Partial<AwardContext> = {}) =>
   baseCtx({ heroWon: true, showdown: true, heroHand: { name, description }, ...over })
 
-test('the set has 96 chips with unique ids', (t) => {
-  t.is(AWARDS.length, 96)
-  t.is(new Set(AWARDS.map((a) => a.id)).size, 96)
+test('the set has 98 chips with unique ids', (t) => {
+  t.is(AWARDS.length, 98)
+  t.is(new Set(AWARDS.map((a) => a.id)).size, 98)
   t.is(AWARDS.filter((a) => a.kind === 'venue').length, 11)
   t.is(AWARDS.filter((a) => a.kind === 'hand').length, 7)
   t.is(AWARDS.filter((a) => a.kind === 'moment').length, 7)
   t.is(AWARDS.filter((a) => a.kind === 'nickname').length, 33)
-  t.is(AWARDS.filter((a) => a.kind === 'scalp').length, 26)
+  t.is(AWARDS.filter((a) => a.kind === 'scalp').length, 28)
   t.is(AWARDS.filter((a) => a.kind === 'journey').length, 12)
   t.truthy(awardById('venue-garage'))
   t.truthy(awardById('nickname-QQ'))

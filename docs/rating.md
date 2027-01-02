@@ -504,7 +504,7 @@ things to make people look at it and covet it. Like chess.com").
   turn (`pnpm rating-calibrate --bots`), 500 or 600 hands against each, over two to six seeds
   pooled by the blinds at stake. The bots near the top or near a level's edge had the most.
   A single seed swings by 150 or so and by 400 at the top, so two bots a hundred apart up
-  there are not reliably in order. One yardstick for all forty, so the numbers compare with
+  there are not reliably in order. One yardstick for all forty-two, so the numbers compare with
   each other; they are not a ladder table's number at the same skill, which was measured
   against its own players at its own size. Your own rating counts at Play Bots, at a friendly
   table too: it grades decisions, and those are as real there.

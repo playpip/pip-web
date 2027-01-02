@@ -347,7 +347,7 @@ export const MEMBERSHIP_FEATURES: readonly MembershipFeature[] = [
     title: 'Every bot, at a table you set up',
     line: 'Beginner to advanced, each with a rating.',
     blurb:
-      'Forty players from beginner to advanced, each showing the Pip Rating they play at. Pick one and play them one-on-one, or fill a table with up to seven, for chips or for nothing. Six of them are free for everyone, with some at every level; the membership opens the rest, and the table settings with them: deeper stacks, faster or slower blinds, and a bounty on every head.',
+      'Forty-two players from beginner to advanced, each showing the Pip Rating they play at. Pick one and play them one-on-one, or fill a table with up to seven, for chips or for nothing. Six of them are free for everyone, with some at every level; the membership opens the rest, and the table settings with them: deeper stacks, faster or slower blinds, and a bounty on every head.',
     shipped: true,
     place: { href: '/game/bots', name: 'the bots' },
   },

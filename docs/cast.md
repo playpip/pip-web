@@ -32,6 +32,10 @@ Each `Character` in `src/config/cast.ts`:
   rooms; Maud keeps the Regulars' Table, which a 21-day streak opens (docs/daily-reward.md).
   Pinned characters never wander. Fourteen more are pinned to Play Bots (`only: ['bots']`,
   below), so the ladder's rosters, the Daily's draw and the scalp shelf stay as they were.
+- **`home`** — a local: of the venues in their bands, the only ones they play. A
+  room's roster is its locals plus everybody in the band who travels, so a local
+  shares the table (unlike `only`) and is a regular like any other, challengeable
+  and with a career record. See "The high tables" below.
 - **`delta`**: nudges (±0.2 max) over the venue's `AiProfile`
   (tightness / aggression / bluff). **The venue owns difficulty** — `skill` and
   `iterations` are never touched, so the ladder curve is exactly as tuned.
@@ -79,7 +83,7 @@ plays it whoever else is at the table (`Venue.seatAi`, read first by `profileFor
 reads the seat's skill there, not the table's). They have no quiet or loud nights: a bot is
 the game its rating was measured on.
 
-- **The roster is 40**: the 26 who roam the ladder and 14 who sit only here, eight of them
+- **The roster is 42**: the 28 who roam the ladder and 14 who sit only here, eight of them
   beginners, because the ladder's softest room starts at about 600. Everyone keeps the
   `delta` and `habit` their bio describes.
 - **The rating on the card is measured, never typed.** `pnpm rating-calibrate --bots` plays
@@ -168,6 +172,17 @@ Difficulty did not move: over 400 tournaments a room the same proxy player won 2
 of 1,600 before and 244 after (`pnpm sim penthouse montecarlo vegas mainevent --cast
 --n 400`), inside the noise of about 21 either way. Vegas, the one room that moved
 on that seed, was 187 of 1,200 before and 177 after over three seeds.
+
+Two **locals** joined on 2027-01-02 (`home`), for habits the mid tables have and the
+top rooms lacked: Odile, who calls, at the Penthouse, and Anneliese, who barrels, at
+the Penthouse and Monte Carlo. A room's soft spot is a local, never somebody who
+travels, so Vegas and the Main Event seat exactly who they did. Both show in the
+cards (`pnpm persona-stats penthouse --table-ai`, 19,980 hands): Odile folds to a
+c-bet 29.8% of the time against the control's 51.9% (z -6.5), and Anneliese bets the
+turn again 83.1% against 56.6% (z +4.5). Over three seeds of 400 tournaments a room
+the proxy player won 172 of 1,200 at the Penthouse before and 186 after, and 162 and
+167 at Monte Carlo, inside the noise of about 17 a room; Vegas and the Main Event
+were identical, tournament for tournament.
 
 ## The challenge line
 
