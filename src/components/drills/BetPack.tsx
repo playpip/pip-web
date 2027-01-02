@@ -133,7 +133,7 @@ export function BetPack({
       ) : (
         <>
           {allowed && <PackProgress results={results} onLesson={() => setPhase('lesson')} />}
-          <Spot
+          <BetSpot
             key={pack}
             kind={kind}
             allowed={allowed}
@@ -154,7 +154,7 @@ export function BetPack({
   )
 }
 
-function Spot({
+export function BetSpot({
   kind,
   allowed,
   answered,
@@ -164,6 +164,7 @@ function Spot({
   onRated,
   onAnswered,
   onFinished,
+  until = PACK_SIZE,
 }: {
   kind: DrillKind
   allowed: boolean
@@ -174,9 +175,11 @@ function Spot({
   onRated: (delta: number | null) => void
   onAnswered: (result: PackResult) => void
   onFinished: () => void
+  /** How many answers this run of spots stops at: fewer where an exam moves on (drills/ExamScreen). */
+  until?: number
 }) {
   const router = useRouter()
-  const last = answered >= PACK_SIZE
+  const last = answered >= until
   const id = kind.id
   const record = useProfile((s) => s.drills[id])
   const recordDrill = useProfile((s) => s.recordDrill)
@@ -348,7 +351,11 @@ function Spot({
           />
         ) : grade ? (
           <NextButton
-            label={last ? 'See how you did' : `Next spot · ${answered + 1} of ${PACK_SIZE}`}
+            label={
+              answered >= PACK_SIZE
+                ? 'See how you did'
+                : `Next spot · ${answered + 1} of ${PACK_SIZE}`
+            }
             onClick={onward}
           />
         ) : (

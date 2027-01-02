@@ -270,18 +270,24 @@ const PICK_FIVE = 'which-five-play'
  * a window, not a sample, and there is no counter anywhere near it (see
  * docs/membership.md on what a gated surface may be).
  */
-function Run({
+export function Run({
   kind,
   allowed,
   run,
   setRun,
   onRated,
+  onAnswered,
+  next,
 }: {
   kind: DrillKind
   allowed: boolean
   run: number
   setRun: (run: number) => void
   onRated: (delta: number | null) => void
+  /** Each answer, for a run that is counted somewhere else (ExamScreen). */
+  onAnswered?: (correct: boolean) => void
+  /** The way on after an answer, when it is not simply the next spot: its label, and where it goes, or null to deal. */
+  next?: { label: string; finish: (() => void) | null }
 }) {
   const router = useRouter()
   const record = useProfile((s) => s.drills[kind.id])
@@ -353,8 +359,10 @@ function Run({
       recordDrill(kind.id, result.correct, result.difficulty, next, drill.settledBy)
       onRated(useProfile.getState().drills[kind.id].rating - was)
       sound.play(result.correct ? 'win' : 'fold')
+      onAnswered?.(result.correct)
     },
     [
+      onAnswered,
       drill,
       picked,
       run,
@@ -368,13 +376,18 @@ function Run({
     ],
   )
 
+  const finish = next?.finish ?? null
   const another = useCallback(() => {
+    if (finish) {
+      finish()
+      return
+    }
     setPicked(null)
     setBestBefore(null)
     onRated(null)
     setDrill(nextDrill(kind.id, randomSeed(), aim()))
     sound.play('deal')
-  }, [kind.id, aim, onRated])
+  }, [kind.id, aim, onRated, finish])
 
   const five = usePickFive({ drill, settled: settled || !allowed, onFive: pick })
 
@@ -511,7 +524,7 @@ function Run({
             onJoin={() => router.push(membershipForDrill(kind.id))}
           />
         ) : settled ? (
-          <NextButton label="Next hand" onClick={another} />
+          <NextButton label={next?.label ?? 'Next hand'} onClick={another} />
         ) : isPickFive ? (
           <PickCounter left={five.left} />
         ) : barChoices.length > 0 ? (

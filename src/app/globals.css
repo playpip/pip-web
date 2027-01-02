@@ -490,3 +490,32 @@ html[data-pip-app] [data-shell][data-tabs] > main {
 html[data-pip-app] [data-shell="tight"] > main {
   padding-top: 1.75rem;
 }
+/* A road (PageShell's `fill`) scrolls inside itself, so its <main> does none
+   of the above. */
+html[data-pip-app] [data-shell][data-fill] > main {
+  overflow: hidden;
+  padding: 0;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+/* --- the roads (components/road) ------------------------------------------- */
+.road-scroll {
+  scrollbar-width: none;
+}
+.road-scroll::-webkit-scrollbar {
+  display: none;
+}
+@keyframes road-bob {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+.road-bob {
+  animation: road-bob 2.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .road-bob {
+    animation: none;
+  }
+}

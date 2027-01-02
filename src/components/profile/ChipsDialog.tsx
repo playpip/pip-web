@@ -27,6 +27,7 @@ const SECTIONS: { kind: AwardKind; title: string }[] = [
   { kind: 'moment', title: 'Moments' },
   { kind: 'nickname', title: 'Nicknames' },
   { kind: 'journey', title: 'The Journey' },
+  { kind: 'exam', title: 'Webb’s exams' },
 ]
 
 /** One chip on the shelf: the disc, its name, and the tap that tells its story. */

@@ -77,6 +77,7 @@ export const FELT_ROUTE_PREFIXES = [
   '/play/',
   '/game/drills/',
   '/game/lessons/',
+  '/game/exam/',
   '/game/in-person/',
 ] as const
 
@@ -86,6 +87,9 @@ export const FELT_ROUTE_PREFIXES = [
  */
 export const ROOM_ROUTE = '/game/room'
 
+/** Fix it now: three hands on the same felt as a drill (mistakes/FixScreen). */
+export const FIX_ROUTE = '/game/fix'
+
 /** Is this path a felt? With or without a trailing slash. */
 export function isTableRoute(pathname: string | null | undefined): boolean {
   if (typeof pathname !== 'string') return false
@@ -94,6 +98,7 @@ export function isTableRoute(pathname: string | null | undefined): boolean {
       (prefix) =>
         pathname.startsWith(prefix) && pathname.replace(/\/$/, '').length >= prefix.length,
     ) ||
+    pathname.replace(/\/$/, '') === FIX_ROUTE ||
     pathname === ROOM_ROUTE ||
     pathname.startsWith(`${ROOM_ROUTE}/`)
   )

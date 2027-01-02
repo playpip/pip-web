@@ -52,7 +52,7 @@ export function ShopWant({ onOpen }: { onOpen: (itemId: string) => void }) {
     onOpen(item.id)
   }
   const shell =
-    'mt-3 flex w-full max-w-md items-center gap-3 rounded-2xl border border-foreground/10 bg-foreground/[0.03] p-3 text-left transition hover:border-foreground/20 hover:bg-foreground/[0.06] active:scale-[0.99]'
+    'mt-3 flex w-full items-center gap-3 rounded-2xl border border-foreground/10 bg-foreground/[0.03] p-3 text-left transition hover:border-foreground/20 hover:bg-foreground/[0.06] active:scale-[0.99]'
   const art = (
     <span className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-xl bg-foreground/[0.05]">
       {item.kind === 'back' ? (

@@ -22,6 +22,8 @@ import {
   Dumbbell,
   Gauge,
   GraduationCap,
+  ListChecks,
+  Milestone,
   House,
   type LucideIcon,
   Map as MapIcon,
@@ -264,6 +266,8 @@ function SidebarBody({ onGo }: { onGo?: () => void }) {
   const better: Item[] = [
     { href: '/game/drills', label: 'Drills', icon: Dumbbell },
     { href: '/game/learn', label: 'Learn with Webb', icon: GraduationCap, also: ['/game/lessons'] },
+    { href: '/game/week', label: 'Webb’s week', icon: ListChecks },
+    { href: '/game/month', label: 'This month', icon: Milestone },
     { href: '/stats', label: 'Your stats', icon: BarChart3 },
   ]
 

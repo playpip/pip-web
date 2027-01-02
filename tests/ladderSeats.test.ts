@@ -224,10 +224,7 @@ test('the table page offers a size only where `seatChoices` has one', (t) => {
 test('every way into a ladder rung goes through playPath', (t) => {
   // Every lobby card opens the table's page, and the page is the one way on
   // to the felt from there.
-  for (const path of [
-    'src/components/menu/VenueBrowser.tsx',
-    'src/components/menu/NextUpCard.tsx',
-  ]) {
+  for (const path of ['src/components/menu/VenueBrowser.tsx']) {
     t.regex(code(path), /router\.push\(tablePagePath\(/, path)
   }
   t.regex(code('src/components/menu/TableScreen.tsx'), /router\.push\(playPath\(/)

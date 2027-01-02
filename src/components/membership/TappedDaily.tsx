@@ -36,7 +36,9 @@ export function TappedDaily() {
           </li>
         ))}
       </ol>
-      <p className="mt-3 text-center text-sm text-muted-foreground">Buy-ins at your table</p>
+      <p className="mt-3 text-center text-sm text-muted-foreground">
+        Buy-ins at the last table you beat
+      </p>
     </Stage>
   )
 }

@@ -108,6 +108,14 @@ const TappedGraph = dynamic(() => import('./TappedGraph').then((m) => m.TappedGr
   ssr: false,
 })
 
+const TappedWeek = dynamic(() => import('./TappedTraining').then((m) => m.TappedWeek), {
+  ssr: false,
+})
+
+const TappedLate = dynamic(() => import('./TappedTraining').then((m) => m.TappedLate), {
+  ssr: false,
+})
+
 const TappedAvatar = dynamic(() => import('./TappedWear').then((m) => m.TappedAvatar), {
   ssr: false,
 })
@@ -204,6 +212,8 @@ export function TappedFor({
         {feature.id === 'cosmetics' && <TappedShelf search={search} />}
         {feature.id === 'god-view' && <TappedGodView />}
         {feature.id === 'daily-reward' && <TappedDaily />}
+        {feature.id === 'plan' && <TappedWeek />}
+        {feature.id === 'after-hours' && <TappedLate />}
         {feature.id === 'progress' && <TappedGraph of="drill" />}
         {feature.id === 'rating' && <TappedGraph of="rating" />}
       </div>

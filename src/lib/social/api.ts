@@ -11,7 +11,7 @@ import type { AvatarSpec } from '@/lib/avatar'
 import { track } from '@/lib/analytics'
 import { syncConfigured, getSupabase } from '@/lib/sync/client'
 import { type Badge, parseBadges } from './badges'
-import { type Card, type ShowKey, parseCard, parseShown } from './card'
+import { type Card, type RoadPlace, type ShowKey, parseCard, parseRoad, parseShown } from './card'
 
 /** Switched on per build, like the rating, until the backend is live. */
 export function socialEnabled(): boolean {
@@ -280,6 +280,8 @@ export interface Friend extends PlayerRow {
   rating: number | null
   /** The flair after their name, or null. */
   flair: string | null
+  /** How far along the roads they are, when they show it. */
+  road: RoadPlace | null
 }
 
 export async function myFriends(): Promise<Result<Friend[]>> {
@@ -290,6 +292,7 @@ export async function myFriends(): Promise<Result<Friend[]>> {
         since: string
         rating?: number | null
         flair?: string | null
+        road?: unknown
       })[]
     >('my_friends')
   return r.ok
@@ -301,6 +304,7 @@ export async function myFriends(): Promise<Result<Friend[]>> {
           since: x.since,
           rating: typeof x.rating === 'number' ? x.rating : null,
           flair: typeof x.flair === 'string' ? x.flair : null,
+          road: parseRoad(x.road),
         })),
       }
     : r

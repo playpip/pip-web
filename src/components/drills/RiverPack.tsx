@@ -125,7 +125,7 @@ export function RiverPack({
       ) : (
         <>
           {allowed && <PackProgress results={results} onLesson={() => setPhase('lesson')} />}
-          <Spot
+          <RiverSpot
             // A fresh pack is a fresh run of spots, and nothing on the old
             // spot's screen should survive into it.
             key={pack}
@@ -152,7 +152,7 @@ export function RiverPack({
  * One spot, and the next. Keyed per pack, so a new pack starts clean; the
  * spots inside it change in place, keyed by seed on the felt.
  */
-function Spot({
+export function RiverSpot({
   kind,
   allowed,
   answered,
@@ -162,6 +162,7 @@ function Spot({
   onRated,
   onAnswered,
   onFinished,
+  until = PACK_SIZE,
 }: {
   kind: DrillKind
   allowed: boolean
@@ -173,10 +174,12 @@ function Spot({
   onRated: (delta: number | null) => void
   onAnswered: (result: PackResult) => void
   onFinished: () => void
+  /** How many answers this run of spots stops at: fewer where an exam moves on (drills/ExamScreen). */
+  until?: number
 }) {
   const router = useRouter()
   // Read after the answer is in, so the tenth answer is what makes it the last.
-  const last = answered >= PACK_SIZE
+  const last = answered >= until
   const record = useProfile((s) => s.drills[RIVER_PACK_ID])
   const recordDrill = useProfile((s) => s.recordDrill)
   const progress = record ?? emptyDrillRecord()
@@ -334,7 +337,11 @@ function Spot({
           />
         ) : grade ? (
           <NextButton
-            label={last ? 'See how you did' : `Next spot · ${answered + 1} of ${PACK_SIZE}`}
+            label={
+              answered >= PACK_SIZE
+                ? 'See how you did'
+                : `Next spot · ${answered + 1} of ${PACK_SIZE}`
+            }
             onClick={onward}
           />
         ) : (

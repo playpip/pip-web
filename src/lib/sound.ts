@@ -19,6 +19,8 @@ export type Cue =
   | 'turn'
   | 'draw'
   | 'flip'
+  | 'step'
+  | 'arrive'
 
 interface Voice {
   freq: number
@@ -27,6 +29,8 @@ interface Voice {
   gain: number
   /** Optional pitch glide target. */
   sweepTo?: number
+  /** Sounded with it, each this many seconds after the cue starts. */
+  over?: readonly (Omit<Voice, 'over'> & { after: number })[]
 }
 
 const VOICES: Record<Cue, Voice> = {
@@ -47,6 +51,30 @@ const VOICES: Record<Cue, Voice> = {
   // Mystery Card turning over on the river: `deal` played upwards and held a
   // little longer, so it reads as a card being lifted rather than landing.
   flip: { freq: 380, type: 'triangle', duration: 0.22, gain: 0.16, sweepTo: 780 },
+  // A step along the road (components/road): deep, a heavy chip set down. The
+  // fundamental is under what a phone's speaker can play, so a quieter octave
+  // and a half over it carries the weight there.
+  step: {
+    freq: 118,
+    type: 'sine',
+    duration: 0.42,
+    gain: 0.5,
+    sweepTo: 58,
+    over: [{ freq: 236, type: 'triangle', duration: 0.16, gain: 0.2, sweepTo: 130, after: 0 }],
+  },
+  // The last step at a place: the same weight, then two low notes that open up.
+  arrive: {
+    freq: 110,
+    type: 'sine',
+    duration: 0.6,
+    gain: 0.52,
+    sweepTo: 55,
+    over: [
+      { freq: 220, type: 'triangle', duration: 0.18, gain: 0.2, sweepTo: 124, after: 0 },
+      { freq: 196, type: 'sine', duration: 0.7, gain: 0.16, after: 0.12 },
+      { freq: 294, type: 'sine', duration: 0.8, gain: 0.13, after: 0.24 },
+    ],
+  },
 }
 
 /**
@@ -172,7 +200,13 @@ class SoundEngine {
     if (this.lastPlayed[cue] && now - this.lastPlayed[cue]! < 0.03) return
     this.lastPlayed[cue] = now
 
-    const v = VOICES[cue]
+    const { over = [], ...voice } = VOICES[cue]
+    this.voice(ctx, voice, now)
+    for (const { after, ...extra } of over) this.voice(ctx, extra, now + after * this.pack.length)
+  }
+
+  /** One oscillator, from `now`. */
+  private voice(ctx: AudioContext, v: Omit<Voice, 'over'>, now: number) {
     const pack = this.pack
     // The pack's three multipliers, applied once here so that every cue and
     // every future cue gets them without remembering to.

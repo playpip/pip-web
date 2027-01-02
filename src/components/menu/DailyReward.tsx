@@ -108,7 +108,7 @@ function RewardCard({ onOpen }: { onOpen: () => void }) {
       {/* A container, so the card can make room once it is under 20rem wide
           (a phone at 125% text and up): the art goes and Claim drops to its
           own row, rather than sliding over the reward. */}
-      <div className="@container mt-3 w-full max-w-md">
+      <div className="@container">
         <motion.button
           type="button"
           onClick={() => {
@@ -119,7 +119,7 @@ function RewardCard({ onOpen }: { onOpen: () => void }) {
           animate={{ opacity: 1, y: 0 }}
           whileTap={{ scale: 0.98 }}
           transition={SPRING}
-          className="relative flex w-full flex-wrap items-center gap-3.5 overflow-hidden @[20rem]:flex-nowrap rounded-3xl border border-streak/25 py-3 pr-3.5 pl-3 text-left shadow-lg shadow-black/20"
+          className="relative flex h-full w-full flex-wrap items-center gap-3.5 overflow-hidden @[20rem]:flex-nowrap rounded-3xl border border-streak/25 py-3 pr-3.5 pl-3 text-left shadow-lg shadow-black/20"
           style={{
             background:
               'linear-gradient(115deg, color-mix(in oklab, var(--color-streak) 20%, var(--color-card)), color-mix(in oklab, var(--color-streak) 5%, var(--color-card)) 65%)',

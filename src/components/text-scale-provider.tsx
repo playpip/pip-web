@@ -28,6 +28,7 @@ import {
   rootFontSize,
   TABLE_MAX_TEXT_SCALE,
   FELT_ROUTE_PREFIXES,
+  FIX_ROUTE,
   ROOM_ROUTE,
   TEXT_SCALE_KEY,
   TEXT_SCALES,
@@ -106,6 +107,7 @@ const BOOT_ON_TABLE = [
     (prefix) => `(p.indexOf('${prefix}')===0&&q.length>${prefix.length - 1})`,
   ),
   `p==='${ROOM_ROUTE}'`,
+  `p==='${FIX_ROUTE}'`,
   `p.indexOf('${ROOM_ROUTE}/')===0`,
 ].join('||')
 

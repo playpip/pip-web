@@ -174,14 +174,18 @@ export const LADDER_RUNGS: readonly { id: string; buyIn: number }[] = [
   { id: 'mainevent', buyIn: 1_000_000 },
 ]
 
-/** The buy-in at the lowest rung not yet won (the top one once all are). `yourTable` in the app. */
+/**
+ * The buy-in at the last rung beaten: one below the lowest not yet won (the top
+ * one once all are, the bottom one before any is). `yourTable` in the app.
+ */
 export function tableBuyIn(venueRecords: unknown): number {
   const records = isObj(venueRecords) ? venueRecords : {}
   const won = (id: string) => {
     const r = records[id]
     return isObj(r) && typeof r.won === 'number' && r.won > 0
   }
-  return (LADDER_RUNGS.find((r) => !won(r.id)) ?? LADDER_RUNGS[LADDER_RUNGS.length - 1]).buyIn
+  const next = LADDER_RUNGS.findIndex((r) => !won(r.id))
+  return LADDER_RUNGS[next === -1 ? LADDER_RUNGS.length - 1 : Math.max(0, next - 1)].buyIn
 }
 
 /**

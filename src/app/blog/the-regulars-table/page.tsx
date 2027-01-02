@@ -48,9 +48,9 @@ export default function RegularsTablePost() {
       <Section title="What turning up gets you">
         <p>
           A day counts once you play a hand or claim the daily chips, and days run midnight to
-          midnight UTC. The chips are counted in buy-ins at the table you are working on: day 1 pays{' '}
-          {times(LADDER[0])}, day 7 pays {times(LADDER[LADDER.length - 1])}, and every day after
-          that keeps paying {times(LADDER[LADDER.length - 1])}. Members get{' '}
+          midnight UTC. The chips are counted in buy-ins at the last table you beat on the ladder:
+          day 1 pays {times(LADDER[0])}, day 7 pays {times(LADDER[LADDER.length - 1])}, and every
+          day after that keeps paying {times(LADDER[LADDER.length - 1])}. Members get{' '}
           {MEMBER_MULTIPLIER === 2 ? 'double' : `${MEMBER_MULTIPLIER} times`} the chips. What the
           streak hands over is the same for everybody:
         </p>

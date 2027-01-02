@@ -21,13 +21,11 @@ import { ShopDialog } from './ShopDialog'
 import { ShopWant } from './ShopWant'
 import { BotsCard } from './BotsCard'
 import { CategoryCard } from './CategoryCard'
-import { LadderStrip } from './LadderStrip'
-import { NextUpCard } from './NextUpCard'
+import { RoadCard } from '@/components/road/RoadCard'
+import { TodayCard, TrainingCards } from '@/components/training/TrainingCards'
 import { ResumeTableCard } from './ResumeTableCard'
-import { QuickPlayCard } from './QuickPlayCard'
 import { YourGames } from './YourGames'
 import { HomeNumber } from './HomeNumber'
-import { HomePlay } from './HomePlay'
 import { SIDE_SHELF, RING_TABLES, THE_DAILY, tablePagePath } from '@/config/venues'
 import { openTableVenue } from '@/lib/openTable'
 import { loadTableSnapshot } from '@/store/game'
@@ -39,8 +37,6 @@ import { LobbyPush } from './LobbyPush'
 import { LobbyEmail } from './LobbyEmail'
 import { LastWeekLine } from './LastWeekLine'
 import { RegularsCard, useRegularsOpen } from './RegularsCard'
-import { nextUp, quickPlay } from '@/lib/nextUp'
-import { deviceId } from '@/lib/sync/client'
 import { characterById } from '@/config/cast'
 import { accentFromSwatch } from '@/lib/avatar'
 import { useMoney } from '@/lib/useMoney'
@@ -49,6 +45,9 @@ import { useHydrated } from '@/lib/useHydrated'
 import { useCopied } from '@/lib/useCopied'
 import { sound } from '@/lib/sound'
 import { cn } from '@/lib/utils'
+
+/** Over each part of the screen. */
+const HEADING = 'mb-2.5 px-1 text-lg font-semibold tracking-tight'
 
 /** One row on a wide screen, however many tiles it has. */
 const SHELF_COLUMNS: Record<number, string> = {
@@ -59,7 +58,7 @@ const SHELF_COLUMNS: Record<number, string> = {
 
 export function Home() {
   const router = useRouter()
-  const { name, roll, avatar, venueRecords, challengeWins, challengesPlayed } = useProfile()
+  const { name, avatar } = useProfile()
   const money = useMoney()
   const [shopOpen, setShopOpen] = useState(false)
   // The item the shop opens on, when the Home card for it was the way in.
@@ -74,31 +73,18 @@ export function Home() {
   const webb = characterById('webb')
   // Clock-derived copy renders client-side only (SSR has no local hour).
   const hydrated = useHydrated()
-  // Everything on this screen that opens a table is decided on the spendable
-  // Roll and by the same functions the route uses (lib/sitDown, lib/nextUp): a
-  // buy-in sitting on another device's table is not being broke, and it is not
-  // a locked band. Client-only because `deviceId()` reads localStorage, which
-  // the prerender does not have.
-  const escrow = useProfile((s) => s.escrow)
   const regularsOpen = useRegularsOpen()
-  const sitDown = hydrated ? { roll, escrow, venueRecords, challengeWins, challengesPlayed } : null
-  // The one table this screen leads with. Derived here rather than inside the
-  // card because the shelf below has to know what won the hero slot — whatever
-  // did is left off it, so the same face never appears twice down the page.
-  const pick = sitDown ? nextUp(sitDown, deviceId()) : null
   // A table this device left unfinished leads instead: its buy-in is out of
   // the Roll, and reopening the app lands here rather than on the table
   // (ResumeTableCard).
   const customTable = useProfile((s) => s.customTable)
   const openTable = hydrated ? loadTableSnapshot() : null
   const openVenue = openTable ? openTableVenue(openTable, customTable) : undefined
-  // Somewhere to dip into for ten minutes, when the Roll can stand one.
-  const quick = sitDown ? quickPlay(sitDown, deviceId()) : null
   const hour = hydrated ? new Date().getHours() : 12
   // The player's own colour — worn by the ambient backdrop and the sparkline.
   const accent = avatar ? accentFromSwatch(avatar.backgroundColor) : 'var(--color-pip)'
 
-  // The Rail, the side tables and the Daily, and the two that are not always here.
+  // The Rail, the side tables and the bots, and the two that are not always here.
   const tiles = 3 + (roomsConfigured() ? 1 : 0) + (regularsOpen ? 1 : 0)
 
   const go = (href: string) => {
@@ -114,8 +100,7 @@ export function Home() {
       <motion.div
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
-        // A phone ends on a button now (HomePlay), which wants the cards close
-        // under it, not the 40px a line of text had.
+        // The road card wants to sit close under this on a phone.
         className="flex flex-col items-start pt-4 pb-5 text-left lg:pt-2 lg:pb-8"
       >
         {/* Three levels and no more (Will, 2026-11-05): the greeting, the big
@@ -124,29 +109,8 @@ export function Home() {
           {hydrated ? `${greetingFor(hour)}, ${name}` : '\u00a0'}
         </p>
         <HomeNumber accent={accent} />
-        {/* The hero card's answer as one button, above everything that can
-            push that card off a phone's first screen (menu/HomePlay). */}
-        {hydrated && (
-          <HomePlay
-            pick={pick}
-            open={openTable && openVenue ? { venue: openVenue, snapshot: openTable } : null}
-          />
-        )}
         {/* Last week's hands and days, for a player who played (lib/lastWeek). */}
         <LastWeekLine />
-        <DailyRewardSlot />
-        {/* The item you are saving for, or one your chips now cover (lib/shopWant). */}
-        <ShopWant
-          onOpen={(id) => {
-            setShopItem(id)
-            setShopOpen(true)
-          }}
-        />
-        {/* The one ask for notifications: the system's in the app, a card in a browser. */}
-        <LobbyPush />
-        {/* The one ask for email, for an account that has never answered
-            it: once per device, and after the notifications card has had its turn. */}
-        <LobbyEmail />
         {/* A first visit deals you in as "Player" with a random face
             (onboarding/firstSeat). This is where you change that: furniture
             under the Roll, gone once you have a name. */}
@@ -167,67 +131,55 @@ export function Home() {
             </span>
           </button>
         )}
-        {/* The freeroll used to be a button here, shown only when broke. It is
-            now the first thing `nextUp` offers, so a player out of chips gets
-            it as the hero rather than as a second, differently-shaped way in. */}
-        {/* Under the Roll, because the Roll is the thing an account keeps.
-            Signed out only, and it renders nothing until the stored session has
-            been checked. */}
-        {/* A newcomer's checklist carries the account offer as one of its
-            steps; once it is put away the plain offer takes its place. */}
-        {/* Once, for a newcomer who skipped the save step: the step itself
-            (onboarding/SavePlayer). */}
-        <LobbySaveOnce fallback={gettingStartedDismissed ? <AccountOffer /> : <GettingStarted />} />
       </motion.div>
 
-      {/* the main menu — one recommendation, the spine, the detours, the rooms */}
-      <div className="flex flex-1 flex-col gap-4 pb-2">
+      {/* One screen, top to bottom: what is next, what is here today, and the
+          other ways to play (Will, 2027-01-02, docs/design.md). */}
+      <div className="flex flex-1 flex-col gap-5 pb-2 md:gap-6">
         {/* Slow games you are in, your move first. Above everything else
             because a friend is waiting on it. Nothing at all until you have one. */}
         {hydrated && <YourGames />}
 
-        {/* The spine. Everything below this pair is optional and reads as
-            optional, which is the whole point of the rearrangement (Will,
-            2026-09-20): five identically sized tiles made the ladder — the
-            game's actual progression — look like one of four alternatives, so
-            a player had to evaluate all of them before sitting anywhere, and
-            nothing on the screen ever said where they were. Now the app answers
-            "what do I play" itself, and the ladder is a position rather than a
-            door. */}
-        <div className="@container flex min-h-20 flex-col gap-3 md:min-h-[8.75rem] md:gap-4">
-          {/* Three questions: what is next, what if you have ten minutes, and who
-              do you want to play. Progress, time and company are different axes,
-              which is the only reason the first card has any beside it. Three
-              abreast would be a tile grid again, the thing this screen was
-              rearranged to stop being, so on a desktop the lead stands the height
-              of the other two, stacked in the narrower column, and on a laptop it
-              lies across the top of them. The quick card is
-              absent whenever there is no honest stake for it, and the lead and the
-              bots share one row. By the room the row has, not the screen: with the
-              sidebar open a laptop left the quick card too narrow for its name. */}
-          {/* Stacked on a phone they are one height, the tallest's, however many
-              lines each one's terms take. */}
-          <div className="grid auto-rows-fr grid-cols-1 gap-3 md:gap-4 @[40rem]:auto-rows-auto @[40rem]:grid-cols-2 @[52rem]:grid-cols-[minmax(0,1fr)_40%]">
-            <div
-              className={cn(
-                'min-w-0',
-                hydrated && quick && '@[40rem]:col-span-2 @[52rem]:col-span-1 @[52rem]:row-span-2',
-              )}
-            >
-              {openTable && openVenue ? (
-                <ResumeTableCard venue={openVenue} snapshot={openTable} delay={0.05} />
-              ) : (
-                hydrated && pick && <NextUpCard pick={pick} delay={0.05} />
-              )}
-            </div>
-            {hydrated && quick && <QuickPlayCard room={quick} delay={0.1} />}
-            {hydrated && <BotsCard delay={0.12} />}
-          </div>
-          <LadderStrip delay={0.15} />
-        </div>
+        {/* A table this device left unfinished is the one thing ahead of the road. */}
+        {openTable && openVenue && <ResumeTableCard venue={openVenue} snapshot={openTable} />}
+        {hydrated ? (
+          <RoadCard playing={Boolean(openTable && openVenue)} />
+        ) : (
+          <div className="min-h-[28rem]" />
+        )}
 
-        {/* The one place the lobby says the membership exists: under the
-            Ladder, the way the account offer sits under the Roll. */}
+        {/* Once, for a newcomer who skipped the save step: the step itself
+            (onboarding/SavePlayer). Otherwise the newcomer's checklist, which
+            carries the account offer as one of its steps, and once that is put
+            away the plain offer: signed out only, and nothing until the stored
+            session has been checked. */}
+        <LobbySaveOnce fallback={gettingStartedDismissed ? <AccountOffer /> : <GettingStarted />} />
+
+        {/* The reasons to come back: the day's reward and the Daily, Webb's week
+            and the month's skill (docs/training.md). As many abreast as there is
+            room for, and the last of an odd number fills its row. */}
+        <section>
+          <h2 className={HEADING}>Today</h2>
+          <div className="flex flex-wrap gap-3 *:min-w-0 *:flex-[1_1_21rem]">
+            <DailyRewardSlot />
+            {hydrated && <DailyCard />}
+            <TrainingCards />
+          </div>
+          {/* The item you are saving for, or one your chips now cover (lib/shopWant). */}
+          <ShopWant
+            onOpen={(id) => {
+              setShopItem(id)
+              setShopOpen(true)
+            }}
+          />
+          {/* The one ask for notifications: the system's in the app, a card in a browser. */}
+          <LobbyPush />
+          {/* The one ask for email, for an account that has never answered
+              it: once per device, and after the notifications card has had its turn. */}
+          <LobbyEmail />
+        </section>
+
+        {/* The one place the lobby says the membership exists: under Today. */}
         {/* Hands towards the one free report, above the card that names the
             membership: absent for members and once it is open or used. */}
         <FreeReportCard delay={0.18} />
@@ -237,33 +189,22 @@ export function Home() {
         <MemberCard delay={0.18} />
 
         {/* The detours: the same game somewhere else, picked by mood rather
-            than by progress. Still 16:10 tiles and still one tap, but under a
-            hero and a strip they read as the alternatives they are.
+            than by progress. 16:10 tiles, still one tap, and under a road they
+            read as the alternatives they are.
 
-            **Four tiles, and the lobby does not grow one per feature** — with
-            one exception. The membership briefly added two, and six 16:10
-            tiles across made every table smaller (Will, 2026-09-19), so format
-            twists live on the side tables. Multiplayer is not a format twist:
-            it is the first thing in the app with other people in it, and it
-            gets a tile of its own, first in the row and full width on a phone
-            (Will, 2026-10-11). It was tried in the top row beside Next up the
-            same day, wide, upright and slim, and this is where it fits.
-            Only in a build that points at a room server; without one the row
-            is the four it was.
-
-            **The Daily lives here and only here** (Will, 2026-09-20). It is a
-            once-a-day novelty rather than a step up, so it never takes the hero
-            slot — and this is where its state is worth reading anyway: played,
-            placed, or waiting on today. Play Bots was here for a day, in the
-            challenger's old place, and moved up beside Next up. */}
+            **The lobby does not grow a tile per feature** (Will, 2026-09-19):
+            format twists live on the side tables. Multiplayer is not one: it is
+            the first thing in the app with other people in it, so it is first in
+            the row and full width on a phone (Will, 2026-10-11), in a build that
+            points at a room server. Play Bots was beside "Next up" until the road
+            took its place, and the cash tables' own "Short on time?" card went
+            with it: The Rail says it. */}
         {/* Columns by the room the row has in rem, not by the viewport, so a
             bigger text size takes the tiles to one per row on a phone rather
             than halving titles that no longer fit. 19rem and 43rem land where
             the old breakpoints did at 100%. */}
         <div className="@container">
-          <h2 className="mb-2 px-1 text-2xs font-medium uppercase tracking-wider text-muted-foreground">
-            Other ways to play
-          </h2>
+          <h2 className={HEADING}>Other ways to play</h2>
           <div
             className={cn(
               'grid grid-cols-1 gap-3 @[19rem]:grid-cols-2 md:gap-4',
@@ -291,7 +232,7 @@ export function Home() {
               art="rail"
               accent="#4FB477"
               title="The Rail"
-              subtitle={`Cash · from ${money(RING_TABLES[0].buyIn)}`}
+              subtitle={`Cash from ${money(RING_TABLES[0].buyIn)}. Leave whenever`}
               onClick={() => go('/game/rail')}
               delay={0.15}
             />
@@ -303,7 +244,7 @@ export function Home() {
               onClick={() => go('/game/side')}
               delay={0.2}
             />
-            {hydrated && <DailyTile delay={0.25} />}
+            <BotsCard delay={0.25} />
             {/* Opened by a 21-day streak (lib/dailyReward); absent until then. */}
             {hydrated && <RegularsCard delay={0.32} />}
           </div>
@@ -326,14 +267,9 @@ export function Home() {
           </Link>
         </div>
 
-        {/* The three side rooms: the shop, Learn and the drills are places you
-            step out of a hand into, so they belong under the tables and they
-            read as a shelf. Three across at every width — on a phone that is
-            one row of faces rather than three bands, which is what keeps them
-            from competing with the tables. */}
-        {/* Three across while three faces fit (15rem); one a row past that,
-            at 150% text and up on a phone, where a third is narrower than a face. */}
-        <div className="@container">
+        {/* The three side rooms, on a desktop. A phone has Learn and Drills in
+            the bar at its foot, and Pearl's counter under More. */}
+        <div className="@container hidden lg:block">
           <div className="grid grid-cols-1 gap-3 @[15rem]:grid-cols-3 md:gap-4">
             <RoomCard
               title="Pearl’s counter"
@@ -453,11 +389,11 @@ function RoomCard({
 }
 
 /**
- * The Daily as a menu tile — reflects today's state. Not yet played: tap to
+ * The Daily, in Today. It reflects today's state. Not yet played: tap to
  * open its page, where playing is a second tap. It is free, so it never
  * locks. Played: tap copies the share line.
  */
-function DailyTile({ delay }: { delay: number }) {
+function DailyCard() {
   const router = useRouter()
   const daily = useProfile((s) => s.daily)
   const streak = useProfile((s) => s.streak)
@@ -479,7 +415,7 @@ function DailyTile({ delay }: { delay: number }) {
           ? 'Won it today'
           : `Finished ${ordinal(daily.place)} of ${THE_DAILY.seats}`
         : 'Played today'
-      : 'Free · same cards for everyone'
+      : 'Same cards for everyone'
 
   // Played: tap copies the share line. Otherwise: open the Daily's own page
   // (the same kind every table has), where playing is a deliberate second tap.
@@ -499,14 +435,21 @@ function DailyTile({ delay }: { delay: number }) {
   }
 
   return (
-    <CategoryCard
-      art="daily"
+    <TodayCard
+      picture={
+        <img
+          src="/menu/daily.jpg"
+          alt=""
+          draggable={false}
+          className="h-16 w-20 rounded-2xl object-cover"
+        />
+      }
       accent={THE_DAILY.accent}
-      title="The Daily"
-      badge={`#${dayNo}`}
-      subtitle={subtitle}
+      label={`The Daily #${dayNo}`}
+      title={subtitle}
+      line={playedToday ? 'A new one tomorrow' : 'One free game a day'}
+      share={null}
       onClick={onClick}
-      delay={delay}
     />
   )
 }

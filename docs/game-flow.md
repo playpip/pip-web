@@ -15,7 +15,7 @@ enough to afford higher buy-ins.
 ## Stores
 
 ### `profile` (persisted — localStorage)
-Key: `pip.profile`, versioned (`PERSIST_VERSION`, currently **18**) with a `migrate` hook.
+Key: `pip.profile`, versioned (`PERSIST_VERSION`, currently **46**) with a `migrate` hook.
 - `created`, `name`, `avatar`, `roll` (bankroll), **`peakRoll`** (the Roll's milestone chips),
   `stats` (hands, showdowns, tournaments, biggest pot), **`rollHistory`** (Roll
   sampled at tournament results/cash-outs, capped ring buffer — feeds the stats
@@ -140,7 +140,8 @@ Three rules hold it in shape:
 - **Roll** = bankroll (play money). Always displayed as **chips** — never a fiat
   symbol (see docs/brand.md). Use the `useMoney()` hook (`src/lib/useMoney.ts`) to
   format any amount for display; never hardcode `.toLocaleString()` for money.
-- **Venues** unlock by affordability: playable when `roll >= venue.buyIn`. The Garage
+- **Venues** open one at a time: a rung needs the one before it won ([training.md](./training.md)) and
+  `roll >= venue.buyIn`. The Garage
   (buy-in 100) is the entry rung. Higher venues = higher buy-ins, blinds and prizes.
 - **Rank is the Pip Rating's band** (Novice to Master, `RATING_BANDS` in `lib/rating`) and
   nothing else (Will, 2026-12-23). The Roll had titles of its own, from `peakRoll`; what is
@@ -297,8 +298,9 @@ share line.
 A skippable, animated eight-page tour of poker's grammar — **a tour, not a
 course**: one idea per page, built entirely from product primitives
 (`PlayingCard`, `DealtCard`, `CardBack`, `CountUp`, `VenueArt`). All
-presentation layer (`components/learn/`); no engine, no stores mutated, no
-profile required — the route is standalone and shareable.
+presentation layer (`components/learn/`); no engine, no profile required: the route is
+standalone and shareable. For a player who has a profile, its last page ticks the first step
+of Webb's road ([road.md](./road.md)).
 
 - **No offer on the way in** (2026-10-07). There used to be a one-time "New to poker?"
   interstitial after the make-your-player screen. Both are gone: a first visit is dealt
@@ -307,7 +309,7 @@ profile required — the route is standalone and shareable.
 - **The quiet return path**: one line on the home screen under the menu
   ("New to poker? Take the tour.") — no badge, no pulse, never re-offered.
 - **No-nag rules**: skippable from every page (the corner Skip), no quiz, no
-  gating, no completion tracking. Strategy stays out; the tutorial teaches the
+  gating, no scoring. Strategy stays out; the tutorial teaches the
   grammar, the ladder and the reads system teach the game.
 
 ## Where to make changes

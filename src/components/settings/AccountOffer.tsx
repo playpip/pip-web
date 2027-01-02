@@ -89,7 +89,7 @@ export function AccountOffer({ variant = 'lobby' }: { variant?: 'lobby' | 'overl
       className={
         dark
           ? 'mt-4 border-t border-white/10 pt-4 text-left'
-          : 'mt-6 w-full max-w-md rounded-2xl border border-foreground/10 bg-foreground/[0.02] p-4 text-left'
+          : 'w-full rounded-2xl border border-foreground/10 bg-foreground/[0.02] p-4 text-left'
       }
     >
       <p className={dark ? 'text-xs leading-relaxed text-white/70' : 'text-sm leading-relaxed'}>

@@ -77,11 +77,22 @@ export const PATTERNS: Record<Buzz, number | number[]> = {
   lose: [18, 50, 8],
   /** A new street. One crisp tap. */
   turn: 10,
+  /** A step along the road: one deep thud. */
+  step: 22,
+  /** The last step at a place: the thud, then two that open up. */
+  arrive: [24, 60, 14, 60, 20],
   /** Tournament won. A short cadence, and the only celebratory one. */
   finish: [10, 50, 10, 50, 24],
   /** Out. One soft thud, not a buzzer. Losing does not get a fanfare. */
   bust: 24,
 }
+
+/**
+ * Cues newer than the store app's own list (mobile/src/bridge.ts), sent as the
+ * one it already knows that feels the same. A name it has never heard of does
+ * nothing at all, and an app on somebody's phone is not updated by a deploy.
+ */
+const APP_BUZZ: Partial<Record<Buzz, Buzz>> = { step: 'bust', arrive: 'finish' }
 
 /** The end of a tournament, either way. Never suppressed by the debounce. */
 const TERMINAL: ReadonlySet<Buzz> = new Set<Buzz>(['finish', 'bust'])
@@ -137,7 +148,7 @@ class HapticEngine {
     // The shell maps the cue to native haptics. The patterns above are the
     // Web Vibration API's shape and mean nothing to it, so it gets the name.
     if (appSupports('haptic')) {
-      postToApp({ type: 'haptic', buzz })
+      postToApp({ type: 'haptic', buzz: APP_BUZZ[buzz] ?? buzz })
       return
     }
 

@@ -96,30 +96,41 @@ each of your games in the list, and as an average on the stats page. `lib/review
 (`tests/accuracy.test.ts`), read off the stored grades above, so it cannot disagree with the
 chips on the felt.
 
-- **Only a Mistake or a Blunder costs anything.** It scores `e^(-share / 0.1)`, `share` being how
-  much of the pot it gave up; every other judged move scores 1. No mistakes is always 100%.
+- **Everything given up costs**, by its share of the pot: a move scores `e^(-share / 0.05)`. A slip
+  too small to be marked on the felt costs its little bit here. Giving nothing up is 100%.
 - **Each move weighs the square root of its pot** in big blinds, so easy folds before the flop do
   not carry the number and one all in does not decide it.
+- **An obvious call or fold counts for less**: a right one whose chance to win was far from the price
+  says little, so its weight falls with the gap, to 0.15 at 26 points and more. A wrong one always
+  counts in full.
 - **A bet that needed folds is left out**: nobody can judge it. Under 5 judged moves there is no
   accuracy, and none is shown. Nor is a hand kept before 2026-12-21, which has no stored moves.
+
+**The scale is from 2027-01-02** (Will: "every game is super high accuracy"). Before it only Mistakes
+and Blunders cost and every right move counted the same; most moves are easy, so half of 1,364 kept
+games were at 93 or over and one in ten at 100. On a sample of 154 of them, charging for slips and
+discounting the obvious moved the middle game from 94 to about 80, left 6 games at 100 instead of 15,
+and followed the player's Pip Rating more closely (correlation 0.67, from 0.51; the two share their
+graders, so that is agreement and not proof).
 
 `pnpm accuracy-sim` measures it: 300 hands a player, seed 1, and in brackets the lowest and
 highest of its 30-hand games. One game swings a lot; it is a game's number, not a rating.
 
 | Player | Friends' Garage | Downtown Casino | The Main Event |
 |---|---:|---:|---:|
-| Calls everything | 73 (66 to 79) | 60 (56 to 65) | 56 (40 to 68) |
-| Folds to any bet | 62 (47 to 71) | 77 (43 to 89) | 84 (78 to 96) |
-| Coin flip | 75 (66 to 86) | 71 (62 to 78) | 68 (59 to 75) |
-| Proxy “beginner” | 89 (82 to 94) | 90 (81 to 95) | 90 (83 to 95) |
-| Proxy “casual” | 88 (81 to 96) | 92 (86 to 97) | 95 (90 to 99) |
-| Proxy “competent” | 89 (84 to 94) | 94 (85 to 100) | 94 (89 to 100) |
-| Proxy “best” | 89 (78 to 96) | 95 (86 to 98) | 95 (92 to 100) |
-| The table's own regulars | 85 (79 to 95) | 94 (87 to 98) | 96 (90 to 100) |
+| Calls everything | 44 (34 to 51) | 34 (29 to 39) | 31 (24 to 43) |
+| Folds to any bet | 42 (27 to 62) | 59 (25 to 79) | 66 (49 to 88) |
+| Coin flip | 48 (40 to 66) | 44 (37 to 52) | 45 (31 to 62) |
+| Proxy “beginner” | 78 (61 to 87) | 79 (63 to 93) | 79 (63 to 95) |
+| Proxy “casual” | 79 (65 to 87) | 83 (70 to 93) | 89 (79 to 98) |
+| Proxy “competent” | 81 (70 to 88) | 87 (76 to 96) | 90 (78 to 98) |
+| Proxy “best” | 82 (68 to 94) | 90 (75 to 97) | 88 (79 to 95) |
+| The table's own regulars | 71 (67 to 91) | 87 (76 to 95) | 90 (84 to 97) |
 
 **Worked out twice.** The list cannot fetch every hand of thirty games, so the database keeps the
-number on each game (`game_accuracy`, `20261224120000_game_accuracy.sql`). Change one and change
-the other, in a new migration that works the kept games out again.
+number on each game (`game_accuracy`, `20270102180000_accuracy_v2.sql`). Change one and change
+the other, in a new migration that works the kept games out again, and apply it with the release:
+in between, the list and the summary give a game two numbers.
 
 ## Other players' moves, from their own seat
 

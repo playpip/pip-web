@@ -29,11 +29,13 @@
  *   (`tests/membershipSurfaces.test.ts`).
  */
 
-import { useMemo, useRef } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, Lock, Wrench } from 'lucide-react'
 import type { Recap } from '@/lib/recap'
 import { deepRead } from '@/lib/deepCoach'
+import { FIX_HANDS, fixFree, mistakeCost, mistakeName, worstMistake } from '@/lib/fix'
+import { loadReview } from '@/lib/review/session'
 import { LastSessionOffer } from '@/components/review/ReviewOffer'
 import { Pop, TallyCount, useEntrance } from '@/components/review/Tally'
 import { heldBack, reportTeaser } from '@/lib/review/teaser'
@@ -77,6 +79,8 @@ export function RunRecap({
         ))}
       </div>
       {recap.rating && <RatingLine from={recap.rating.from} to={recap.rating.to} />}
+      {recap.steps ? <RoadLine steps={recap.steps} /> : null}
+      {onReview && <FixLine member={member} />}
       {onReview && (
         <div className="mt-4 border-t border-white/10 pt-4">
           <LastSessionOffer onReview={onReview} />
@@ -95,6 +99,56 @@ export function RunRecap({
       {member && <MemberReportLine />}
       {accountOffer && <AccountOffer variant="overlay" />}
     </div>
+  )
+}
+
+/**
+ * *Fix it now* (lib/fix): the run's dearest mistake, and three hands to put it
+ * right. Free once a day. Once that is used the page it opens says so, not this card:
+ * the end of a run has one line about the membership and it is the report's.
+ */
+function FixLine({ member }: { member: boolean }) {
+  const router = useRouter()
+  const [spot] = useState(() => worstMistake(loadReview()))
+  const free = useProfile((s) => fixFree(s.fixedOn, dailyDateKey()))
+  if (!spot) return null
+  const open = member || free
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        if (open) track('fix-opened')
+        router.push('/game/fix')
+      }}
+      className="group mt-4 flex w-full items-center gap-3 rounded-2xl bg-pip/15 p-3.5 text-left ring-1 ring-inset ring-pip/40 transition hover:bg-pip/20 active:scale-[0.99]"
+    >
+      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-pip text-primary-foreground">
+        {open ? <Wrench className="size-5" /> : <Lock className="size-4" />}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold text-white">Fix it now</span>
+        <span className="block text-xs leading-relaxed text-white/70">
+          {mistakeName(spot)} cost you {mistakeCost(spot)}.{' '}
+          {open ? `${FIX_HANDS} hands to put it right.` : 'Today’s free one is used.'}
+        </span>
+      </span>
+      <ChevronRight className="size-4 shrink-0 text-white/50 transition group-hover:translate-x-0.5" />
+    </button>
+  )
+}
+
+/** How far along the ladder's road the run took you, and the way to see it. */
+function RoadLine({ steps }: { steps: number }) {
+  const router = useRouter()
+  return (
+    <button
+      type="button"
+      onClick={() => router.push('/game/ladder')}
+      className="mt-4 flex min-h-11 w-full items-center justify-between gap-3 border-t border-white/10 pt-4 text-left text-sm font-medium text-white transition hover:text-white/80"
+    >
+      {steps === 1 ? '1 step along the road' : `${steps} steps along the road`}
+      <ChevronRight className="size-4 shrink-0 text-white/40" />
+    </button>
   )
 }
 

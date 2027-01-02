@@ -7,6 +7,9 @@ import { ArrowRight, Calculator, Lock, RotateCcw, Target } from 'lucide-react'
 import { CourseShelf } from '@/components/learn/CourseShelf'
 import { MistakesReady } from '@/components/mistakes/MistakesReady'
 import { PageShell } from '@/components/PageShell'
+import { LearnRoad } from '@/components/road/LearnRoad'
+import { useRoadView, ViewButton } from '@/components/road/view'
+import { Splash } from '@/components/Splash'
 import { InApp } from '@/components/learn/place'
 import { PlayerAvatar } from '@/components/PlayerAvatar'
 import { characterById } from '@/config/cast'
@@ -80,7 +83,15 @@ function MistakesCard() {
   )
 }
 
+/** Webb's road, or the shelf it grew out of (components/road/view). */
 export default function Page() {
+  const hydrated = useHydrated()
+  const view = useRoadView()
+  if (!hydrated) return <Splash />
+  return view === 'road' ? <LearnRoad /> : <Shelf />
+}
+
+function Shelf() {
   const router = useRouter()
   const webb = characterById('webb')
   return (
@@ -101,6 +112,9 @@ export default function Page() {
             <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">Learn with Webb</h1>
             <p className="mt-1 text-muted-foreground">Wrote the book. This is the shelf.</p>
           </div>
+          <span className="ml-auto">
+            <ViewButton view="list" />
+          </span>
         </header>
         <div className="grid grid-cols-1 items-start gap-8 @5xl:grid-cols-[minmax(0,1fr)_19rem]">
           <InApp>

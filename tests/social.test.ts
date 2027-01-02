@@ -1,7 +1,14 @@
 import { readFileSync } from 'node:fs'
 import test from 'ava'
 import { emptySeatStats } from '@/lib/reads'
-import { cardOf, parseCard, parseShown, SHOWABLE, type CardSource } from '@/lib/social/card'
+import {
+  cardOf,
+  DEFAULT_SHOWN,
+  parseCard,
+  parseShown,
+  SHOWABLE,
+  type CardSource,
+} from '@/lib/social/card'
 import {
   BAD_STEMS,
   BAD_WORDS,
@@ -101,6 +108,11 @@ const source = (): CardSource => ({
   tendencies: { ...emptySeatStats(), handsDealt: 100, vpipHands: 20, raises: 30, calls: 10 },
   streak: { current: 2, best: 11, lastDate: '2026-11-21' },
   awards: { a: 1, b: 2 },
+  venueRecords: { garage: { entered: 2, won: 1, bestFinish: 1, fastestWinHands: 20 } },
+  lessons: ['tour'],
+  drills: {},
+  exams: { 1: { best: 9, tries: 1, passed: '2027-01-02' } },
+  month: { month: '2027-01', right: 12 },
 })
 
 test('only what is shown leaves the device', (t) => {
@@ -114,6 +126,26 @@ test('only what is shown leaves the device', (t) => {
     streak: 11,
     awards: 2,
   })
+})
+
+test('a place on the road is two counts, sent only when it is shown', (t) => {
+  const road5 = { ladder: 5, learn: 1, late: 0, exams: 1, month: { month: '2027-01', right: 12 } }
+  t.deepEqual(cardOf(source(), ['road']), { road: road5 })
+  t.deepEqual(parseCard({ road: { ...road5, roll: 9 } }), { road: road5 })
+  // From an app before the exams and the month: the two roads, and nothing made up.
+  t.deepEqual(parseCard({ road: { ladder: 5, learn: 1, month: 'x' } }), {
+    road: { ladder: 5, learn: 1, late: 0, exams: 0, month: null },
+  })
+  for (const bad of [{ ladder: 5 }, { ladder: -1, learn: 0 }, { ladder: 1.5, learn: 0 }, 'x', null])
+    t.deepEqual(parseCard({ road: bad }), {})
+  t.true(DEFAULT_SHOWN.includes('road'))
+  const road = readFileSync(
+    new URL('../supabase/migrations/20270102190000_friends_on_the_road.sql', import.meta.url),
+    'utf-8',
+  )
+  t.true(road.includes(`set default '{${DEFAULT_SHOWN.join(',')}}'`))
+  // A request still waiting is not a friend yet.
+  t.regex(road, /f\.status = 'friends' and 'road' = any \(p\.shown\)/)
 })
 
 test('no player type until there are enough hands to name one', (t) => {
