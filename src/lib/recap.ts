@@ -93,6 +93,8 @@ export interface Recap {
    * knows the rating; `buildRecap` does not.
    */
   rating?: { from: number; to: number }
+  /** Steps along the ladder's road this run took (lib/road/steps). Added by the game store. */
+  steps?: number
 }
 
 /**

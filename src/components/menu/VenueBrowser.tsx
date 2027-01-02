@@ -35,6 +35,7 @@ export function VenueBrowser({
   tiered = false,
   extraTile,
   tab,
+  aside,
 }: {
   title: string
   subtitle?: string
@@ -44,6 +45,8 @@ export function VenueBrowser({
   tab?: TablesTab
   /** One more tile after the venues, for a thing that is not a venue. */
   extraTile?: React.ReactNode
+  /** At the far end of the tabs' row. */
+  aside?: React.ReactNode
 }) {
   // Opened by a tab of the Tables screen: the header stands still.
   const [still] = useState(() => (tab ? arrivedByTab() : false))
@@ -94,7 +97,12 @@ export function VenueBrowser({
 
   return (
     <SectionScreen still={still} title={title} subtitle={subtitle}>
-      {tab && <TablesTabs on={tab} />}
+      {tab && (
+        <div className="-mt-2 mb-5 flex items-start justify-between gap-2">
+          <TablesTabs on={tab} className="min-w-0" />
+          {aside}
+        </div>
+      )}
       {/* Columns by the room in rem, so a bigger text size drops to one card
           a row rather than squeezing the names (see Home's tile row). */}
       <div className="@container">

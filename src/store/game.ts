@@ -21,6 +21,7 @@ import {
   ratedVenue,
   reviewableVenue,
   type Venue,
+  VENUES,
 } from '@/config/venues'
 import { openTableStack } from '@/lib/openTable'
 import { ratingOf } from '@/lib/rating'
@@ -40,6 +41,8 @@ import {
   subtractSeatStats,
 } from '@/lib/reads'
 import { heroDecision, readFrom, scoreDecisions, type HandRead } from '@/lib/coach'
+import { ladderSteps } from '@/lib/road/steps'
+import { accuracyOf } from '@/lib/review/accuracy'
 import { gradeDecision, isGraded, type GradedDecision } from '@/lib/review/grade'
 import {
   appendReviewHand,
@@ -478,11 +481,18 @@ export interface RunTally {
    * recap simply has no rating line.
    */
   ratingAtStart?: { rating: number; decisions: number }
+  /** Ladder steps done as the run started, for the recap. Optional for the same reason. */
+  stepsAtStart?: number
 }
 
+/** A rung of the ladder, which is where the road runs (lib/road/steps). */
+const onLadder = (venue: Venue): boolean => VENUES.some((rung) => rung.id === venue.id)
+
 const emptyRunTally = (peakAtStart: number): RunTally => {
-  const { core } = useProfile.getState().rating
+  const { rating, venueRecords } = useProfile.getState()
+  const { core } = rating
   return {
+    stepsAtStart: ladderSteps(venueRecords),
     bounty: 0,
     biggestPot: 0,
     bigPotHand: null,
@@ -972,6 +982,15 @@ export const useGame = create<GameState>((set, get) => {
       runTally.bigPotKos = knockedOut ? eliminated.map((s) => s.name) : []
     }
 
+    // The road (lib/road/steps): what this hand did at this rung. Only ever adds.
+    if (onLadder(venue) && dealtIn) {
+      profile.recordVenueFeats(venue.id, {
+        showdown: heroWon && Boolean(result?.showdown),
+        knockout: knockedOut,
+        headsUp: humanAlive && survivors.length === 2,
+      })
+    }
+
     // Career scalps: you took a character's last chip.
     if (knockedOut) {
       for (const s of eliminated) {
@@ -1061,6 +1080,10 @@ export const useGame = create<GameState>((set, get) => {
       const newAwards = grantEarnedAwards(hand, venue, heroWon, true, knockedOut, eliminatedCount)
       buzz('finish')
       endReviewSession({ kind: 'won', seats: seats.length })
+      if (onLadder(venue)) {
+        const accuracy = accuracyOf(loadReview()?.hands ?? [])
+        if (accuracy !== null) profile.recordVenueFeats(venue.id, { bestAccuracy: accuracy })
+      }
       queueGameUpload(true)
       set({
         seats: nextSeats,
@@ -1280,8 +1303,12 @@ export const useGame = create<GameState>((set, get) => {
       ratingEnabled() && start && core.decisions > start.decisions
         ? { from: start.rating, to: ratingOf(core) }
         : undefined
+    const steps = onLadder(venue)
+      ? ladderSteps(profile.venueRecords) - (runTally.stepsAtStart ?? Number.POSITIVE_INFINITY)
+      : 0
     return {
       rating,
+      steps: Math.max(0, steps),
       ...buildRecap({
         venueName: venue.name,
         place,

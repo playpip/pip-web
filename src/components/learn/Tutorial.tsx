@@ -12,7 +12,9 @@ import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { LESSONS } from './lessons'
 import { firstSeatHref } from '@/components/onboarding/firstSeat'
+import { TOUR_ID } from '@/lib/road/steps'
 import { sound } from '@/lib/sound'
+import { useProfile } from '@/store/profile'
 import { cn } from '@/lib/utils'
 
 const SWIPE_DISTANCE = 70
@@ -54,6 +56,14 @@ export function Tutorial({ inApp = false }: { inApp?: boolean }) {
   const [[page, dir], setPage] = useState<[number, number]>([0, 0])
   const lesson = LESSONS[page]
   const last = page === LESSONS.length - 1
+
+  // Read to the end: the first step on Webb's road. Only for a player: a visitor
+  // from the website has no profile, and reading a page must not make one.
+  const created = useProfile((s) => s.created)
+  const recordLesson = useProfile((s) => s.recordLesson)
+  useEffect(() => {
+    if (last && created) recordLesson(TOUR_ID)
+  }, [last, created, recordLesson])
 
   const goTo = useCallback(
     (next: number) => {

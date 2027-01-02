@@ -35,6 +35,7 @@ import { sound } from '@/lib/sound'
 import { useHydrated } from '@/lib/useHydrated'
 import { cn } from '@/lib/utils'
 import { useEntitlement, useMembership } from '@/store/entitlement'
+import { useProfile } from '@/store/profile'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
 import { type SeatFace, SceneTable } from './SceneTable'
 
@@ -48,8 +49,9 @@ import { type SeatFace, SceneTable } from './SceneTable'
  * and the table plays on to show it: the fold, the raise, the blinds giving up.
  * The next beat deals the next hand. Nothing is a slide with a picture on it.
  *
- * **Nothing is kept.** A lesson is not scored and leaves nothing on the
- * profile: there is no "complete", no streak and nothing to be behind on. The
+ * **Nothing is scored.** What a lesson leaves on the profile is that it was
+ * played to the end, which ticks its step on Webb's road (since 2027-01-02):
+ * no mark out of ten, no streak and nothing to be behind on. The
  * practice it hands you into keeps a rating, because that is a drill kind and
  * the rating is the drills' mirror (lib/drills/rating.ts).
  *
@@ -136,6 +138,13 @@ function Beats({ lesson, allowed }: { lesson: Lesson; allowed: boolean }) {
   const waiting = question !== null && !answered
   const practice = lesson.practice ? drillKind(lesson.practice) : null
   const next = nextLesson(lesson.id)
+
+  // Played to the end: a step done on Webb's road (lib/road/steps).
+  const finished = allowed && last && !waiting
+  const recordLesson = useProfile((s) => s.recordLesson)
+  useEffect(() => {
+    if (finished) recordLesson(lesson.id)
+  }, [finished, recordLesson, lesson.id])
 
   // Timers are cancelled when the beat changes or the screen goes, and set only
   // by a tap: nothing here sets state from an effect.
@@ -316,7 +325,7 @@ function Beats({ lesson, allowed }: { lesson: Lesson; allowed: boolean }) {
               />
             ) : (
               <NextButton
-                label="Back to the shelf"
+                label="Back to the road"
                 onClick={() => {
                   sound.play('tap')
                   router.push('/game/learn')
@@ -337,7 +346,7 @@ function Beats({ lesson, allowed }: { lesson: Lesson; allowed: boolean }) {
                   onClick={() => router.push('/game/learn')}
                   className="px-2 py-2 font-medium text-muted-foreground transition hover:text-foreground"
                 >
-                  Shelf
+                  Road
                 </button>
               )}
               {/* A link, never a pop-up. For somebody without the membership it

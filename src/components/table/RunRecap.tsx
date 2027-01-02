@@ -77,6 +77,7 @@ export function RunRecap({
         ))}
       </div>
       {recap.rating && <RatingLine from={recap.rating.from} to={recap.rating.to} />}
+      {recap.steps ? <RoadLine steps={recap.steps} /> : null}
       {onReview && (
         <div className="mt-4 border-t border-white/10 pt-4">
           <LastSessionOffer onReview={onReview} />
@@ -95,6 +96,21 @@ export function RunRecap({
       {member && <MemberReportLine />}
       {accountOffer && <AccountOffer variant="overlay" />}
     </div>
+  )
+}
+
+/** How far along the ladder's road the run took you, and the way to see it. */
+function RoadLine({ steps }: { steps: number }) {
+  const router = useRouter()
+  return (
+    <button
+      type="button"
+      onClick={() => router.push('/game/ladder')}
+      className="mt-4 flex min-h-11 w-full items-center justify-between gap-3 border-t border-white/10 pt-4 text-left text-sm font-medium text-white transition hover:text-white/80"
+    >
+      {steps === 1 ? '1 step along the road' : `${steps} steps along the road`}
+      <ChevronRight className="size-4 shrink-0 text-white/40" />
+    </button>
   )
 }
 

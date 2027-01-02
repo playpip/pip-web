@@ -32,6 +32,7 @@ cosmetics, multiplayer); see [brand.md](./brand.md).
 | [in-person.md](./in-person.md) | Play in person: real cards on a real table, with a phone in the middle running the betting |
 | [stripe.md](./stripe.md) | How payment is wired (Edge Functions, webhook, portal) and the runbook to switch it on |
 | [design.md](./design.md) | Design system: theme tokens, colour, typography, motion, sound, components |
+| [road.md](./road.md) | The roads: the ladder and Webb's course as steps, the walk, the 3D models |
 | [venues.md](./venues.md) | The venue ladder, adding venues, and the AI-image workflow |
 | [data-and-offline.md](./data-and-offline.md) | Persistence, profile backup/transfer (file / code / QR), and the offline PWA |
 | [sync.md](./sync.md) | The optional account: what syncs, the merge policy, and why sync is opt-in |

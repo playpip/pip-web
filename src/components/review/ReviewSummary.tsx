@@ -185,7 +185,7 @@ export function ReviewSummary({
             <p className="mt-2 text-xs text-muted-foreground">
               Graded on the cards you could see, not on how the hand turned out.
               {summary.accuracy !== null &&
-                ' Only mistakes and blunders lower your accuracy, by how much of the pot they gave up.'}{' '}
+                ' Accuracy is what your moves gave up, by its share of the pot. The obvious ones count for less.'}{' '}
               The review shows the best move for each mistake.
             </p>
           </section>

@@ -15,7 +15,7 @@ enough to afford higher buy-ins.
 ## Stores
 
 ### `profile` (persisted — localStorage)
-Key: `pip.profile`, versioned (`PERSIST_VERSION`, currently **18**) with a `migrate` hook.
+Key: `pip.profile`, versioned (`PERSIST_VERSION`, currently **45**) with a `migrate` hook.
 - `created`, `name`, `avatar`, `roll` (bankroll), **`peakRoll`** (the Roll's milestone chips),
   `stats` (hands, showdowns, tournaments, biggest pot), **`rollHistory`** (Roll
   sampled at tournament results/cash-outs, capped ring buffer — feeds the stats
@@ -297,8 +297,8 @@ share line.
 A skippable, animated eight-page tour of poker's grammar — **a tour, not a
 course**: one idea per page, built entirely from product primitives
 (`PlayingCard`, `DealtCard`, `CardBack`, `CountUp`, `VenueArt`). All
-presentation layer (`components/learn/`); no engine, no stores mutated, no
-profile required — the route is standalone and shareable.
+presentation layer (`components/learn/`); no engine, no profile required, and for a player
+who has one its last page ticks the first step of Webb's road ([road.md](./road.md)). — the route is standalone and shareable.
 
 - **No offer on the way in** (2026-10-07). There used to be a one-time "New to poker?"
   interstitial after the make-your-player screen. Both are gone: a first visit is dealt

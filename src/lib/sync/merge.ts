@@ -137,6 +137,8 @@ export function mergeProfiles(local: ProfileData, remote: ProfileData, side: Sid
     venueRecords: mergeVenueRecords(local.venueRecords, remote.venueRecords),
     castRecords: mergeCastRecords(local.castRecords, remote.castRecords),
     drills: mergeDrills(local.drills, remote.drills),
+    // A lesson finished on either device is finished. `??`: a copy from before v45.
+    lessons: Array.from(new Set([...(local.lessons ?? []), ...(remote.lessons ?? [])])),
 
     // Onboarding is one-way: if either device says you're a player, you are.
     created: local.created || remote.created,
@@ -288,7 +290,9 @@ export function isPristine(p: ProfileData): boolean {
     // Drills are reachable without ever sitting down, so a rating is progress
     // even on a profile that has played no hands. Without this clause, signing
     // in on that device adopts the account's row and the rating is gone.
-    Object.keys(p.drills ?? {}).length === 0
+    Object.keys(p.drills ?? {}).length === 0 &&
+    // So is a lesson, for the same reason.
+    (p.lessons ?? []).length === 0
   )
 }
 
@@ -358,6 +362,13 @@ function mergeVenueRecords(
       won: Math.max(x.won, y.won),
       bestFinish: minDefined(x.bestFinish, y.bestFinish),
       fastestWinHands: minDefined(x.fastestWinHands, y.fastestWinHands),
+      // Done on either device is done, and absent stays absent.
+      ...(x.showdown || y.showdown ? { showdown: true } : {}),
+      ...(x.knockout || y.knockout ? { knockout: true } : {}),
+      ...(x.headsUp || y.headsUp ? { headsUp: true } : {}),
+      ...(x.bestAccuracy !== undefined || y.bestAccuracy !== undefined
+        ? { bestAccuracy: Math.max(x.bestAccuracy ?? 0, y.bestAccuracy ?? 0) }
+        : {}),
     }
   }
   return out
@@ -522,6 +533,7 @@ function pickUnhandled(winner: ProfileData, loser: ProfileData): Partial<Profile
     'challengeWins',
     'challengesPlayed',
     'drills',
+    'lessons',
     'escrow',
   ])
   const out: Record<string, unknown> = {}

@@ -17,6 +17,7 @@ export function PageShell({
   children,
   settings = 'page',
   tabs = true,
+  fill = false,
   ...appBar
 }: {
   children: React.ReactNode
@@ -26,6 +27,11 @@ export function PageShell({
    * review's summary), which keeps the foot for its own button.
    */
   tabs?: boolean
+  /**
+   * One screen that does its own scrolling (the roads): the frame is the height
+   * of the window and the content is edge to edge in what the bars leave.
+   */
+  fill?: boolean
 } & ComponentProps<typeof AppBar>) {
   // The home lobby (leading='profile') opens with the Roll hero, which brings
   // its own generous top space; the back-led pages open straight into a title,
@@ -49,22 +55,34 @@ export function PageShell({
       <div
         data-shell={spacious ? 'spacious' : 'tight'}
         data-tabs={bar ? '' : undefined}
-        className="flex min-h-dvh min-w-0 flex-col lg:flex-1"
+        data-fill={fill ? '' : undefined}
+        className={cn('flex min-w-0 flex-col lg:flex-1', fill ? 'h-dvh' : 'min-h-dvh')}
       >
         <AppBar settings={settings} nav={nav} {...appBar} />
         {/* Padding lives on the outer wrapper and the max-w cap on the inner
           column — the SAME structure as AppBar — so the content column lines up
           exactly with the nav bar's, rather than sitting a padding's-width in. */}
-        <main
-          className={cn(
-            'flex flex-1 flex-col px-6 md:px-10',
-            // Room for the bar at the foot of a phone, so the last card clears it.
-            bar ? 'pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-8' : 'pb-8',
-            spacious ? 'pt-10 md:pt-14' : 'pt-4',
-          )}
-        >
-          <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col">{children}</div>
-        </main>
+        {fill ? (
+          <main
+            className={cn(
+              'relative min-h-0 flex-1',
+              bar && 'mb-[calc(3.5625rem+env(safe-area-inset-bottom))] lg:mb-0',
+            )}
+          >
+            {children}
+          </main>
+        ) : (
+          <main
+            className={cn(
+              'flex flex-1 flex-col px-6 md:px-10',
+              // Room for the bar at the foot of a phone, so the last card clears it.
+              bar ? 'pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-8' : 'pb-8',
+              spacious ? 'pt-10 md:pt-14' : 'pt-4',
+            )}
+          >
+            <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col">{children}</div>
+          </main>
+        )}
         {bar && <BottomBar />}
       </div>
     </div>

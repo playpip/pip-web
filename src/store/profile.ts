@@ -79,7 +79,21 @@ export interface VenueRecord {
   bestFinish: number | null
   /** Fewest hands a win took. */
   fastestWinHands: number | null
+  /**
+   * What has been done here, for the road (lib/road/steps): won a showdown,
+   * knocked somebody out, got down to two. Ladder rungs only, and absent until
+   * it happens, so a record from before the road reads as "not seen" rather
+   * than "not done".
+   */
+  showdown?: boolean
+  knockout?: boolean
+  headsUp?: boolean
+  /** The best accuracy of a win here, 0 to 100 (lib/review/accuracy). */
+  bestAccuracy?: number
 }
+
+/** The parts of a venue's record the road adds. */
+export type VenueFeats = Pick<VenueRecord, 'showdown' | 'knockout' | 'headsUp' | 'bestAccuracy'>
 
 const emptyVenueRecord = (): VenueRecord => ({
   entered: 0,
@@ -245,6 +259,11 @@ export interface ProfileState {
    */
   drills: Record<string, DrillRecord>
   /**
+   * Webb's lessons played to the end, by id, and the tour (lib/road/steps).
+   * What ticks a step on his road; nothing is scored and none is ever undone.
+   */
+  lessons: string[]
+  /**
    * Chips out of the Roll and sitting on a table, and which device has them.
    *
    * The table itself is not synced and will not be (`pip.table`, store/game).
@@ -386,6 +405,8 @@ export interface ProfileState {
     run: number,
     shape: string,
   ) => void
+  /** A lesson played to its last beat, or the tour to its last page. */
+  recordLesson: (id: string) => void
   setTableTalk: (value: boolean) => void
   setHandCoaching: (value: boolean) => void
   setShowOdds: (value: boolean) => void
@@ -421,6 +442,8 @@ export interface ProfileState {
   mergeTendencies: (delta: Partial<SeatStats>) => void
   /** Sample the current Roll onto the history graph. */
   recordRollPoint: () => void
+  /** Something done at a rung for the road. Only ever adds. */
+  recordVenueFeats: (venueId: string, feats: VenueFeats) => void
   recordVenueEntry: (venueId: string) => void
   recordVenueResult: (venueId: string, finish: number, hands: number) => void
   /**
@@ -497,7 +520,7 @@ export function plainWhere(s: Worn, gone: (id: string) => boolean): Partial<Worn
   }
 }
 
-export const PERSIST_VERSION = 44
+export const PERSIST_VERSION = 45
 const PERSIST_KEY = 'pip.profile'
 
 /**
@@ -559,6 +582,7 @@ export const useProfile = create<ProfileState>()(
       challengeWins: [],
       challengesPlayed: 0,
       drills: {},
+      lessons: [],
       escrow: null,
       customTable: null,
       botTable: null,
@@ -748,6 +772,21 @@ export const useProfile = create<ProfileState>()(
             venueRecords: { ...s.venueRecords, [venueId]: { ...rec, entered: rec.entered + 1 } },
           }
         }),
+      recordVenueFeats: (venueId, feats) =>
+        set((s) => {
+          const rec = s.venueRecords[venueId] ?? emptyVenueRecord()
+          const next: VenueRecord = { ...rec }
+          if (feats.showdown) next.showdown = true
+          if (feats.knockout) next.knockout = true
+          if (feats.headsUp) next.headsUp = true
+          if (feats.bestAccuracy !== undefined)
+            next.bestAccuracy = Math.max(rec.bestAccuracy ?? 0, feats.bestAccuracy)
+          // Every hand asks, and most have nothing new to say.
+          const same = (Object.keys(next) as (keyof VenueRecord)[]).every((k) => next[k] === rec[k])
+          return same ? s : { venueRecords: { ...s.venueRecords, [venueId]: next } }
+        }),
+      recordLesson: (id) =>
+        set((s) => (s.lessons.includes(id) ? s : { lessons: [...s.lessons, id] })),
       recordVenueResult: (venueId, finish, hands) =>
         set((s) => {
           const rec = s.venueRecords[venueId] ?? emptyVenueRecord()
@@ -903,6 +942,7 @@ export const useProfile = create<ProfileState>()(
           challengeWins: [],
           challengesPlayed: 0,
           drills: {},
+          lessons: [],
           escrow: null,
           customTable: null,
           botTable: null,
@@ -1178,6 +1218,9 @@ export function migrateProfile(persisted: unknown, fromVersion: number): Profile
   if (fromVersion < 43) s.cardsFaceDown = false
   // v43 → v44: the Roll today started with (lib/rollDay). Opened by its next move.
   if (fromVersion < 44) s.rollDay = null
+  // v44 → v45: lessons finished, for Webb's road. Nothing recorded them before.
+  // The road's own marks on a venue's record are optional and need no filling in.
+  if (fromVersion < 45) s.lessons = []
   // v39 → v40: raises before the flop, counted once a hand (lib/reads), for the
   // report's comparison with a strong player. Nothing counted so far says which
   // hands were raised, so both counters start at zero.
