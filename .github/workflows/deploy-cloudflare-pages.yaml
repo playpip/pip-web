@@ -16,6 +16,10 @@ permissions:
 
 jobs:
   build-and-deploy:
+    # Only the project's own repository publishes playpip.io and cuts releases.
+    # A fork has none of the secrets, so there every push to its main was a
+    # failed run at the first step; now it is a skipped one.
+    if: github.repository == 'playpip/pip-web'
     runs-on: ubuntu-latest
 
     steps:
