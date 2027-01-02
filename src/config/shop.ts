@@ -125,6 +125,13 @@ export const DECK_FACES: readonly ShopItem[] = [
     price: 6_500,
   },
   {
+    id: 'face-ledger',
+    kind: 'face',
+    name: 'Ledger Deck',
+    blurb: 'Every card accounted for, twice.',
+    price: 8_000,
+  },
+  {
     id: 'face-night',
     kind: 'face',
     name: 'Night Deck',
@@ -151,6 +158,13 @@ export const DECK_FACES: readonly ShopItem[] = [
     name: 'Poster Deck',
     blurb: 'The suit, at a size you cannot argue with.',
     price: 25_000,
+  },
+  {
+    id: 'face-blacktie',
+    kind: 'face',
+    name: 'Black Tie Deck',
+    blurb: 'Overdressed. Everybody else is underdressed.',
+    price: 30_000,
   },
   {
     id: 'face-sunset',
@@ -594,6 +608,10 @@ const BACK_BLURBS: Record<string, string> = {
   'back-nightsky': 'Clear, with a chance of one more hand.',
   'back-sunset': 'The same one every evening.',
   'back-koi': 'Two fish. Neither of them is you.',
+  'back-argyle': 'A jumper somebody’s grandfather won in.',
+  'back-tartan': 'No clan in particular. Do not ask.',
+  'back-deco': 'Built in 1929. Terrible timing.',
+  'back-crest': 'The family motto is “check”.',
   'back-goldleaf': 'Won on the river, gilded on land.',
   'back-kindling': 'Fourteen days running. Catches if you breathe on it.',
   'back-phoenix': 'Two hundred days. It keeps coming back, like you.',

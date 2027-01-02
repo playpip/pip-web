@@ -55,6 +55,32 @@ export const THEMES: readonly Theme[] = [
     ],
   },
   {
+    id: 'theme-countinghouse',
+    name: 'Counting House',
+    blurb: 'Green lamps, sharp pencils, no small talk.',
+    pieces: [
+      'back-racing',
+      'face-ledger',
+      'finish-baize',
+      'ring-brass',
+      'button-bone',
+      'flair-chips',
+    ],
+  },
+  {
+    id: 'theme-clubhouse',
+    name: 'The Clubhouse',
+    blurb: 'Jacket required. Winning is not mentioned.',
+    pieces: [
+      'back-argyle',
+      'face-paperback',
+      'finish-forest',
+      'ring-rope',
+      'button-bone',
+      'flair-horseshoe',
+    ],
+  },
+  {
     id: 'theme-lemonade',
     name: 'Lemonade',
     blurb: 'Homemade. Ask about the recipe and they go quiet.',
@@ -79,6 +105,19 @@ export const THEMES: readonly Theme[] = [
     pieces: ['back-indigo', 'face-blueprint', 'finish-navy', 'button-perspex', 'flair-rocket'],
   },
   {
+    id: 'theme-lodge',
+    name: 'The Lodge',
+    blurb: 'A fire, a dog, and a very old deck.',
+    pieces: [
+      'back-tartan',
+      'face-contrast',
+      'finish-walnut',
+      'ring-rope',
+      'button-oak',
+      'flair-fox',
+    ],
+  },
+  {
     id: 'theme-pond',
     name: 'The Pond',
     blurb: 'Very still. Something is moving, though.',
@@ -89,6 +128,45 @@ export const THEMES: readonly Theme[] = [
     name: 'Golden Hour',
     blurb: 'It is twenty minutes, really.',
     pieces: ['back-sunset', 'face-sunset', 'finish-peach', 'ring-brass', 'flair-star'],
+  },
+  {
+    id: 'theme-blacktie',
+    name: 'Black Tie',
+    blurb: 'The bow tie is real. It took twenty minutes.',
+    pieces: [
+      'back-deco',
+      'face-blacktie',
+      'finish-midnight',
+      'ring-brass',
+      'button-lacquer',
+      'flair-gem',
+    ],
+  },
+  {
+    id: 'theme-oldmoney',
+    name: 'Old Money',
+    blurb: 'Never discussed. Framed in the hall, though.',
+    pieces: [
+      'back-crest',
+      'face-paperback',
+      'finish-oxblood',
+      'ring-ivory',
+      'button-oak',
+      'flair-crown',
+    ],
+  },
+  {
+    id: 'theme-vault',
+    name: 'The Vault',
+    blurb: 'All of it, in gold. You could have bought a horse.',
+    pieces: [
+      'back-bullion',
+      'face-gilded',
+      'finish-gold',
+      'ring-pave',
+      'button-bullion',
+      'flair-ingot',
+    ],
   },
 ]
 

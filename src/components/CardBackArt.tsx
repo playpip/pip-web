@@ -67,6 +67,36 @@ function Koi({ at, patch }: { at: string; patch: string }) {
   )
 }
 
+/** Argyle: a diamond at each point of a brick grid, and the thin lines that cross them. */
+const ARGYLE = range(5).flatMap((row) =>
+  range(4).map((col): [number, number, number] => [
+    col * 21.34 + (row % 2 ? 10.67 : 0),
+    row * 15.34 + 15.34,
+    row % 2,
+  ]),
+)
+
+/** The stripes of a tartan, across one repeat of 32: where, how wide, what colour. */
+const TARTAN: [number, number, string][] = [
+  [2, 9, '#16352B'],
+  [13, 5, '#1B2547'],
+  [20, 1.2, '#E9C46A'],
+  [24, 1.2, '#F1E7D2'],
+  [28, 1.2, '#E9C46A'],
+]
+
+const BRASS = '#D9B45F'
+
+/** One side of the Crest's laurel: leaves up a curve. */
+const LAUREL: [number, number, number][] = [
+  [-6, 21, 70],
+  [-12, 18, 45],
+  [-16, 13, 22],
+  [-18, 7, 4],
+  [-18, 0, -12],
+  [-16, -6, -26],
+]
+
 const ART: Record<CardArt, React.ReactNode> = {
   gingham: (
     <g fill="#D8443F" fillOpacity=".55">
@@ -270,6 +300,139 @@ const ART: Record<CardArt, React.ReactNode> = {
       <circle cx="8" cy="12" r="2.400" fill="#F4B6C6" />
       <Koi at="translate(21 41) rotate(24)" patch="#EE6A3A" />
       <Koi at="translate(45 55) rotate(204)" patch="#D8402F" />
+    </>
+  ),
+  argyle: (
+    <>
+      {ARGYLE.map(([x, y, odd]) => (
+        <path
+          key={`${x}-${y}`}
+          d={`M${x} ${y - 15.34}l10.670 15.340-10.670 15.340-10.670-15.340z`}
+          fill={odd ? '#E9DCC0' : '#6E2530'}
+          fillOpacity={odd ? 0.9 : 1}
+        />
+      ))}
+      <g fill="none" stroke={BRASS} strokeWidth=".7" strokeDasharray="2 1.500">
+        {range(9).flatMap((i) => [
+          <path key={`d${i}`} d={`M${i * 21.34 - 101.34} -7.670l80 115`} />,
+          <path key={`u${i}`} d={`M${i * 21.34 - 5.34} -7.670l-80 115`} />,
+        ])}
+      </g>
+    </>
+  ),
+  tartan: (
+    <>
+      {range(3).flatMap((n) =>
+        TARTAN.map(([at, w, fill]) => (
+          <rect
+            key={`v${n}-${at}`}
+            x={n * 32 + at - 8}
+            width={w}
+            height="92"
+            fill={fill}
+            opacity=".72"
+          />
+        )),
+      )}
+      {range(4).flatMap((n) =>
+        TARTAN.map(([at, h, fill]) => (
+          <rect
+            key={`h${n}-${at}`}
+            y={n * 32 + at - 10}
+            width="64"
+            height={h}
+            fill={fill}
+            opacity=".55"
+          />
+        )),
+      )}
+    </>
+  ),
+  deco: (
+    <>
+      {/* Top row last, as the scallops are, so every fan sits over the one below. */}
+      {range(8)
+        .reverse()
+        .flatMap((row) =>
+          range(4).map((col) => (
+            <g
+              key={`${row}-${col}`}
+              transform={`translate(${col * 21.34 + (row % 2 ? 0 : 10.67)} ${row * 14})`}
+              fill="none"
+              stroke={BRASS}
+            >
+              <circle r="13.500" fill="#15151B" strokeWidth="1.300" />
+              <circle r="10.600" strokeWidth=".6" />
+              {[-60, -36, -12, 12, 36, 60].map((a) => (
+                <path key={a} d="M0 3.500V10.600" strokeWidth=".7" transform={`rotate(${a})`} />
+              ))}
+              <circle r="3" fill={BRASS} stroke="none" />
+            </g>
+          )),
+        )}
+    </>
+  ),
+  crest: (
+    <>
+      <rect
+        x="4"
+        y="4"
+        width="56"
+        height="84"
+        rx="5"
+        fill="none"
+        stroke={BRASS}
+        strokeWidth="1.300"
+      />
+      <rect
+        x="6.500"
+        y="6.500"
+        width="51"
+        height="79"
+        rx="3.500"
+        fill="none"
+        stroke={BRASS}
+        strokeWidth=".5"
+      />
+      {[
+        [12, 12],
+        [52, 12],
+        [12, 80],
+        [52, 80],
+      ].map(([x, y]) => (
+        <path
+          key={`${x}-${y}`}
+          d={`M${x} ${y! - 2.5}l2.500 2.500-2.500 2.500-2.500-2.500z`}
+          fill={BRASS}
+        />
+      ))}
+      <g transform="translate(32 46)">
+        {[-1, 1].map((side) => (
+          <g key={side} transform={`scale(${side} 1)`}>
+            {LAUREL.map(([x, y, turn]) => (
+              <ellipse
+                key={y}
+                cx={x}
+                cy={y}
+                rx="1.700"
+                ry="3.800"
+                fill={BRASS}
+                transform={`rotate(${turn} ${x} ${y})`}
+              />
+            ))}
+          </g>
+        ))}
+        <path d="M-11-14h22V2c0 7-5 11-11 14C-6 13-11 9-11 2z" fill={BRASS} />
+        <path
+          d="M-9.300-12.300h18.600V2c0 5.800-4 9.300-9.300 12-5.300-2.700-9.300-6.200-9.300-12z"
+          fill="#1D3A2E"
+        />
+        <path
+          d="M0-9c-2.800 3.300-6 5.200-6 8.200 0 2 1.400 3.300 3.100 3.300.9 0 1.700-.4 2.200-1L-1.400 6h2.800L.7 1.500c.5.6 1.300 1 2.200 1C4.600 2.500 6 1.200 6-.8 6-3.800 2.800-5.700 0-9z"
+          fill="#F3E3B5"
+        />
+        <path d="M-7-21.500l3 2.500 4-4 4 4 3-2.500-1.400 5.500h-11.200z" fill={BRASS} />
+      </g>
     </>
   ),
 }

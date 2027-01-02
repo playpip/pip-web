@@ -28,6 +28,10 @@ export type CardArt =
   | 'nightsky'
   | 'sunset'
   | 'koi'
+  | 'argyle'
+  | 'tartan'
+  | 'deco'
+  | 'crest'
 
 export interface CardBackDesign {
   id: string
@@ -275,6 +279,14 @@ export const SHOP_BACKS: readonly CardBackDesign[] = [
     unlock: { price: 5_000 },
   },
   {
+    id: 'back-argyle',
+    name: 'Argyle',
+    color: '#1F4A3A',
+    pattern: 'solid',
+    art: 'argyle',
+    unlock: { price: 5_000 },
+  },
+  {
     id: 'back-lemons',
     name: 'Lemons',
     color: '#4F97BE',
@@ -289,6 +301,14 @@ export const SHOP_BACKS: readonly CardBackDesign[] = [
     pattern: 'crosshatch',
     ink: 'dark',
     unlock: { price: 7_500 },
+  },
+  {
+    id: 'back-tartan',
+    name: 'Tartan',
+    color: '#7C1F2C',
+    pattern: 'solid',
+    art: 'tartan',
+    unlock: { price: 8_000 },
   },
   {
     id: 'back-wobble',
@@ -353,6 +373,14 @@ export const SHOP_BACKS: readonly CardBackDesign[] = [
     unlock: { price: 30_000 },
   },
   {
+    id: 'back-deco',
+    name: 'Deco',
+    color: '#15151B',
+    pattern: 'solid',
+    art: 'deco',
+    unlock: { price: 45_000 },
+  },
+  {
     id: 'back-goldleaf',
     name: 'Gold Leaf',
     color: '#9A7B2D',
@@ -366,6 +394,14 @@ export const SHOP_BACKS: readonly CardBackDesign[] = [
     pattern: 'solid',
     art: 'koi',
     unlock: { price: 60_000 },
+  },
+  {
+    id: 'back-crest',
+    name: 'The Crest',
+    color: '#4A1C25',
+    pattern: 'solid',
+    art: 'crest',
+    unlock: { price: 80_000 },
   },
   {
     id: 'back-millionaire',

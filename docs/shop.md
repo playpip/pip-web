@@ -245,21 +245,24 @@ blushing, no sparkles.
 - **Themes** (2027-01-02, Will: "for one price you get a theme"): a whole look
   in one buy and one tap, `config/themes.ts`. Picnic · Seaside · Sweet Shop · The
   Study · Lemonade · Night Shift · The Seventies · Drawing Board · The Pond ·
-  Golden Hour. Each is pieces the shop already sells, a quarter off together, and
+  Golden Hour, and an old-money set (Will: "more old school"): The Clubhouse ·
+  Counting House · The Lodge · Black Tie · Old Money · The Vault, which is the
+  whole gold set at a quarter off, about 161M. Each is pieces the shop already sells, a quarter off together, and
   **what you own comes off first**, so nobody pays twice. A theme is not itself
   owned: buying one puts its pieces in `owned`, and you have it when you have them
   all, so nothing new is persisted. Open stock only. The shop opens on them and
   they are the first tab in Style.
 - **Decks on other paper** (2027-01-02): Paperback (1k) · Sugar Paper (2k) ·
-  Typewriter (4k) · Blush (6.5k) · Night (10k) · Confetti (12k) · Blueprint (16k)
-  · Poster (25k) · Sunset (40k). Stock, ink and lettering are data in
+  Typewriter (4k) · Blush (6.5k) · Night (10k) · Ledger (8k) · Confetti (12k) · Blueprint (16k)
+  · Poster (25k) · Black Tie (30k) · Sunset (40k). Stock, ink and lettering are data in
   `config/deckFaces.ts`. Rule 1 is measured, not promised:
   `tests/deckFaces.test.ts` holds every ink to 4.5:1 on its own paper and every
   red suit clear of the black ones.
 - **Picture backs** (2027-01-02), a whole drawing rather than a fine repeat
   (`components/CardBackArt.tsx`): Gingham (450) · Deckchair (900) · Daisies (1.2k)
   · Terrazzo (2k) · Scallops (3k) · Zigzag (4.5k) · Lemons (6k) · Wobble (9k) ·
-  Rainbow (14k) · Night Sky (18k) · Sunset (30k) · Koi (60k). None of them moves:
+  Rainbow (14k) · Night Sky (18k) · Sunset (30k) · Koi (60k) ·
+  Argyle (5k) · Tartan (8k) · Deco (45k) · The Crest (80k). None of them moves:
   a moving back is the members' foil.
 - **Backgrounds**, a new shelf: paintings to put behind a profile
   (`config/backdrops.ts`). The Cabin (2k) · The Motel (5k) · The Pier (8k) ·

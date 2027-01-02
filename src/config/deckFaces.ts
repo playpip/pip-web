@@ -65,6 +65,14 @@ export const DECK_LOOKS: Readonly<Record<string, DeckLook>> = {
     ink: twoInk('#B0103E', '#4A1F3D'),
     stock: paper('#FFC9D6'),
   },
+  'face-ledger': {
+    ink: twoInk('#A3271F', '#1F3328'),
+    stock: paper('#E3EBD6'),
+    // Feint rules, and a red margin down the right where the index never goes.
+    print:
+      'linear-gradient(to right, transparent 78%, rgba(163,39,31,0.45) 78% 79.5%, transparent 79.5% 82%, rgba(163,39,31,0.45) 82% 83.5%, transparent 83.5%), repeating-linear-gradient(to bottom, transparent 0 9%, rgba(40,110,80,0.22) 9% 10%)',
+    font: SERIF,
+  },
   'face-night': {
     ink: twoInk('#FF8A7D', '#F4EFE1'),
     stock: paper('#1C1F2B'),
@@ -98,6 +106,12 @@ export const DECK_LOOKS: Readonly<Record<string, DeckLook>> = {
     ink: twoInk('#A81C14', '#1D2A4D'),
     stock: paper('#FFE9A8'),
     poster: 0.16,
+  },
+  'face-blacktie': {
+    ink: twoInk('#FF6B5E', '#F0D58C'),
+    stock: paper('#121216'),
+    edge: 'inset 0 0 0 1px rgba(232,200,119,0.75), inset 0 0 0 3px #121216, inset 0 0 0 3.5px rgba(232,200,119,0.4)',
+    font: SERIF,
   },
   'face-sunset': {
     ink: twoInk('#9C0F3A', '#2E1A4A'),
