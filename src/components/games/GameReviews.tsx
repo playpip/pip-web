@@ -58,6 +58,9 @@ export function GameReviews() {
           handle={null}
           limit={SHOWN}
           empty="Play a table and your games show up here."
+          // Offline, or Pip cannot be reached: the games this device keeps
+          // are still here to open.
+          unreachable={<DeviceGames />}
           onLoaded={onLoaded}
         />
       ) : (
@@ -103,7 +106,10 @@ const ROOM_KIND: Record<NonNullable<ReviewSession['room']>['kind'], GameKind> = 
   slow: 'slow',
 }
 
-/** Without an account: the last solo session, and the multiplayer games kept on this device. */
+/**
+ * Without an account, or when the account's games cannot be read: the last solo
+ * session, and the multiplayer games kept on this device.
+ */
 function DeviceGames() {
   const games = useMemo(() => {
     const last = loadReview()
