@@ -25,7 +25,14 @@ import {
   DialogDescription,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { PillTabs, ROOMY_DIALOG } from '@/components/ui/picker'
+import {
+  PickerBack,
+  PickerCard,
+  PickerMenu,
+  PillTabs,
+  ROOMY_DIALOG,
+  usePhonePicker,
+} from '@/components/ui/picker'
 import { CardBack } from '@/components/CardBack'
 import { PlayerAvatar } from '@/components/PlayerAvatar'
 import {
@@ -200,6 +207,7 @@ export function StyleDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
+        data-page
         className={cn(ROOMY_DIALOG, 'gap-0 overflow-hidden p-0')}
         showCloseButton={false}
       >
@@ -244,7 +252,8 @@ function Style() {
       ? themeLook(equipped, trying.id)
       : { ...equipped, [trying.kind]: trying.id }
 
-  const options = optionsFor(kind, ctx, new Set(profile.owned))
+  const bought = new Set(profile.owned)
+  const options = optionsFor(kind, ctx, bought)
   const selected =
     (trying?.kind === kind ? options.find((o) => o.id === trying.id) : undefined) ??
     options.find(on) ??
@@ -263,14 +272,49 @@ function Style() {
     sound.play(option.kind === 'sound' ? 'call' : 'tap')
   }
 
+  // A phone goes from a menu of kinds to one kind's grid, your table over both.
+  const phone = usePhonePicker()
+  const [browsing, setBrowsing] = useState(false)
+  const open = (next: Kind) => {
+    // A try belongs to its kind: the button that says how to get it is the
+    // selected tile's, and that changes with the kind.
+    setTried(null)
+    setKind(next)
+  }
+
   // The shop, opened on the item being tried on.
   const [shopItemId, setShopItemId] = useState<string | null>(null)
+
+  const grid = (
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(5.75rem,1fr))] gap-2.5 sm:grid-cols-[repeat(auto-fill,minmax(7rem,1fr))]">
+      {options.map((option) => (
+        <Tile
+          key={option.id ?? 'none'}
+          option={option}
+          equipped={on(option)}
+          selected={option.id === selected.id}
+          onSelect={() => pick(option)}
+        />
+      ))}
+    </div>
+  )
 
   return (
     <MotionConfig reducedMotion="user">
       <header className="relative flex shrink-0 items-center gap-3 border-b border-foreground/[0.07] px-4 py-3 pr-12">
+        {phone && browsing && (
+          <PickerBack
+            label="Back to Style"
+            onClick={() => {
+              setTried(null)
+              setBrowsing(false)
+            }}
+          />
+        )}
         <div className="min-w-0 flex-1">
-          <DialogTitle className="text-base">Style</DialogTitle>
+          <DialogTitle className="text-base">
+            {phone && browsing ? TABS.find((t) => t.id === kind)?.label : 'Style'}
+          </DialogTitle>
           <DialogDescription className="truncate text-xs">
             How your table looks and sounds.
           </DialogDescription>
@@ -283,66 +327,86 @@ function Style() {
         </DialogClose>
       </header>
 
-      {/* The shop's grid: a phone stacks it, from md the table, the name and
-          the action make a column on the left. */}
-      <div
-        className={cn(
-          'grid min-h-0 flex-1 gap-x-6 gap-y-2.5 p-4 pt-3 md:gap-y-3',
-          "grid-cols-1 grid-rows-[auto_auto_auto_minmax(0,1fr)_auto] [grid-template-areas:'stage'_'info'_'tabs'_'grid'_'action']",
-          "md:grid-cols-[20rem_minmax(0,1fr)] md:grid-rows-[auto_minmax(0,1fr)_auto_auto] md:[grid-template-areas:'stage_tabs'_'stage_grid'_'info_grid'_'action_grid']",
-        )}
-      >
-        <div className="[grid-area:stage]">
-          <LookStage look={look} trying={trying !== null} />
-        </div>
-
-        <div className="min-w-0 [grid-area:info]">
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div
-              key={`${selected.kind}-${selected.id}`}
-              initial={{ opacity: 0, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -4 }}
-              transition={{ duration: 0.1 }}
-            >
-              <p className="truncate text-lg font-semibold leading-tight">{selected.name}</p>
-              <p className="mt-0.5 line-clamp-1 min-h-[1lh] text-sm text-muted-foreground md:line-clamp-3 md:min-h-[3lh]">
-                {selected.blurb}
+      {/* The shop's shape: the table, the name and the action make a column on
+          the left. */}
+      {phone ? (
+        <div className="flex min-h-0 flex-1 flex-col gap-3 p-4">
+          <div className="shrink-0">
+            <LookStage look={look} trying={trying !== null} />
+          </div>
+          <div className="-mx-1.5 min-h-0 flex-1 overflow-y-auto overscroll-contain p-1.5">
+            {browsing ? (
+              grid
+            ) : (
+              <PickerMenu>
+                {TABS.map((tab) => {
+                  const choices = optionsFor(tab.id, ctx, bought)
+                  const worn = choices.find(on)
+                  return (
+                    <PickerCard
+                      key={tab.id}
+                      label={tab.label}
+                      note={worn?.name ?? 'A whole look'}
+                      // Two, so nine squares fill three rows.
+                      span={tab.id === 'theme' ? 2 : 1}
+                      onClick={() => {
+                        open(tab.id)
+                        setBrowsing(true)
+                      }}
+                    >
+                      {/* No theme on: a few of them, yours first. */}
+                      {(worn ? [worn] : choices.slice(0, 2)).map((option) => (
+                        <OptionArt key={option.id} option={option} />
+                      ))}
+                    </PickerCard>
+                  )
+                })}
+              </PickerMenu>
+            )}
+          </div>
+          {/* Only a thing being tried on needs words: what is yours went straight on. */}
+          {trying && (
+            <div className="shrink-0">
+              <p className="mb-2 truncate text-sm">
+                <span className="font-semibold">{selected.name}</span>{' '}
+                <span className="text-muted-foreground">{selected.blurb}</span>
               </p>
-            </motion.div>
-          </AnimatePresence>
+              <Action option={selected} onShop={(id) => setShopItemId(id)} />
+            </div>
+          )}
         </div>
+      ) : (
+        <div className="grid min-h-0 flex-1 grid-cols-[20rem_minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto_auto] gap-x-6 gap-y-3 p-4 pt-3 [grid-template-areas:'stage_tabs'_'stage_grid'_'info_grid'_'action_grid']">
+          <div className="[grid-area:stage]">
+            <LookStage look={look} trying={trying !== null} />
+          </div>
 
-        <PillTabs
-          className="[grid-area:tabs]"
-          tabs={TABS}
-          value={kind}
-          onChange={(next) => {
-            // A try belongs to its tab: the button that says how to get it is
-            // the selected tile's, and that changes with the tab.
-            setTried(null)
-            setKind(next)
-          }}
-        />
+          <div className="min-w-0 [grid-area:info]">
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={`${selected.kind}-${selected.id}`}
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.1 }}
+              >
+                <p className="truncate text-lg font-semibold leading-tight">{selected.name}</p>
+                <p className="mt-0.5 line-clamp-1 min-h-[1lh] text-sm text-muted-foreground md:line-clamp-3 md:min-h-[3lh]">
+                  {selected.blurb}
+                </p>
+              </motion.div>
+            </AnimatePresence>
+          </div>
 
-        <div className="-mx-1.5 min-h-0 overflow-y-auto p-1.5 [grid-area:grid]">
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(5.75rem,1fr))] gap-2.5 sm:grid-cols-[repeat(auto-fill,minmax(7rem,1fr))]">
-            {options.map((option) => (
-              <Tile
-                key={option.id ?? 'none'}
-                option={option}
-                equipped={on(option)}
-                selected={option.id === selected.id}
-                onSelect={() => pick(option)}
-              />
-            ))}
+          <PillTabs className="[grid-area:tabs]" tabs={TABS} value={kind} onChange={open} />
+
+          <div className="-mx-1.5 min-h-0 overflow-y-auto p-1.5 [grid-area:grid]">{grid}</div>
+
+          <div className="[grid-area:action]">
+            <Action option={selected} onShop={(id) => setShopItemId(id)} />
           </div>
         </div>
-
-        <div className="[grid-area:action]">
-          <Action option={selected} onShop={(id) => setShopItemId(id)} />
-        </div>
-      </div>
+      )}
 
       <ShopDialog
         open={shopItemId !== null}

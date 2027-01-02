@@ -270,6 +270,24 @@ blushing, no sparkles.
   and chosen from Background on the profile, not equipped in the shop. Nine more
   are earned by a streak (docs/daily-reward.md) and sit on the Streak shelf.
 
+## On a phone: a menu, a shelf, a sheet (2027-01-02)
+
+Will: moving round the shop was "a bad use of space and kinda hard to do. Mostly on
+mobile". The preview, name and a sideways row of pills took half the screen, and the row
+showed four of its twelve tabs. Below `md` (`usePhonePicker` in `components/ui/picker.tsx`):
+
+- **The shop** opens on a menu, every shelf at once with what you have on from it
+  (`PickerMenu`, `PickerCard`). A shelf is its own screen with a way back. An item opens
+  a sheet with the preview and the one button. Opened on an item (the Home card), it
+  starts at that sheet.
+- **Style** is the same menu and shelves, with your table kept over both. What is yours
+  goes straight on, so there is no sheet: a thing being tried on puts its name and its
+  button under the grid.
+- **The avatar Customise** has no menu, because choosing a face is going back and forth
+  between features. Its tabs are pictures of this face's own parts, all in view.
+
+From `md` up all three keep the preview beside pill tabs and a grid.
+
 ## The Style dialog (rebuilt 2026-12-06)
 
 `components/settings/StyleDialog.tsx` is where you choose among what you own. It

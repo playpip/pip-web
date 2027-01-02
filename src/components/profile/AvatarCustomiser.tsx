@@ -6,6 +6,11 @@
 // Edit player (Will, 2026-10-23: the drop-down was cramped and the face was
 // hard to see while changing it). The face stays big and in view the whole
 // time; the options wrap into a grid that fills whatever width there is.
+//
+// A phone has no room for a big face and a row of tabs (Will, 2027-01-02), and
+// a menu like the shop's would put a step back between every two features. So
+// the face sits beside its colours, and the parts are pictures of this face's
+// own hair, eyes and nose, all of them in view at once.
 
 import { useMemo, useState } from 'react'
 import { Shuffle } from 'lucide-react'
@@ -17,7 +22,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { PlayerAvatar } from '@/components/PlayerAvatar'
-import { PillTabs, ROOMY_DIALOG } from '@/components/ui/picker'
+import { PillTabs, ROOMY_DIALOG, usePhonePicker } from '@/components/ui/picker'
 import {
   AVATAR_BG_SWATCH_NAMES,
   AVATAR_BG_SWATCHES,
@@ -44,22 +49,26 @@ export function AvatarCustomiser({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={ROOMY_DIALOG}>
-        <DialogHeader>
-          <DialogTitle>Customise avatar</DialogTitle>
-          <DialogDescription>Pick each feature.</DialogDescription>
-        </DialogHeader>
-        {/* Mounted only while open, so the draft starts from the face each time. */}
-        {open && (
-          <Customiser
-            initial={spec}
-            onCancel={() => onOpenChange(false)}
-            onDone={(next) => {
-              onDone(next)
-              onOpenChange(false)
-            }}
-          />
-        )}
+      {/* `data-page`: the whole screen on a phone, as the shop is (globals.css). */}
+      <DialogContent data-page className={cn(ROOMY_DIALOG, 'gap-0 overflow-hidden p-0')}>
+        {/* The padding is in here: `data-page` keeps the popup's own for the notch. */}
+        <div className="flex min-h-0 flex-1 flex-col gap-4 p-4">
+          <DialogHeader className="max-md:gap-0.5">
+            <DialogTitle>Customise avatar</DialogTitle>
+            <DialogDescription>Pick each feature.</DialogDescription>
+          </DialogHeader>
+          {/* Mounted only while open, so the draft starts from the face each time. */}
+          {open && (
+            <Customiser
+              initial={spec}
+              onCancel={() => onOpenChange(false)}
+              onDone={(next) => {
+                onDone(next)
+                onOpenChange(false)
+              }}
+            />
+          )}
+        </div>
       </DialogContent>
     </Dialog>
   )
@@ -131,6 +140,13 @@ function Customiser({
     [spec, part, values],
   )
 
+  const phone = usePhonePicker()
+
+  const shuffle = () => {
+    sound.play('tap')
+    setSpec({ seed: freshSeed(), backgroundColor: spec.backgroundColor })
+  }
+
   const choose = (value: string) => {
     sound.play('tap')
     setSpec({ ...spec, features: { ...spec.features, [part]: value } })
@@ -138,51 +154,59 @@ function Customiser({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <div className="flex min-h-0 flex-1 flex-col gap-4 md:flex-row md:gap-8">
+      {/* On a phone this scrolls only when large text leaves the options no room. */}
+      <div className="flex min-h-0 flex-1 flex-col gap-4 max-md:overflow-y-auto md:flex-row md:gap-8">
         {/* The face, big and always in view. */}
-        <div className="flex shrink-0 flex-col items-center gap-3 md:w-64 md:justify-center">
-          <PlayerAvatar spec={spec} size={256} className="size-32 sm:size-40 md:size-56" />
-          <div className="flex items-center gap-2">
-            {AVATAR_BG_SWATCHES.map((swatch) => {
-              const isSelected = spec.backgroundColor === swatch
-              return (
-                <button
-                  key={swatch}
-                  type="button"
-                  onClick={() => {
-                    sound.play('tap')
-                    setSpec({ ...spec, backgroundColor: swatch })
-                  }}
-                  aria-label={AVATAR_BG_SWATCH_NAMES[swatch]}
-                  aria-pressed={isSelected}
-                  className={cn(
-                    'size-6 rounded-full ring-2 ring-transparent transition',
-                    isSelected && 'ring-foreground/70',
-                  )}
-                  style={{ backgroundColor: `#${swatch}` }}
-                />
-              )
-            })}
+        <div className="flex shrink-0 items-center gap-4 md:w-64 md:flex-col md:justify-center md:gap-3">
+          <PlayerAvatar
+            spec={spec}
+            size={256}
+            className="size-[min(7rem,30vw)] shrink-0 md:size-56"
+          />
+          <div className="flex min-w-0 flex-col items-start gap-3 md:items-center">
+            <div className="flex flex-wrap items-center gap-2.5 md:gap-2">
+              {AVATAR_BG_SWATCHES.map((swatch) => {
+                const isSelected = spec.backgroundColor === swatch
+                return (
+                  <button
+                    key={swatch}
+                    type="button"
+                    onClick={() => {
+                      sound.play('tap')
+                      setSpec({ ...spec, backgroundColor: swatch })
+                    }}
+                    aria-label={AVATAR_BG_SWATCH_NAMES[swatch]}
+                    aria-pressed={isSelected}
+                    className={cn(
+                      'size-[min(1.75rem,8vw)] rounded-full ring-2 md:size-6 ring-transparent transition',
+                      isSelected && 'ring-foreground/70',
+                    )}
+                    style={{ backgroundColor: `#${swatch}` }}
+                  />
+                )
+              })}
+            </div>
+            <button
+              type="button"
+              onClick={shuffle}
+              className="hidden items-center gap-2 md:flex rounded-full bg-foreground/5 px-4 py-1.5 text-sm font-medium text-foreground transition hover:bg-foreground/10 active:scale-95"
+            >
+              <Shuffle className="size-4" /> Shuffle
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              sound.play('tap')
-              setSpec({ seed: freshSeed(), backgroundColor: spec.backgroundColor })
-            }}
-            className="flex items-center gap-2 rounded-full bg-foreground/5 px-4 py-1.5 text-sm font-medium text-foreground transition hover:bg-foreground/10 active:scale-95"
-          >
-            <Shuffle className="size-4" /> Shuffle
-          </button>
         </div>
 
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
-          <PillTabs
-            tabs={AVATAR_PARTS.map((p) => ({ id: p.part, label: p.label }))}
-            value={part}
-            onChange={setPart}
-          />
-          <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 py-1">
+        <div className="flex min-w-0 flex-1 flex-col gap-3 md:min-h-0">
+          {phone ? (
+            <PartPictures spec={spec} value={part} onChange={setPart} onShuffle={shuffle} />
+          ) : (
+            <PillTabs
+              tabs={AVATAR_PARTS.map((p) => ({ id: p.part, label: p.label }))}
+              value={part}
+              onChange={setPart}
+            />
+          )}
+          <div className="-mx-1 min-h-32 shrink grow basis-0 overflow-y-auto px-1 py-1 md:min-h-0">
             <div className="grid grid-cols-[repeat(auto-fill,minmax(4.25rem,1fr))] gap-2.5 sm:grid-cols-[repeat(auto-fill,minmax(5.25rem,1fr))]">
               {thumbs.map(({ value, src }) => {
                 const selected = current[part] === value
@@ -243,3 +267,89 @@ function Customiser({
     </div>
   )
 }
+
+/** Tighter than `CROP`: at this size the eyes, brows and nose have to be only that. */
+const TAB_CROP: Record<AvatarPart, { x: number; y: number; w: number }> = {
+  ...CROP,
+  eyes: { x: 870, y: 770, w: 330 },
+  brows: { x: 870, y: 690, w: 330 },
+  lips: { x: 880, y: 950, w: 330 },
+  nose: { x: 930, y: 820, w: 300 },
+  glasses: { x: 870, y: 760, w: 430 },
+  beard: { x: 870, y: 930, w: 520 },
+}
+
+/** The parts of this face, each drawn close up, as the phone's tabs. */
+function PartPictures({
+  spec,
+  value,
+  onChange,
+  onShuffle,
+}: {
+  spec: AvatarSpec
+  value: AvatarPart
+  onChange: (part: AvatarPart) => void
+  /** The tenth square: a new face altogether. */
+  onShuffle: () => void
+}) {
+  const pictures = useMemo(
+    () =>
+      AVATAR_PARTS.map(({ part, label }) => ({
+        part,
+        label,
+        src: avatarCloseUpUri(
+          SHOWN_BARE.includes(part)
+            ? { ...spec, features: { ...spec.features, glasses: NO_PART } }
+            : spec,
+          THUMB_PX / 2,
+          TAB_CROP[part],
+        ),
+      })),
+    [spec],
+  )
+  return (
+    <div className="@container shrink-0">
+      <div role="tablist" className="grid grid-cols-3 gap-1.5 @[17rem]:grid-cols-5">
+        {pictures.map(({ part, label, src }) => (
+          <button
+            key={part}
+            type="button"
+            role="tab"
+            aria-selected={part === value}
+            onClick={() => {
+              sound.play('tap')
+              onChange(part)
+            }}
+            className={cn(
+              PART_SQUARE,
+              part === value
+                ? 'bg-foreground/[0.14] text-foreground'
+                : 'bg-foreground/[0.04] text-muted-foreground hover:bg-foreground/[0.08]',
+            )}
+          >
+            <img
+              src={src}
+              alt=""
+              draggable={false}
+              className={cn('size-10 rounded-lg', part !== value && 'opacity-80')}
+            />
+            <span className="max-w-full truncate">{label}</span>
+          </button>
+        ))}
+        <button
+          type="button"
+          onClick={onShuffle}
+          className={cn(PART_SQUARE, 'bg-foreground/[0.04] text-foreground')}
+        >
+          <span className="grid size-10 place-items-center">
+            <Shuffle className="size-5" />
+          </span>
+          Shuffle
+        </button>
+      </div>
+    </div>
+  )
+}
+
+const PART_SQUARE =
+  'flex min-w-0 flex-col items-center gap-1 rounded-xl py-1.5 text-2xs font-medium transition active:scale-95'

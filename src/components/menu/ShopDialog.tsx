@@ -10,8 +10,8 @@
 // was one long list in a narrow dialog). The selected item is shown big, in
 // use — a card back dealt on the felt, a ring on your own face, a finish as the
 // cloth — and the shelves are tabs over a wrapping grid. On a desktop the
-// preview sits beside the grid; on a phone it sits above it, with the action at
-// the bottom under your thumb.
+// preview sits beside the grid. A phone is a menu of shelves, then a shelf with
+// the whole screen, then a sheet with the preview and the button (2027-01-02).
 //
 // Free stock and the members' shelf were rulings of 2026-09-21 (docs/shop.md
 // rule 3, rewritten): a free item shows "Use", never a Buy reading 0, and the
@@ -29,7 +29,15 @@ import {
   DialogDescription,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { PillTabs, ROOMY_DIALOG } from '@/components/ui/picker'
+import {
+  PickerBack,
+  PickerCard,
+  PickerMenu,
+  PillTabs,
+  ROOMY_DIALOG,
+  usePhonePicker,
+} from '@/components/ui/picker'
+import { Sheet, SheetContent } from '@/components/ui/sheet'
 import { PlayerAvatar } from '@/components/PlayerAvatar'
 import { PlayingCard } from '@/components/PlayingCard'
 import { CardBack } from '@/components/CardBack'
@@ -214,117 +222,241 @@ function Shop({ initial }: { initial?: string }) {
   const item = items.find((i) => i.id === picked[shelfId]) ?? items.find(isEquipped) ?? items[0]
   const status = shopStatus(item, ctx)
 
+  // A phone goes menu, shelf, item. Opened on an item, it starts at the item.
+  const phone = usePhonePicker()
+  const [browsing, setBrowsing] = useState(from !== undefined)
+  const [sheetOpen, setSheetOpen] = useState(from !== undefined)
+
   const select = (next: ShopItem) => {
     if (next.kind === 'sound') playPhrase(soundPackById(next.id), profile.soundPack)
     else sound.play('tap')
     setPicked((p) => ({ ...p, [shelfId]: next.id }))
+    setSheetOpen(true)
   }
 
   const pearlSwatch = pearl ? `#${pearl.avatar.backgroundColor}` : '#f4e7b6'
   const accent = pearl ? accentFromSwatch(pearl.avatar.backgroundColor) : '#c9a94e'
 
+  const preview =
+    item.kind === 'theme' ? (
+      <LookStage look={themeLook(wornLook(profile), item.id)} />
+    ) : (
+      <Stage item={item} accent={accent} />
+    )
+
+  const info = (
+    <AnimatePresence mode="wait" initial={false}>
+      <motion.div
+        key={item.id}
+        initial={{ opacity: 0, y: 4 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: -4 }}
+        transition={{ duration: 0.1 }}
+      >
+        {/* A phone's sheet has the name for its title. */}
+        {!phone && <p className="truncate text-lg font-semibold leading-tight">{item.name}</p>}
+        <p
+          className={cn(
+            'mt-0.5 line-clamp-3 text-sm text-muted-foreground',
+            // Held at three lines so the button never jumps; a theme lists its pieces there.
+            item.kind !== 'theme' && 'md:min-h-[3lh]',
+          )}
+        >
+          {item.blurb}
+        </p>
+        <ThemeContents id={item.id} owned={ctx.owned} />
+      </motion.div>
+    </AnimatePresence>
+  )
+
+  const grid = (
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(5.75rem,1fr))] gap-2.5 sm:grid-cols-[repeat(auto-fill,minmax(7rem,1fr))]">
+      {items.map((entry) => (
+        <Tile
+          key={entry.id}
+          item={entry}
+          status={shopStatus(entry, ctx)}
+          equipped={isEquipped(entry)}
+          saving={profile.savingFor === entry.id}
+          selected={entry.id === item.id}
+          onSelect={() => select(entry)}
+        />
+      ))}
+    </div>
+  )
+
+  // Keyed on the item so a half-made purchase never carries over.
+  const action = <Action key={item.id} item={item} status={status} equipped={isEquipped(item)} />
+
   return (
     <MotionConfig reducedMotion="user">
       {/* --- header ------------------------------------------------------- */}
-      <header
-        className="relative flex shrink-0 items-center gap-3 px-4 py-3 pr-12"
-        style={{
-          backgroundImage: `linear-gradient(135deg, color-mix(in oklab, ${accent} 26%, transparent), color-mix(in oklab, ${pearlSwatch} 10%, transparent) 60%, transparent)`,
-        }}
-      >
-        {pearl && <PlayerAvatar spec={pearl.avatar} size={44} className="size-10 shrink-0" />}
-        <div className="min-w-0 flex-1">
-          <DialogTitle className="text-base">The Chip Shop</DialogTitle>
-          <DialogDescription className="truncate text-xs">
-            {line ?? 'Style, never edge.'}
-          </DialogDescription>
-        </div>
-        <p className="shrink-0 rounded-full bg-foreground/[0.07] px-3 py-1 text-sm font-semibold tabular-nums">
-          <CountUp value={profile.roll} format={(n) => money(Math.round(n))} />
-          <span className="ml-1 text-xs font-medium text-muted-foreground">chips</span>
-        </p>
-        <DialogClose
-          aria-label="Close"
-          className="absolute top-1/2 right-3 grid size-7 -translate-y-1/2 place-items-center rounded-full bg-foreground/[0.07] text-muted-foreground transition hover:bg-foreground/[0.14] hover:text-foreground focus-visible:ring-2 focus-visible:ring-foreground/40 focus-visible:outline-none"
+      {/* Large text or a small phone drops the word, then Pearl, to keep the title. */}
+      <div className="@container shrink-0">
+        <header
+          className="relative flex shrink-0 items-center gap-3 px-4 py-3 pr-12"
+          style={{
+            backgroundImage: `linear-gradient(135deg, color-mix(in oklab, ${accent} 26%, transparent), color-mix(in oklab, ${pearlSwatch} 10%, transparent) 60%, transparent)`,
+          }}
         >
-          <XIcon className="size-4" />
-        </DialogClose>
-      </header>
+          {phone && browsing ? (
+            <PickerBack label="Back to the shop" onClick={() => setBrowsing(false)} />
+          ) : (
+            pearl && (
+              <PlayerAvatar
+                spec={pearl.avatar}
+                size={44}
+                className="size-10 shrink-0 @max-[16rem]:hidden"
+              />
+            )
+          )}
+          <div className="min-w-0 flex-1">
+            <DialogTitle className="truncate text-base">
+              {phone && browsing ? shelf.label : 'The Chip Shop'}
+            </DialogTitle>
+            <DialogDescription className="truncate text-xs">
+              {phone && browsing ? 'The Chip Shop' : (line ?? 'Style, never edge.')}
+            </DialogDescription>
+          </div>
+          <p className="shrink-0 rounded-full bg-foreground/[0.07] px-3 py-1 text-sm font-semibold tabular-nums">
+            <CountUp value={profile.roll} format={(n) => money(Math.round(n))} />
+            <span className="ml-1 text-xs font-medium text-muted-foreground @max-[22rem]:hidden">
+              chips
+            </span>
+          </p>
+          <DialogClose
+            aria-label="Close"
+            className="absolute top-1/2 right-3 grid size-7 -translate-y-1/2 place-items-center rounded-full bg-foreground/[0.07] text-muted-foreground transition hover:bg-foreground/[0.14] hover:text-foreground focus-visible:ring-2 focus-visible:ring-foreground/40 focus-visible:outline-none"
+          >
+            <XIcon className="size-4" />
+          </DialogClose>
+        </header>
+      </div>
 
       {/* --- body ----------------------------------------------------------
-          One grid, two shapes. A phone stacks it: preview, name, tabs, the
-          grid, then the action at the bottom. From md the preview, name and
-          action make a column on the left and the tabs and grid fill the
-          right. */}
-      <div
-        className={cn(
-          'grid min-h-0 flex-1 gap-x-6 gap-y-2.5 p-4 pt-3 md:gap-y-3',
-          "grid-cols-1 grid-rows-[auto_auto_auto_minmax(0,1fr)_auto] [grid-template-areas:'stage'_'info'_'tabs'_'grid'_'action']",
-          "md:grid-cols-[20rem_minmax(0,1fr)] md:grid-rows-[auto_minmax(0,1fr)_auto_auto] md:[grid-template-areas:'stage_tabs'_'stage_grid'_'info_grid'_'action_grid']",
-        )}
-      >
-        <div className="[grid-area:stage]">
-          {item.kind === 'theme' ? (
-            <LookStage look={themeLook(wornLook(profile), item.id)} />
-          ) : (
-            <Stage item={item} accent={accent} />
-          )}
-        </div>
-
-        <div className="min-w-0 [grid-area:info]">
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div
-              key={item.id}
-              initial={{ opacity: 0, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -4 }}
-              transition={{ duration: 0.1 }}
-            >
-              <p className="truncate text-lg font-semibold leading-tight">{item.name}</p>
-              <p
-                className={cn(
-                  'mt-0.5 line-clamp-1 text-sm text-muted-foreground md:line-clamp-3',
-                  // Held at three lines so the button never jumps; a theme lists its pieces there.
-                  item.kind !== 'theme' && 'md:min-h-[3lh]',
-                )}
-              >
-                {item.blurb}
-              </p>
-              <ThemeContents id={item.id} owned={ctx.owned} />
-            </motion.div>
-          </AnimatePresence>
-        </div>
-
-        <PillTabs
-          className="[grid-area:tabs]"
-          tabs={SHELVES}
-          value={shelfId}
-          onChange={setShelfId}
-        />
-
-        <div className="-mx-1.5 min-h-0 overflow-y-auto p-1.5 [grid-area:grid]">
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(5.75rem,1fr))] gap-2.5 sm:grid-cols-[repeat(auto-fill,minmax(7rem,1fr))]">
-            {items.map((entry) => (
-              <Tile
-                key={entry.id}
-                item={entry}
-                status={shopStatus(entry, ctx)}
-                equipped={isEquipped(entry)}
-                saving={profile.savingFor === entry.id}
-                selected={entry.id === item.id}
-                onSelect={() => select(entry)}
-              />
-            ))}
+          The preview, name and action make a column on the left and the tabs
+          and grid fill the right. */}
+      {phone ? (
+        <>
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
+            {browsing ? (
+              grid
+            ) : (
+              <PickerMenu>
+                {SHELVES.map((s) => (
+                  <PickerCard
+                    key={s.id}
+                    label={s.label}
+                    note={shelfNote(s.id, profile)}
+                    span={s.id === 'theme' ? 3 : 1}
+                    onClick={() => {
+                      setShelfId(s.id)
+                      setBrowsing(true)
+                    }}
+                  >
+                    <ShelfArt id={s.id} />
+                  </PickerCard>
+                ))}
+              </PickerMenu>
+            )}
           </div>
-        </div>
+          <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
+            <SheetContent title={item.name} onClose={() => setSheetOpen(false)}>
+              {preview}
+              <div className="mt-3 mb-4">{info}</div>
+              {action}
+            </SheetContent>
+          </Sheet>
+        </>
+      ) : (
+        <div className="grid min-h-0 flex-1 grid-cols-[20rem_minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto_auto] gap-x-6 gap-y-3 p-4 pt-3 [grid-template-areas:'stage_tabs'_'stage_grid'_'info_grid'_'action_grid']">
+          <div className="[grid-area:stage]">{preview}</div>
 
-        <div className="[grid-area:action]">
-          {/* Keyed on the item so a half-made purchase never carries over. */}
-          <Action key={item.id} item={item} status={status} equipped={isEquipped(item)} />
+          <div className="min-w-0 [grid-area:info]">{info}</div>
+
+          <PillTabs
+            className="[grid-area:tabs]"
+            tabs={SHELVES}
+            value={shelfId}
+            onChange={setShelfId}
+          />
+
+          <div className="-mx-1.5 min-h-0 overflow-y-auto p-1.5 [grid-area:grid]">{grid}</div>
+
+          <div className="[grid-area:action]">{action}</div>
         </div>
-      </div>
+      )}
     </MotionConfig>
   )
+}
+
+/** What a shelf's card says under its name: what you have on from it, or what it is. */
+function shelfNote(id: ShelfId, profile: ReturnType<typeof useProfile.getState>): string {
+  const named = (itemId: string | null, none: string) =>
+    SHOP_ITEMS.find((item) => item.id === itemId)?.name.replace(' Deck', '') ?? none
+  switch (id) {
+    case 'theme':
+      return 'A whole look for one price'
+    case 'back':
+      return cardBackById(profile.cardBack).name
+    case 'face':
+      return named(profile.deckFace, 'Classic')
+    case 'finish':
+      return named(profile.tableFinish, 'Plain')
+    case 'ring':
+      return named(profile.avatarRing, 'None')
+    case 'flair':
+      return named(profile.flair, 'None')
+    case 'button':
+      return named(profile.dealerButton, 'The House')
+    case 'sound':
+      return named(profile.soundPack, 'The House')
+    case 'backdrop':
+      return 'For your profile'
+    case 'souvenir':
+      return 'From your wins'
+    case 'members':
+      return 'With membership'
+    case 'streak':
+      return 'Earned daily'
+  }
+}
+
+/** A shelf's picture: what you have on from it, or something off it. */
+function ShelfArt({ id }: { id: ShelfId }) {
+  const profile = useProfile()
+  const show = (itemId: string) => {
+    const item = SHOP_ITEMS.find((entry) => entry.id === itemId)
+    return item ? <ShopItemArt item={item} /> : null
+  }
+  switch (id) {
+    case 'theme':
+      return ['theme-seaside', 'theme-oldmoney', 'theme-nightshift'].map((theme) => (
+        <ThemeArt key={theme} id={theme} />
+      ))
+    case 'back':
+      return <CardBack design={cardBackById(profile.cardBack)} size="sm" />
+    case 'face':
+      return <FaceFan face={profile.deckFace} />
+    case 'finish':
+      return <FinishDisc id={profile.tableFinish} />
+    case 'ring':
+      return show(profile.avatarRing ?? 'ring-brass')
+    case 'flair':
+      return show(profile.flair ?? 'flair-crown')
+    case 'button':
+      return show(profile.dealerButton)
+    case 'sound':
+      return show(profile.soundPack)
+    case 'backdrop':
+      return show('backdrop-cabin')
+    case 'souvenir':
+      return show(SOUVENIRS[0].id)
+    case 'members':
+      return show('back-eclipse')
+    case 'streak':
+      return show('ring-ember')
+  }
 }
 
 /** Plays the phrase in `pack`, then puts the player's own pack back. */
@@ -567,7 +699,7 @@ function Stage({ item, accent }: { item: ShopItem; accent: string }) {
   const finish = tableFinishById(item.kind === 'finish' ? item.id : equippedFinish)
   return (
     <div
-      className="relative isolate h-36 overflow-hidden rounded-3xl bg-background sm:h-56 md:h-full md:min-h-72"
+      className="relative isolate h-56 overflow-hidden rounded-3xl bg-background md:h-full md:min-h-72"
       style={{
         backgroundImage: `radial-gradient(70% 60% at 50% 35%, color-mix(in oklab, ${accent} 22%, transparent), transparent 75%)`,
       }}
@@ -728,7 +860,7 @@ function StageArt({ item }: { item: ShopItem }) {
 /** Two backs fanned on the felt — the card back preview, and the finish's. */
 function BackPair({ design }: { design: CardBackDesign }) {
   return (
-    <div className="flex scale-75 sm:scale-100 md:scale-125">
+    <div className="flex md:scale-125">
       <motion.div initial={{ rotate: 0, x: 14 }} animate={{ rotate: -9, x: 0 }} transition={SPRING}>
         <CardBack design={design} size="lg" />
       </motion.div>
