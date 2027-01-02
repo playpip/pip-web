@@ -38,6 +38,7 @@ export function GameList({
   limit,
   empty,
   hidden,
+  unreachable,
   onLoaded,
 }: {
   handle: string | null
@@ -46,6 +47,8 @@ export function GameList({
   empty: string
   /** What to say when the player keeps them to themselves. Nothing, without it. */
   hidden?: string
+  /** What to draw when the games cannot be read, in place of saying so. */
+  unreachable?: React.ReactNode
   /** The newest page, each time it is read, for a summary above the list. */
   onLoaded?: (games: GameRow[]) => void
 }) {
@@ -90,7 +93,11 @@ export function GameList({
   }
   if (games === undefined) {
     if (failed) {
-      return <p className="py-6 text-center text-sm text-muted-foreground">Couldn’t reach Pip.</p>
+      return (
+        unreachable ?? (
+          <p className="py-6 text-center text-sm text-muted-foreground">Couldn’t reach Pip.</p>
+        )
+      )
     }
     return (
       <div className="flex flex-col gap-2" aria-busy>
