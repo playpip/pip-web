@@ -21,7 +21,6 @@ import {
   ratedVenue,
   reviewableVenue,
   type Venue,
-  VENUES,
 } from '@/config/venues'
 import { openTableStack } from '@/lib/openTable'
 import { ratingOf } from '@/lib/rating'
@@ -41,7 +40,7 @@ import {
   subtractSeatStats,
 } from '@/lib/reads'
 import { heroDecision, readFrom, scoreDecisions, type HandRead } from '@/lib/coach'
-import { ladderSteps } from '@/lib/road/steps'
+import { LADDER_PLACES, ladderSteps } from '@/lib/road/steps'
 import { accuracyOf } from '@/lib/review/accuracy'
 import { gradeDecision, isGraded, type GradedDecision } from '@/lib/review/grade'
 import {
@@ -485,8 +484,8 @@ export interface RunTally {
   stepsAtStart?: number
 }
 
-/** A rung of the ladder, which is where the road runs (lib/road/steps). */
-const onLadder = (venue: Venue): boolean => VENUES.some((rung) => rung.id === venue.id)
+/** A place on the ladder's road (lib/road/steps). */
+const onLadder = (venue: Venue): boolean => LADDER_PLACES.some((place) => place.id === venue.id)
 
 const emptyRunTally = (peakAtStart: number): RunTally => {
   const { rating, venueRecords } = useProfile.getState()

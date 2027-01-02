@@ -34,15 +34,19 @@ function choose(view: View) {
   for (const tell of listeners) tell()
 }
 
+/** The bars over and under the road, in rem: they grow with the text size. */
+const BARS = 13
+/** The least of a road worth looking at, in pixels. */
+const LEAST = 240
+
 /**
- * Whether there is room for a road, measured in the reader's own text size. At
- * 150% and up on a phone, or on a phone on its side, the bars take the screen
- * and the road is a strip between them, so the list stands in for it
- * (docs/design.md, "Every screen holds at 200%").
+ * Whether there is height for a road between the bars. There is at every text
+ * size on a phone held upright, 200% included (docs/design.md); there is not on
+ * a phone on its side, where the list stands in for it.
  */
 function fits(): boolean {
   const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
-  return window.innerWidth / rem >= 18 && window.innerHeight / rem >= 30
+  return window.innerHeight - BARS * rem >= LEAST
 }
 
 function subscribe(tell: () => void) {

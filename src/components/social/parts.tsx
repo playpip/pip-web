@@ -119,6 +119,9 @@ export function shownTiles(
     if (key === 'awards' && card.awards !== undefined) {
       tiles.push({ label: 'Awards', value: card.awards.toLocaleString('en-GB') })
     }
+    if (key === 'road' && card.road) {
+      tiles.push({ label: 'The Ladder', value: `${card.road.ladder}`, detail: 'steps' })
+    }
   }
   return tiles
 }

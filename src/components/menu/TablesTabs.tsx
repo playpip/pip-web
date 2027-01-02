@@ -42,7 +42,16 @@ export const TABLES_TABS: readonly { id: TablesTab; href: string; label: string 
   { id: 'side', href: '/game/side', label: 'Side tables' },
 ]
 
-export function TablesTabs({ on, className }: { on: TablesTab; className?: string }) {
+export function TablesTabs({
+  on,
+  className,
+  oneRow = false,
+}: {
+  on: TablesTab
+  className?: string
+  /** Scrolls sideways rather than wrapping, where height is what is short. */
+  oneRow?: boolean
+}) {
   const thumb = useRef<HTMLSpanElement>(null)
   const items = useRef<Partial<Record<TablesTab, HTMLLIElement | null>>>({})
   const reduced = useReducedMotion()
@@ -80,7 +89,12 @@ export function TablesTabs({ on, className }: { on: TablesTab; className?: strin
 
   return (
     <nav aria-label="Kinds of table" className={className ?? '-mt-2 mb-5'}>
-      <ul className="inline-flex max-w-full flex-wrap gap-1 rounded-2xl bg-foreground/[0.04] p-1">
+      <ul
+        className={cn(
+          'inline-flex max-w-full gap-1 rounded-2xl bg-foreground/[0.04] p-1',
+          oneRow ? 'road-scroll overflow-x-auto whitespace-nowrap' : 'flex-wrap',
+        )}
+      >
         {TABLES_TABS.map((tab) => (
           <li
             key={tab.id}

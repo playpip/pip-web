@@ -33,6 +33,7 @@ import {
 import { sound } from '@/lib/sound'
 import { useEntitlement, useMembership } from '@/store/entitlement'
 import { useProfile } from '@/store/profile'
+import { useRoadFriends } from './friends'
 import { Road } from './Road'
 import { OnButton, PlaceArt, RoadLayout, RoadProgress, StepList } from './RoadPanel'
 import { useWalk } from './walk'
@@ -93,6 +94,7 @@ export function LearnRoad() {
     () => learnRoad({ lessons, drills, handsPlayed }),
     [lessons, drills, handsPlayed],
   )
+  const friends = useRoadFriends('learn')
   const steps = bends.flatMap((b) => b.steps)
   const items = bends.flatMap((b) => b.about.items)
   const standing = standingAt(bends)
@@ -143,6 +145,7 @@ export function LearnRoad() {
             bends={bends}
             standing={standing}
             walk={walk}
+            friends={friends}
             onView={setView}
             onPlace={setPlace}
             onStep={(bend, i) => setItem(bend.about.items[i])}
@@ -154,12 +157,21 @@ export function LearnRoad() {
             header={
               <div className="flex items-center justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-3">
-                  {webb && <PlayerAvatar spec={webb.avatar} size={40} />}
+                  {webb && (
+                    <PlayerAvatar
+                      spec={webb.avatar}
+                      size={40}
+                      className="hidden shrink-0 @[14rem]:block"
+                    />
+                  )}
                   <div className="min-w-0">
-                    <h1 className="font-semibold leading-tight tracking-tight @4xl:hidden">
-                      Learn with Webb
+                    <h1 className="truncate font-semibold leading-tight tracking-tight @4xl:hidden">
+                      Learn<span className="hidden @[14rem]:inline"> with Webb</span>
                     </h1>
-                    <p aria-live="polite" className="text-sm text-muted-foreground">
+                    <p
+                      aria-live="polite"
+                      className="hidden truncate text-sm text-muted-foreground @[18rem]:block"
+                    >
                       {view.about.level.title}
                     </p>
                   </div>
@@ -169,7 +181,7 @@ export function LearnRoad() {
             }
             footer={
               <div className="mx-auto flex max-w-md flex-col gap-2.5">
-                <p className="flex items-baseline justify-between gap-3 px-1">
+                <p className="hidden items-baseline justify-between gap-3 px-1 @[18rem]:flex">
                   <span className="font-semibold">{next?.label ?? 'Every step done'}</span>
                   <span className="text-sm text-muted-foreground">{at.about.level.title}</span>
                 </p>

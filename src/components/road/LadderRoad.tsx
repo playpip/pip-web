@@ -1,7 +1,7 @@
 'use client'
 
-// The ladder as a road (Will, 2027-01-02): ten rooms, five steps at each, and
-// The Invitational at the far end. The rules are lib/road/steps.
+// The ladder as a road (Will, 2027-01-02): ten rooms and The Invitational past
+// them, five steps at each. The rules are lib/road/steps.
 //
 // **Every way on goes to the table's own page**, as it did from the grid: that
 // is where the buy-in is confirmed, and the one place that says why a table is
@@ -10,7 +10,6 @@
 import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { PageShell } from '@/components/PageShell'
-import { InvitationalTile } from '@/components/menu/InvitationalTile'
 import { TablesTabs } from '@/components/menu/TablesTabs'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
 import { type Venue, tablePagePath } from '@/config/venues'
@@ -20,6 +19,7 @@ import { useMoney } from '@/lib/useMoney'
 import { useSpendableRoll } from '@/lib/useSpendableRoll'
 import { cn } from '@/lib/utils'
 import { useProfile } from '@/store/profile'
+import { useRoadFriends } from './friends'
 import { Road } from './Road'
 import { OnButton, PlaceArt, RoadLayout, RoadProgress, StepList } from './RoadPanel'
 import { Pip } from './Stone'
@@ -37,6 +37,7 @@ export function LadderRoad() {
   const bends = useMemo(() => ladderRoad(records), [records])
   const standing = standingAt(bends)
   const walk = useWalk('ladder', standing, LAST_OF_ROOM)
+  const friends = useRoadFriends('ladder')
   const steps = bends.flatMap((b) => b.steps)
   const next = steps[standing] ?? null
   // Where you are: the room of your next step, or the last once they are all done.
@@ -47,9 +48,22 @@ export function LadderRoad() {
   const short = spendable < at.about.buyIn
   const on = (
     <OnButton href={tablePagePath(at.about)}>
-      {short
-        ? `${at.title} · need ${money(at.about.buyIn)}`
-        : `Play · buy-in ${money(at.about.buyIn)}`}
+      {/* Less of it where large text leaves no room: the table's page says the
+          price next. */}
+      <span>
+        {short ? (
+          <>
+            <span className="hidden @[18rem]:inline">{at.title} · need </span>
+            <span className="@[18rem]:hidden">Need </span>
+            {money(at.about.buyIn)}
+          </>
+        ) : (
+          <>
+            Play
+            <span className="hidden @[18rem]:inline"> · buy-in {money(at.about.buyIn)}</span>
+          </>
+        )}
+      </span>
     </OnButton>
   )
 
@@ -79,6 +93,7 @@ export function LadderRoad() {
             bends={bends}
             standing={standing}
             walk={walk}
+            friends={friends}
             onView={setView}
             onPlace={setOpen}
             onStep={(bend) => setOpen(bend)}
@@ -93,18 +108,21 @@ export function LadderRoad() {
             header={
               <>
                 <div className="flex items-start justify-between gap-2">
-                  <TablesTabs on="ladder" className="min-w-0" />
+                  <TablesTabs on="ladder" className="min-w-0" oneRow />
                   <ViewButton view="road" />
                 </div>
                 <h1 className="sr-only @4xl:hidden">The Ladder</h1>
-                <p aria-live="polite" className="mt-2 px-1 text-sm font-semibold">
+                <p
+                  aria-live="polite"
+                  className="mt-2 hidden truncate px-1 text-sm font-semibold @[18rem]:block"
+                >
                   {view.title}
                 </p>
               </>
             }
             footer={
               <div className="mx-auto flex max-w-md flex-col gap-2.5">
-                <p className="flex items-baseline justify-between gap-3 px-1">
+                <p className="hidden items-baseline justify-between gap-3 px-1 @[18rem]:flex">
                   <span className="font-semibold">{next?.label ?? 'Every step done'}</span>
                   <span className="text-sm text-muted-foreground">{at.title}</span>
                 </p>
@@ -112,9 +130,9 @@ export function LadderRoad() {
               </div>
             }
             end={
-              <div className="w-full max-w-64">
-                <InvitationalTile />
-              </div>
+              <p className="max-w-xs text-center text-sm text-muted-foreground text-balance">
+                The road stops here. So far nobody has complained about the walk.
+              </p>
             }
           />
         }

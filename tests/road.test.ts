@@ -3,11 +3,12 @@ import test from 'ava'
 import { ROAD_ART } from '@/components/road/art'
 import { walkFrom } from '@/components/road/walk'
 import { COURSE } from '@/config/lessons'
-import { VENUES } from '@/config/venues'
+import { THE_INVITATIONAL, VENUES } from '@/config/venues'
 import { bendAt, placesOn, type RoadShape, roadAt, roadHeight, sideOf } from '@/lib/road/path'
 import {
   DRILL_STEP_ANSWERS,
   KNOWS_THE_TOUR_HANDS,
+  LADDER_PLACES,
   LADDER_STEPS,
   ladderRoad,
   ladderSteps,
@@ -39,7 +40,7 @@ test('the ladder is every rung, five steps each, and starts at the first', (t) =
   const road = ladderRoad({})
   t.deepEqual(
     road.map((b) => b.id),
-    VENUES.map((v) => v.id),
+    [...VENUES.map((v) => v.id), THE_INVITATIONAL.id],
   )
   for (const bend of road) t.is(bend.steps.length, LADDER_STEPS.length)
   t.is(standingAt(road), 0)
@@ -62,9 +63,12 @@ test('a step ahead of you stays ticked, and a cleared ladder has nowhere to stan
   const skipped = ladderRoad({ garage: record(), pub: record({ won: 1 }) })
   t.is(standingAt(skipped), 1)
   t.is(stepsDone(skipped), 1 + 5)
-  const all = Object.fromEntries(VENUES.map((v) => [v.id, record({ won: 1 })]))
-  t.is(standingAt(ladderRoad(all)), VENUES.length * 5)
-  t.is(ladderSteps(all), VENUES.length * 5)
+  // The ten rungs bring you to The Invitational, which is the end of it.
+  const rungs = Object.fromEntries(VENUES.map((v) => [v.id, record({ won: 1 })]))
+  t.is(standingAt(ladderRoad(rungs)), VENUES.length * 5)
+  const all = { ...rungs, [THE_INVITATIONAL.id]: record({ won: 1 }) }
+  t.is(standingAt(ladderRoad(all)), LADDER_PLACES.length * 5)
+  t.is(ladderSteps(all), LADDER_PLACES.length * 5)
 })
 
 test('the marks: a win, three wins, and a sharp one', (t) => {

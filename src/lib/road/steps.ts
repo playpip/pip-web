@@ -11,7 +11,7 @@
 //
 // Pure: no clock, no store, no React.
 
-import { type Venue, VENUES } from '@/config/venues'
+import { THE_INVITATIONAL, type Venue, VENUES } from '@/config/venues'
 import type { DrillKindId } from '@/lib/drills/types'
 import { drillKind } from '@/config/drills'
 import { COURSE, type CourseLevel, type LessonId, lessonById } from '@/config/lessons'
@@ -91,12 +91,20 @@ const LADDER_PROPS: Readonly<Record<string, readonly [string, string]>> = {
   montecarlo: ['palm', 'chips'],
   vegas: ['palm', 'dice'],
   mainevent: ['chips', 'cards'],
+  invitational: ['lamp', 'chips'],
 }
 
 type Records = Readonly<Record<string, VenueRecord | undefined>>
 
+/**
+ * The places on the ladder's road: the ten rungs, then The Invitational. It is
+ * on the road and still not a rung (config/venues): the daily reward, a room's
+ * stakes and the lobby's strip read `VENUES`, and none of them reads this.
+ */
+export const LADDER_PLACES: readonly Venue[] = [...VENUES, THE_INVITATIONAL]
+
 export function ladderRoad(records: Records): Bend<Venue>[] {
-  return VENUES.map((venue) => {
+  return LADDER_PLACES.map((venue) => {
     const record = records[venue.id]
     const won = (record?.won ?? 0) > 0
     return {

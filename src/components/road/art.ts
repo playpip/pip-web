@@ -14,6 +14,7 @@ export const ROAD_ART: Readonly<Record<string, Size>> = {
   montecarlo: [222, 195, 111, 118],
   vegas: [226, 241, 115, 164],
   mainevent: [228, 206, 114, 127],
+  invitational: [244, 229, 122, 148],
   'learn-1': [216, 201, 108, 128],
   'learn-2': [214, 157, 107, 82],
   'learn-3': [214, 160, 107, 85],

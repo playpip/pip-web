@@ -7,7 +7,7 @@
 // that show them, not kept here.
 
 import { create } from 'zustand'
-import { cardOf } from '@/lib/social/card'
+import { cardOf, roadPlace } from '@/lib/social/card'
 import {
   type MyProfile,
   type Notice,
@@ -38,6 +38,8 @@ interface SocialState {
   setMe: (me: MyProfile) => void
   /** Publish this device's name, face and ring when the profile has others. */
   sendFace: () => Promise<void>
+  /** Publish where you are on the roads, when it has moved since it was last sent. */
+  sendRoad: () => Promise<void>
   loadNotices: () => Promise<void>
   /** Mark these read here and on the server, or with no ids, everything. */
   markRead: (ids?: number[]) => void
@@ -48,6 +50,8 @@ interface SocialState {
 let started = false
 let stopWatch: (() => void) | null = null
 let cardSentAt = 0
+/** The place on the roads last sent, as JSON. */
+let roadSent: string | null = null
 let faceTimer: ReturnType<typeof setTimeout> | null = null
 
 /** A change of face waits this long, so a run of them (a sync landing) is sent once. */
@@ -151,6 +155,18 @@ export const useSocial = create<SocialState>()((set, get) => ({
   setMe: (me) => {
     cardSentAt = Date.now()
     set({ me })
+  },
+
+  sendRoad: async () => {
+    const p = useProfile.getState()
+    const me = get().me
+    if (!me?.shown.includes('road') || !p.created) return
+    const place = JSON.stringify(roadPlace(p))
+    if (place === roadSent) return
+    roadSent = place
+    cardSentAt = Date.now()
+    const sent = await refreshMyCard({ ...faceOf(p), card: cardOf(p, me.shown) })
+    if (!sent.ok) roadSent = null
   },
 
   loadNotices: async () => {

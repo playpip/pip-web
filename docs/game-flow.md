@@ -297,8 +297,9 @@ share line.
 A skippable, animated eight-page tour of poker's grammar — **a tour, not a
 course**: one idea per page, built entirely from product primitives
 (`PlayingCard`, `DealtCard`, `CardBack`, `CountUp`, `VenueArt`). All
-presentation layer (`components/learn/`); no engine, no profile required, and for a player
-who has one its last page ticks the first step of Webb's road ([road.md](./road.md)). — the route is standalone and shareable.
+presentation layer (`components/learn/`); no engine, no profile required: the route is
+standalone and shareable. For a player who has a profile, its last page ticks the first step
+of Webb's road ([road.md](./road.md)).
 
 - **No offer on the way in** (2026-10-07). There used to be a one-time "New to poker?"
   interstitial after the make-your-player screen. Both are gone: a first visit is dealt
@@ -307,7 +308,7 @@ who has one its last page ticks the first step of Webb's road ([road.md](./road.
 - **The quiet return path**: one line on the home screen under the menu
   ("New to poker? Take the tour.") — no badge, no pulse, never re-offered.
 - **No-nag rules**: skippable from every page (the corner Skip), no quiz, no
-  gating, no completion tracking. Strategy stays out; the tutorial teaches the
+  gating, no scoring. Strategy stays out; the tutorial teaches the
   grammar, the ladder and the reads system teach the game.
 
 ## Where to make changes

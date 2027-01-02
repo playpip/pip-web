@@ -883,6 +883,69 @@ const S: Record<string, () => void> = {
         `<rect x="${x}" y="${y}" width="4" height="2.400" rx=".6" fill="${f}" transform="rotate(${x * 7} ${x} ${y})"/>`,
       )
   },
+  invitational() {
+    const c = '#C9A24B'
+    room(c, 66, 74)
+    // The window, with the moon and the mountains in it.
+    face(
+      'L',
+      -30,
+      -66,
+      14,
+      rect(0, 0, 60, 52, dk(c, 0.1), 2) +
+        rect(3, 3, 54, 46, '#16213a', 1) +
+        `<path d="M3 3L16 20 24 11 38 27 57 6V3Z" fill="#2c3a5c"/><path d="M34 22.500L38 27 42 22Z" fill="${IVORY}"/><circle cx="17" cy="38" r="6" fill="${WARM}"/>` +
+        rect(29, 3, 2, 46, dk(c, 0.1)),
+    )
+    for (const [x, y] of [
+      [-56, -56],
+      [44, -56],
+      [-56, 44],
+    ] as const) {
+      cyl(x, y, 0, 8, 4, c)
+      cyl(x, y, 4, 5.5, 62, IVORY)
+      cyl(x, y, 66, 8, 4, c)
+    }
+    pool(4, 4, 0, 62, lt(c, 0.2), 0.3)
+    cyl(4, 4, 0, 40, 3, dk(c, 0.35))
+    table(4, 4, 33, c, '#15151c')
+    ell(4, 4, 18.3, 20, 'none')
+    stack(-14, 2, 18, 9, c, 5)
+    stack(-4, -14, 18, 6, '#1c1c24', 5)
+    stack(18, -10, 18, 11, c, 5)
+    stack(26, 8, 18, 5, '#1c1c24', 5)
+    for (let i = 0; i < 5; i++)
+      face('T', -3 + i * 5.5, 12, 18.4, rect(0, 0, 4.4, 6.5, '#fafafa', 0.7))
+    // The chandelier: three rings of lights, smaller as they go up.
+    glow(4, 4, 74, 62, WARM, 0.4)
+    line([4, 4, 70], [4, 4, 112], c, 1.4)
+    for (const [z, r, n] of [
+      [70, 21, 14],
+      [80, 14, 10],
+      [89, 7, 6],
+    ] as const) {
+      const [a, b] = P(4, 4, z)
+      ext(a, b, r * 1.2247, r * 0.7071)
+      out.push(
+        `<ellipse cx="${r1(a)}" cy="${r1(b)}" rx="${r1(r * 1.2247)}" ry="${r1(r * 0.7071)}" fill="none" stroke="${c}" stroke-width="2"/>`,
+      )
+      for (let i = 0; i < n; i++) {
+        const q = (2 * Math.PI * i) / n
+        out.push(
+          `<circle cx="${r1(a + Math.cos(q) * r * 1.2247)}" cy="${r1(b + Math.sin(q) * r * 0.7071)}" r="1.900" fill="${WARM}"/>`,
+        )
+      }
+    }
+    // The envelope everybody is here because of.
+    face(
+      'T',
+      30,
+      42,
+      0.5,
+      rect(0, 0, 26, 17, IVORY, 1) +
+        `<path d="M1 1L13 10 25 1" fill="none" stroke="${dk(c, 0.2)}" stroke-width="1.200"/><circle cx="13" cy="10" r="3.200" fill="${c}"/>`,
+    )
+  },
   // --- Webb's course -----------------------------------------------------------
   'learn-1'() {
     const c = '#7C8CF0'

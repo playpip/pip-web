@@ -11,11 +11,14 @@ players from before it started with what they had earned.
 
 | Road | Steps | Done when |
 |---|---|---|
-| The ladder, 50 | Sit down, Win a showdown, Knock someone out, Get to heads-up, Win the table, at each rung | `venueRecords`: `entered`, `showdown`, `knockout`, `headsUp` (or a best finish of 2nd), `won`. **Winning does all five** |
+| The ladder, 55 | Sit down, Win a showdown, Knock someone out, Get to heads-up, Win the table, at each rung and then The Invitational | `venueRecords`: `entered`, `showdown`, `knockout`, `headsUp` (or a best finish of 2nd), `won`. **Winning does all five** |
 | Webb's, 24 | The tour, every lesson, every drill of `COURSE` | `profile.lessons` has it; a drill has 10 answers. The tour also counts for anybody with 20 hands behind them |
 
 - **Steps pay nothing** (Will). The daily reward is the one thing that hands out chips.
 - **You stand on the first step not done.** A step done past it stays ticked, ahead of you.
+- **The Invitational is on the road and is still not a rung** (`LADDER_PLACES`, against `VENUES`): the
+  daily reward, a room's stakes and the lobby's strip never see it ([venues.md](./venues.md)).
+- **Steps are not locks.** What opens a room is the Roll, as it was; only The Invitational asks for a win.
 - **Three marks a rung** (`marksFor`) never hold anybody up: win it, win it 3 times, win it with 90%
   accuracy (`bestAccuracy`, [review.md](./review.md#accuracy)).
 - New on the profile at `PERSIST_VERSION` 45: `lessons`, and four optional fields on a venue's
@@ -40,8 +43,24 @@ are away from it. Tapping a place or a step opens a sheet; the way to a table is
 own page.
 
 **The list is a tap away** (`road/view`, kept in `pip.road.view`): the grid of rooms, or Webb's shelf
-with everything there is to read. It is also what shows where a road would not fit: 150% text and up
-on a phone, or a phone on its side.
+with everything there is to read. It is also what shows where the bars leave a road no height: a phone
+on its side.
+
+**Every text size has the road**, 200% on a phone included. A bend grows with the text (`lookFor`), so
+a label of two or three lines stays clear of the next chip and of the face on it, and the bars drop
+what is said elsewhere. Checked at 100, 125, 150 and 200% from 320px to 1360px wide: no label over a
+chip, no name over a label, nothing off the side.
+
+## Friends
+
+Your friends' faces stand beside the step they have got to, on both roads (Will, 2027-01-02). Three
+at a step, then a number; a tap opens the profile.
+
+- Friends only, accepted both ways, and only those who show **Your place on the road** in Your
+  profile. **On by default**, except for anybody who keeps out of search.
+- What is shared is two counts, `card.road` (`lib/social/card`), sent when you open a road and it has
+  moved. `my_friends()` returns it (`20270102190000_friends_on_the_road.sql`). A friend appears once
+  their own app has sent it.
 
 ## The pictures
 
@@ -50,5 +69,4 @@ on a phone, or a phone on its side.
 
 ## Not built
 
-- **Friends on the road.** It needs a place to share how far you have got, and a profile switch.
 - **After hours**: the same ten rooms again, harder, once the Main Event is won.

@@ -13,8 +13,8 @@
 //
 // Where things go is lib/road/path. Everything here is in pixels measured off
 // the width there is, and a bend grows with the text size, so the words under
-// the chips keep their room. Where the text leaves a road no room at all, the
-// list is shown in its place (`useRoadView`).
+// the chips keep their room at every setting. Only where the bars leave a road no
+// height at all (a phone on its side) is the list shown in its place.
 
 import {
   type ReactNode,
@@ -25,6 +25,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react'
+import Link from 'next/link'
 import { motion, useReducedMotion } from 'framer-motion'
 import { ArrowDown, ArrowUp } from 'lucide-react'
 import { PlayerAvatar } from '@/components/PlayerAvatar'
@@ -44,6 +45,7 @@ import { useProfile } from '@/store/profile'
 import { ROAD_ART } from './art'
 import { Burst } from './Burst'
 import { Stone } from './Stone'
+import type { RoadFriend } from './friends'
 import type { Walk } from './walk'
 
 /** Wide enough for the big swing, the big models and scenery on both sides. */
@@ -97,16 +99,18 @@ interface Look extends RoadShape {
 function lookFor(box: Box, bends: number): Look {
   const wide = box.width >= WIDE
   const width = Math.min(box.width, WIDEST)
-  // Words grow with the text size and the chips do not, so a bend grows by half.
-  const room = 1 + (box.text - 1) * 0.55
+  // Words grow with the text size and the chips do not. At 200% a label is two
+  // lines of twice the size, and this is what keeps it clear of the next chip
+  // and of the face standing on it.
+  const room = 1 + (box.text - 1) * 0.85
   const narrow = Math.max(0.8, Math.min(1.25, width / 390))
   return {
     bends,
     width,
     wide,
-    top: (wide ? 470 : 480) * room,
+    top: (wide ? 330 : 360) * room,
     bottom: 230,
-    bend: (wide ? 520 : 560) * room,
+    bend: (wide ? 530 : 630) * room,
     swing: wide ? Math.min(240, width * 0.27) : width * 0.285,
     sweep: wide ? 0.075 : 0.045,
     art: wide ? Math.min(1.62, width / 520) : 0.94 * narrow,
@@ -162,6 +166,7 @@ export function Road<T>({
   header,
   footer,
   end,
+  friends = [],
   onView,
 }: {
   /** What a screen reader calls it. */
@@ -180,6 +185,8 @@ export function Road<T>({
   footer?: ReactNode
   /** At the far end, past the last step. */
   end: ReactNode
+  /** Friends who show where they are, and the step each is on. */
+  friends?: readonly RoadFriend[]
   /** The place level with the middle of the screen, as it changes. */
   onView: (bend: Bend<T>) => void
 }) {
@@ -195,14 +202,23 @@ export function Road<T>({
 
   const here = Math.min(walk.at, places.length - 1)
   const [hereX, hereY] = look && places.length ? roadAt(look, places[here]) : [0, 0]
-  const home = box ? Math.max(0, hereY - box.height * 0.56) : 0
+  // Home puts you in the middle of what the bars leave, a little low, so there
+  // is more road ahead on the screen than behind. The bars grow with the text.
+  const over = useRef<HTMLDivElement>(null)
+  const under = useRef<HTMLDivElement>(null)
+  const homeTop = useCallback(() => {
+    if (!box) return 0
+    const head = over.current?.offsetHeight ?? 0
+    const foot = under.current?.offsetHeight ?? 0
+    return Math.max(0, hereY - head - (box.height - head - foot) * 0.54)
+  }, [box, hereY])
 
   // Which way home is, once it is off the screen.
   const [away, setAway] = useState<'up' | 'down' | null>(null)
   const seen = useRef(-1)
   const onScroll = () => {
     if (!scroller || !look || !box) return
-    const gap = scroller.scrollTop - home
+    const gap = scroller.scrollTop - homeTop()
     setAway(Math.abs(gap) < box.height * 0.42 ? null : gap > 0 ? 'up' : 'down')
     const bend = bendAt(look, scroller.scrollTop + box.height * 0.5)
     if (bend === seen.current) return
@@ -217,12 +233,12 @@ export function Road<T>({
     if (!scroller || !look) return
     const walking = opened.current === look
     opened.current = look
-    scroller.scrollTo({ top: home, behavior: walking && !still ? 'smooth' : 'instant' })
-  }, [scroller, look, home, still])
+    scroller.scrollTo({ top: homeTop(), behavior: walking && !still ? 'smooth' : 'instant' })
+  }, [scroller, look, homeTop, still])
 
   const goHome = () => {
     sound.play('tap')
-    scroller?.scrollTo({ top: home, behavior: still ? 'instant' : 'smooth' })
+    scroller?.scrollTo({ top: homeTop(), behavior: still ? 'instant' : 'smooth' })
   }
 
   const hereBend = places.length ? Math.min(bends.length - 1, Math.floor(places[here])) : 0
@@ -308,7 +324,7 @@ export function Road<T>({
                         <span
                           className={cn(
                             'font-bold leading-tight tracking-tight',
-                            look.wide ? 'text-xl' : 'text-base',
+                            look.wide ? 'text-xl' : 'text-[min(1rem,7vw)]',
                           )}
                         >
                           {bend.title}
@@ -375,6 +391,8 @@ export function Road<T>({
               })}
             </ol>
 
+            {places.length > 0 && <Friends look={look} places={places} friends={friends} />}
+
             {avatar && places.length > 0 && (
               <motion.div
                 aria-hidden
@@ -401,7 +419,10 @@ export function Road<T>({
         )}
       </section>
 
-      <div className="pointer-events-none absolute inset-x-0 top-0 bg-linear-to-b from-background from-75% to-transparent px-4 pt-2 pb-9 md:px-6 [&>*]:pointer-events-auto">
+      <div
+        ref={over}
+        className="pointer-events-none absolute inset-x-0 top-0 bg-linear-to-b from-background from-75% to-transparent px-4 pt-2 pb-9 md:px-6 [&>*]:pointer-events-auto"
+      >
         {header}
       </div>
       <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col">
@@ -416,13 +437,93 @@ export function Road<T>({
           </button>
         )}
         {footer && (
-          <div className="@4xl:hidden bg-linear-to-t from-background from-70% to-transparent px-4 pt-8 pb-3 [&>*]:pointer-events-auto">
+          <div
+            ref={under}
+            className="@4xl:hidden bg-linear-to-t from-background from-70% to-transparent px-4 pt-8 pb-3 [&>*]:pointer-events-auto"
+          >
             {footer}
           </div>
         )}
       </div>
     </div>
   )
+}
+
+/** Most faces at one step before the rest become a number. */
+const FACES = 3
+
+/**
+ * Friends, beside the chip they have got to: on the outside of the bend, where
+ * there is never a model, so nobody covers a step or your own piece. A tap
+ * opens their profile.
+ */
+function Friends({
+  look,
+  places,
+  friends,
+}: {
+  look: Look
+  places: readonly number[]
+  friends: readonly RoadFriend[]
+}) {
+  const at = new Map<number, RoadFriend[]>()
+  for (const friend of friends) {
+    const step = Math.min(friend.step, places.length - 1)
+    at.set(step, [...(at.get(step) ?? []), friend])
+  }
+  const size = look.wide ? 38 : 32
+  return [...at].map(([step, here]) => {
+    const t = places[step]
+    const [x, y] = roadAt(look, t)
+    const side = sideOf(Math.floor(t))
+    const shown = here.slice(0, FACES)
+    const edge = x + side * (look.chip * 0.54 + 2)
+    return (
+      <ul
+        key={step}
+        aria-label={`Friends at step ${step + 1}`}
+        className={cn('absolute flex items-center', side === -1 && '-translate-x-full')}
+        // Held on the page: the road swings close to the edge of a phone.
+        style={{
+          left: side === 1 ? Math.min(edge, look.width - size - 4) : Math.max(edge, size + 4),
+          top: y - size * 0.72,
+        }}
+      >
+        {shown.map((friend, i) => (
+          <li
+            key={friend.handle}
+            className={cn('shrink-0', i > 0 && (look.wide ? '-ml-3' : 'absolute'))}
+            // One above another on a phone, where there is no room to the side.
+            style={look.wide || i === 0 ? undefined : { top: -i * size * 0.62 }}
+          >
+            <Link
+              href={`/game/player?h=${encodeURIComponent(friend.handle)}`}
+              onClick={() => sound.play('tap')}
+              aria-label={`${friend.name}, step ${step + 1}`}
+              title={friend.name}
+              className="block rounded-full ring-2 ring-foreground/80 outline-none transition hover:scale-110 focus-visible:ring-4"
+            >
+              {friend.avatar ? (
+                <PlayerAvatar spec={friend.avatar} size={size} className="bg-background" />
+              ) : (
+                <span
+                  className="grid place-items-center rounded-full bg-popover text-sm font-semibold"
+                  style={{ width: size, height: size }}
+                >
+                  {friend.name.slice(0, 1)}
+                </span>
+              )}
+            </Link>
+          </li>
+        ))}
+        {here.length > FACES && (
+          <li className="ml-1 rounded-full bg-popover px-1.5 text-xs font-semibold tabular-nums">
+            +{here.length - FACES}
+          </li>
+        )}
+      </ul>
+    )
+  })
 }
 
 /** The height a bend's model stands at. */
