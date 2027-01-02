@@ -1,6 +1,6 @@
 // Card backs — a curated set of designs rather than free-form colour × pattern.
-// Each is a deliberate pairing of a muted tone and a fine pattern, so every
-// choice looks considered (iOS-grade restraint). The profile persists a design
+// Most are a deliberate pairing of one tone and a fine pattern. Some are a whole
+// picture (`art`, drawn in components/CardBackArt). The profile persists a design
 // id; components look the design up with `cardBackById`.
 
 export type CardPattern =
@@ -14,11 +14,28 @@ export type CardPattern =
   | 'diamonds'
   | 'dots'
 
+/** A back that is a picture, by name. Each is drawn in components/CardBackArt. */
+export type CardArt =
+  | 'gingham'
+  | 'deckchair'
+  | 'daisies'
+  | 'terrazzo'
+  | 'scallops'
+  | 'zigzag'
+  | 'lemons'
+  | 'wobble'
+  | 'arches'
+  | 'nightsky'
+  | 'sunset'
+  | 'koi'
+
 export interface CardBackDesign {
   id: string
   name: string
   color: string
   pattern: CardPattern
+  /** A whole picture over `color`, in place of a pattern. */
+  art?: CardArt
   /** Pattern + keyline ink. Light backs need dark ink. Defaults to 'light'. */
   ink?: 'light' | 'dark'
   /**
@@ -152,13 +169,20 @@ export const SHOP_BACKS: readonly CardBackDesign[] = [
     unlock: { price: 400 },
   },
   {
+    id: 'back-gingham',
+    name: 'Gingham',
+    color: '#FBF3EA',
+    pattern: 'solid',
+    art: 'gingham',
+    unlock: { price: 450 },
+  },
+  {
     id: 'slate',
     name: 'Slate',
     color: '#5C6672',
     pattern: 'crosshatch',
     unlock: { price: 500 },
   },
-  // New Lilac back
   {
     id: 'lilac',
     name: 'Lilac',
@@ -175,11 +199,27 @@ export const SHOP_BACKS: readonly CardBackDesign[] = [
     unlock: { price: 750 },
   },
   {
+    id: 'back-deckchair',
+    name: 'Deckchair',
+    color: '#F4EAD5',
+    pattern: 'solid',
+    art: 'deckchair',
+    unlock: { price: 900 },
+  },
+  {
     id: 'back-penny',
     name: 'Penny',
     color: '#8A5A44',
     pattern: 'dots',
     unlock: { price: 1_000 },
+  },
+  {
+    id: 'back-daisies',
+    name: 'Daisies',
+    color: '#6FA08A',
+    pattern: 'solid',
+    art: 'daisies',
+    unlock: { price: 1_200 },
   },
   {
     id: 'back-terracotta',
@@ -189,6 +229,14 @@ export const SHOP_BACKS: readonly CardBackDesign[] = [
     unlock: { price: 1_500 },
   },
   {
+    id: 'back-terrazzo',
+    name: 'Terrazzo',
+    color: '#F1E8DC',
+    pattern: 'solid',
+    art: 'terrazzo',
+    unlock: { price: 2_000 },
+  },
+  {
     id: 'back-lagoon',
     name: 'Lagoon',
     color: '#2F7F86',
@@ -196,11 +244,27 @@ export const SHOP_BACKS: readonly CardBackDesign[] = [
     unlock: { price: 2_500 },
   },
   {
+    id: 'back-scallops',
+    name: 'Scallops',
+    color: '#F4B8AE',
+    pattern: 'solid',
+    art: 'scallops',
+    unlock: { price: 3_000 },
+  },
+  {
     id: 'back-plum',
     name: 'Plum',
     color: '#6A3F6B',
     pattern: 'diamonds',
     unlock: { price: 3_500 },
+  },
+  {
+    id: 'back-zigzag',
+    name: 'Zigzag',
+    color: '#F6E8CF',
+    pattern: 'solid',
+    art: 'zigzag',
+    unlock: { price: 4_500 },
   },
   {
     id: 'back-powder',
@@ -211,12 +275,28 @@ export const SHOP_BACKS: readonly CardBackDesign[] = [
     unlock: { price: 5_000 },
   },
   {
+    id: 'back-lemons',
+    name: 'Lemons',
+    color: '#4F97BE',
+    pattern: 'solid',
+    art: 'lemons',
+    unlock: { price: 6_000 },
+  },
+  {
     id: 'back-mustard',
     name: 'Mustard',
     color: '#C99A2E',
     pattern: 'crosshatch',
     ink: 'dark',
     unlock: { price: 7_500 },
+  },
+  {
+    id: 'back-wobble',
+    name: 'Wobble',
+    color: '#F5A9C2',
+    pattern: 'solid',
+    art: 'wobble',
+    unlock: { price: 9_000 },
   },
   { id: 'back-noir', name: 'Noir', color: '#17171C', pattern: 'solid', unlock: { price: 10_000 } },
   {
@@ -228,11 +308,27 @@ export const SHOP_BACKS: readonly CardBackDesign[] = [
     unlock: { price: 12_000 },
   },
   {
+    id: 'back-arches',
+    name: 'Rainbow',
+    color: '#F8ECD6',
+    pattern: 'solid',
+    art: 'arches',
+    unlock: { price: 14_000 },
+  },
+  {
     id: 'back-indigo',
     name: 'Indigo',
     color: '#2E3A6B',
     pattern: 'waves',
     unlock: { price: 15_000 },
+  },
+  {
+    id: 'back-nightsky',
+    name: 'Night Sky',
+    color: '#1E2550',
+    pattern: 'solid',
+    art: 'nightsky',
+    unlock: { price: 18_000 },
   },
   {
     id: 'back-coral',
@@ -249,11 +345,27 @@ export const SHOP_BACKS: readonly CardBackDesign[] = [
     unlock: { price: 25_000 },
   },
   {
+    id: 'back-sunset',
+    name: 'Sunset',
+    color: '#2C2350',
+    pattern: 'solid',
+    art: 'sunset',
+    unlock: { price: 30_000 },
+  },
+  {
     id: 'back-goldleaf',
     name: 'Gold Leaf',
     color: '#9A7B2D',
     pattern: 'diamonds',
     unlock: { venueWin: 'riverboat', price: 50_000 },
+  },
+  {
+    id: 'back-koi',
+    name: 'Koi',
+    color: '#1F5F70',
+    pattern: 'solid',
+    art: 'koi',
+    unlock: { price: 60_000 },
   },
   {
     id: 'back-millionaire',

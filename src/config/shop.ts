@@ -28,6 +28,8 @@ export type ShopItemKind =
   | 'sound'
   | 'backdrop'
   | 'flair'
+  /** A set of the others at one price (config/themes). Never in `SHOP_ITEMS`: its price moves. */
+  | 'theme'
 
 export interface ShopItem {
   id: string
@@ -66,6 +68,7 @@ export interface ShopItem {
 
 // --- deck faces ----------------------------------------------------------------
 
+// Cheapest first. The ones that print on another paper are in config/deckFaces.
 export const DECK_FACES: readonly ShopItem[] = [
   {
     // **Free, and it has to be.** A bigger rank is the change somebody makes
@@ -80,6 +83,20 @@ export const DECK_FACES: readonly ShopItem[] = [
     price: 0,
   },
   {
+    id: 'face-paperback',
+    kind: 'face',
+    name: 'Paperback Deck',
+    blurb: 'Read twice. The spine has gone.',
+    price: 1_000,
+  },
+  {
+    id: 'face-sugarpaper',
+    kind: 'face',
+    name: 'Sugar Paper Deck',
+    blurb: 'A colour for every suit. Cut out by hand, probably.',
+    price: 2_000,
+  },
+  {
     id: 'face-contrast',
     kind: 'face',
     name: 'High-Contrast Deck',
@@ -87,11 +104,60 @@ export const DECK_FACES: readonly ShopItem[] = [
     price: 3_000,
   },
   {
+    id: 'face-typewriter',
+    kind: 'face',
+    name: 'Typewriter Deck',
+    blurb: 'Typed with two fingers. No delete key.',
+    price: 4_000,
+  },
+  {
     id: 'face-fourcolor',
     kind: 'face',
     name: 'Four-Colour Deck',
     blurb: 'Diamonds blue, clubs green. Misread nothing.',
     price: 5_000,
+  },
+  {
+    id: 'face-blush',
+    kind: 'face',
+    name: 'Blush Deck',
+    blurb: 'Pink all the way through. Still bluffs.',
+    price: 6_500,
+  },
+  {
+    id: 'face-night',
+    kind: 'face',
+    name: 'Night Deck',
+    blurb: 'Dark cards, for late ones.',
+    price: 10_000,
+  },
+  {
+    id: 'face-confetti',
+    kind: 'face',
+    name: 'Confetti Deck',
+    blurb: 'Somebody won. It was a while ago.',
+    price: 12_000,
+  },
+  {
+    id: 'face-blueprint',
+    kind: 'face',
+    name: 'Blueprint Deck',
+    blurb: 'Measured twice, dealt once.',
+    price: 16_000,
+  },
+  {
+    id: 'face-poster',
+    kind: 'face',
+    name: 'Poster Deck',
+    blurb: 'The suit, at a size you cannot argue with.',
+    price: 25_000,
+  },
+  {
+    id: 'face-sunset',
+    kind: 'face',
+    name: 'Sunset Deck',
+    blurb: 'Nine in the evening, on every card.',
+    price: 40_000,
   },
   {
     // The gold is the card's edge and its stock. The rank and suit are the
@@ -516,6 +582,18 @@ const BACK_BLURBS: Record<string, string> = {
   'back-powder': 'Soft as a fold.',
   'back-noir': 'Black on black. Says nothing, loudly.',
   'back-racing': 'Goes faster. (It doesn’t.)',
+  'back-gingham': 'A picnic, with betting.',
+  'back-deckchair': 'Folds easily. Try not to.',
+  'back-daisies': 'She loves me. She calls me.',
+  'back-terrazzo': 'A very good floor, on a card.',
+  'back-scallops': 'Like a roof, or a fish.',
+  'back-zigzag': 'Takes the long way across.',
+  'back-lemons': 'Sour, if the river is.',
+  'back-wobble': 'The printer was fine. This is on purpose.',
+  'back-arches': 'No gold at the end. We checked.',
+  'back-nightsky': 'Clear, with a chance of one more hand.',
+  'back-sunset': 'The same one every evening.',
+  'back-koi': 'Two fish. Neither of them is you.',
   'back-goldleaf': 'Won on the river, gilded on land.',
   'back-kindling': 'Fourteen days running. Catches if you breathe on it.',
   'back-phoenix': 'Two hundred days. It keeps coming back, like you.',
@@ -645,6 +723,7 @@ const SHOP_NOUNS: Record<ShopItemKind, string | null> = {
   sound: 'sound pack',
   backdrop: 'profile background',
   flair: 'flair',
+  theme: 'theme',
 }
 
 /** What kind of thing an item is, for a line that names it outside its shelf. */
@@ -658,6 +737,7 @@ export const SHOP_KIND_LABELS: Record<ShopItemKind, string> = {
   sound: 'Sound pack',
   backdrop: 'Profile background',
   flair: 'Flair',
+  theme: 'Theme',
 }
 
 export function membershipForShopItem(id: string): string {

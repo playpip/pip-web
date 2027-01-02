@@ -12,6 +12,7 @@
 // Pure, so the rules are tested rather than read off the screen.
 
 import { SHOP_ITEMS, shopStatus, type ShopContext, type ShopItem } from '@/config/shop'
+import { themeById, themeItem } from '@/config/themes'
 
 export interface Saving {
   item: ShopItem
@@ -27,7 +28,10 @@ export interface Saving {
  */
 export function saving(savingFor: string | null, ctx: ShopContext): Saving | null {
   if (!savingFor) return null
-  const item = SHOP_ITEMS.find((entry) => entry.id === savingFor)
+  const theme = themeById(savingFor)
+  const item = theme
+    ? themeItem(theme, ctx.owned)
+    : SHOP_ITEMS.find((entry) => entry.id === savingFor)
   if (!item) return null
   const status = shopStatus(item, ctx)
   if (status !== 'short' && status !== 'buy') return null

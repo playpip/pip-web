@@ -45,9 +45,12 @@ import { venueById } from '@/config/venues'
 import { backdropByOwnedId } from '@/config/backdrops'
 import { Flair } from '@/components/Flair'
 import { clothStyle } from '@/components/table/surface'
+import { LookStage, themeLook, wornLook } from '@/components/settings/LookStage'
+import { THEMES, piecesPrice, themeById, themeItem, themePieces } from '@/config/themes'
 import {
   DECK_FACES,
   SHOP_ITEMS,
+  SHOP_KIND_LABELS,
   SOUVENIRS,
   TABLE_FINISHES,
   membershipForShopItem,
@@ -64,6 +67,7 @@ import { markShopSeen } from '@/lib/shopWant'
 import { loanDaysLeft, ownedNow } from '@/lib/loans'
 import { dailyDateKey } from '@/lib/daily'
 import { sound, type Cue } from '@/lib/sound'
+import { isWorn, wear } from '@/lib/wear'
 import { cn } from '@/lib/utils'
 
 // --- the shelves ----------------------------------------------------------------
@@ -81,6 +85,8 @@ const openShelf = (kind: ShopItem['kind']) =>
   )
 
 const SHELVES: readonly { id: ShelfId; label: string; items: readonly ShopItem[] }[] = [
+  // Priced for this player when the shop is drawn: see `themes` in `Shop`.
+  { id: 'theme', label: 'Themes', items: [] },
   {
     id: 'back',
     label: 'Card backs',
@@ -146,31 +152,18 @@ export function ShopDialog({
         className={cn(ROOMY_DIALOG, 'gap-0 overflow-hidden p-0')}
         showCloseButton={false}
       >
-        {/* Mounted only while open, so each visit starts on the card backs. */}
+        {/* Mounted only while open, so each visit starts on the themes. */}
         {open && <Shop initial={item} />}
       </DialogContent>
     </Dialog>
   )
 }
 
-/** Is this item the one equipped in its category? */
-function useEquipped() {
-  const profile = useProfile()
-  return (item: ShopItem): boolean =>
-    (item.kind === 'face' && profile.deckFace === item.id) ||
-    (item.kind === 'finish' && profile.tableFinish === item.id) ||
-    (item.kind === 'back' && profile.cardBack === item.id) ||
-    (item.kind === 'ring' && profile.avatarRing === item.id) ||
-    (item.kind === 'flair' && profile.flair === item.id) ||
-    (item.kind === 'button' && profile.dealerButton === item.id) ||
-    (item.kind === 'sound' && profile.soundPack === item.id)
-}
-
 function Shop({ initial }: { initial?: string }) {
   const money = useMoney()
   const profile = useProfile()
   const member = useEntitlement()
-  const isEquipped = useEquipped()
+  const isEquipped = (item: ShopItem) => isWorn(profile, item.kind, item.id)
   const pearl = characterById('pearl')
 
   // One dry line per visit.
@@ -200,19 +193,25 @@ function Shop({ initial }: { initial?: string }) {
   }, [])
 
   // Opened on an item (the Home card): its shelf, with it selected.
-  const from = initial ? SHELVES.find((s) => s.items.some((i) => i.id === initial)) : undefined
-  const [shelfId, setShelfId] = useState<ShelfId>(from?.id ?? 'back')
+  const from = themeById(initial)
+    ? SHELVES[0]
+    : SHELVES.find((s) => s.items.some((i) => i.id === initial))
+  const [shelfId, setShelfId] = useState<ShelfId>(from?.id ?? 'theme')
   const shelf = SHELVES.find((s) => s.id === shelfId) ?? SHELVES[0]
+  // A theme costs what is missing from it, so its price is this player's own:
+  // what they bought, and never a taster on loan.
+  const themes = useMemo(() => {
+    const bought = new Set(profile.owned)
+    return THEMES.map((theme) => themeItem(theme, bought))
+  }, [profile.owned])
+  const items = shelf.id === 'theme' ? themes : shelf.items
 
   // What each shelf has selected, remembered while the shop is open. A shelf
   // you have not touched opens on the thing you are wearing from it.
   const [picked, setPicked] = useState<Partial<Record<ShelfId, string>>>(
     from && initial ? { [from.id]: initial } : {},
   )
-  const item =
-    shelf.items.find((i) => i.id === picked[shelfId]) ??
-    shelf.items.find(isEquipped) ??
-    shelf.items[0]
+  const item = items.find((i) => i.id === picked[shelfId]) ?? items.find(isEquipped) ?? items[0]
   const status = shopStatus(item, ctx)
 
   const select = (next: ShopItem) => {
@@ -265,7 +264,11 @@ function Shop({ initial }: { initial?: string }) {
         )}
       >
         <div className="[grid-area:stage]">
-          <Stage item={item} accent={accent} />
+          {item.kind === 'theme' ? (
+            <LookStage look={themeLook(wornLook(profile), item.id)} />
+          ) : (
+            <Stage item={item} accent={accent} />
+          )}
         </div>
 
         <div className="min-w-0 [grid-area:info]">
@@ -278,9 +281,16 @@ function Shop({ initial }: { initial?: string }) {
               transition={{ duration: 0.1 }}
             >
               <p className="truncate text-lg font-semibold leading-tight">{item.name}</p>
-              <p className="mt-0.5 line-clamp-1 text-sm text-muted-foreground md:line-clamp-3 md:min-h-[3lh]">
+              <p
+                className={cn(
+                  'mt-0.5 line-clamp-1 text-sm text-muted-foreground md:line-clamp-3',
+                  // Held at three lines so the button never jumps; a theme lists its pieces there.
+                  item.kind !== 'theme' && 'md:min-h-[3lh]',
+                )}
+              >
                 {item.blurb}
               </p>
+              <ThemeContents id={item.id} owned={ctx.owned} />
             </motion.div>
           </AnimatePresence>
         </div>
@@ -294,7 +304,7 @@ function Shop({ initial }: { initial?: string }) {
 
         <div className="-mx-1.5 min-h-0 overflow-y-auto p-1.5 [grid-area:grid]">
           <div className="grid grid-cols-[repeat(auto-fill,minmax(5.75rem,1fr))] gap-2.5 sm:grid-cols-[repeat(auto-fill,minmax(7rem,1fr))]">
-            {shelf.items.map((entry) => (
+            {items.map((entry) => (
               <Tile
                 key={entry.id}
                 item={entry}
@@ -405,7 +415,7 @@ function TileStatus({
           : `${left} days left`
         : item.kind === 'souvenir'
           ? 'On your shelf'
-          : item.kind === 'backdrop'
+          : item.kind === 'backdrop' || item.kind === 'theme'
             ? 'Yours'
             : item.price > 0
               ? 'Owned'
@@ -463,14 +473,57 @@ export function FinishDisc({ id }: { id: string | null }) {
   )
 }
 
+/** A theme in little: its back and its deck on its own table. */
+export function ThemeArt({ id }: { id: string }) {
+  const pieces = themePieces(themeById(id) ?? THEMES[0])
+  const of = (kind: ShopItem['kind']) => pieces.find((piece) => piece.kind === kind)?.id
+  return (
+    <span className="relative flex h-14 w-20 items-center justify-center rounded-[50%] bg-table-rail p-[3px]">
+      <span
+        className="absolute inset-[3px] rounded-[50%]"
+        style={{ background: clothStyle(tableFinishById(of('finish') ?? null)).background }}
+      />
+      <span className="relative -rotate-6">
+        <CardBack design={cardBackById(of('back') ?? '')} size="xs" />
+      </span>
+      <span className="relative -ml-2 rotate-6">
+        <PlayingCard card={FAN_CARDS[0]} face={of('face')} size="xs" />
+      </span>
+    </span>
+  )
+}
+
+/** What is in a theme, piece by piece, and that it is a quarter off. */
+function ThemeContents({ id, owned }: { id: string; owned: ReadonlySet<string> }) {
+  const money = useMoney()
+  const theme = themeById(id)
+  if (!theme) return null
+  const apart = piecesPrice(theme, owned)
+  return (
+    <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+      {themePieces(theme).map((piece, i) => (
+        <span key={piece.id}>
+          {i > 0 && ', '}
+          <span className="text-foreground/85">{piece.name.replace(' Deck', '')}</span>{' '}
+          {SHOP_KIND_LABELS[piece.kind].toLowerCase()}
+          {owned.has(piece.id) && ' (yours)'}
+        </span>
+      ))}
+      .{apart > 0 && <span className="tabular-nums"> {money(apart)} bought apart.</span>}
+    </p>
+  )
+}
+
 /** The small picture on a tile — also Home's picture of the item being saved for. */
 export function ShopItemArt({ item }: { item: ShopItem }) {
   const avatar = useProfile((s) => s.avatar)
   switch (item.kind) {
+    case 'theme':
+      return <ThemeArt id={item.id} />
     case 'back':
       return <CardBack design={cardBackById(item.id)} size="sm" />
     case 'face':
-      return <SuitRow face={item.id} className="text-lg" />
+      return <FaceFan face={item.id} />
     case 'finish':
       return <FinishDisc id={item.id} />
     case 'ring': {
@@ -554,6 +607,9 @@ function StageArt({ item }: { item: ShopItem }) {
   const profile = useProfile()
   const avatar = profile.avatar ?? FALLBACK_AVATAR
   switch (item.kind) {
+    case 'theme':
+      // Drawn as a whole look instead (`LookStage`).
+      return null
     case 'back':
       return <BackPair design={cardBackById(item.id)} />
     case 'face':
@@ -730,19 +786,7 @@ function Action({
   const [confirming, setConfirming] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  const equip = (on: boolean) => {
-    if (item.kind === 'face') profile.setDeckFace(on ? item.id : 'classic')
-    if (item.kind === 'finish') profile.setTableFinish(on ? item.id : null)
-    if (item.kind === 'ring') profile.setAvatarRing(on ? item.id : null)
-    if (item.kind === 'flair') profile.setFlair(on ? item.id : null)
-    if (item.kind === 'back' && on) profile.setCardBack(item.id)
-    if (item.kind === 'button' && on) profile.setDealerButton(item.id)
-    if (item.kind === 'sound' && on) {
-      // Engine first, so the confirming blip is already the new pack.
-      sound.setPack(soundPackById(item.id))
-      profile.setSoundPack(item.id)
-    }
-  }
+  const equip = (on: boolean) => wear(item.kind, on ? item.id : null)
 
   const base =
     'flex h-12 w-full items-center justify-center gap-2 rounded-2xl text-[0.9375rem] font-semibold transition active:scale-[0.98] disabled:active:scale-100'
@@ -890,7 +934,7 @@ function Action({
         }
         if (timer.current) clearTimeout(timer.current)
         sound.play('call')
-        profile.buyItem(item.id, item.price)
+        profile.buyItem(item.id, item.price, themeById(item.id)?.pieces)
         track('shop-buy')
         // Bought things go straight on. A souvenir goes on the shelf.
         if (item.kind !== 'souvenir' && item.kind !== 'backdrop') equip(true)
@@ -964,17 +1008,25 @@ export function SoundBars({
   )
 }
 
-/** The four suits as a given deck face draws them. */
-export function SuitRow({ face, className }: { face: string; className?: string }) {
-  const fourColour = face === 'face-fourcolor'
-  const weight =
-    face === 'face-contrast' ? 'font-black' : face === 'face-minimal' ? 'font-light' : undefined
+/** A deck as three small cards: a red, and the two suits a four-colour deck repaints. */
+export function FaceFan({ face }: { face: string }) {
   return (
-    <span className={cn('flex gap-0.5 leading-none', className, weight)}>
-      <span className="text-suit-red">♥</span>
-      <span className="text-foreground">♠</span>
-      <span className={fourColour ? 'text-suit-blue' : 'text-suit-red'}>♦</span>
-      <span className={fourColour ? 'text-suit-green' : 'text-foreground'}>♣</span>
+    <span className="flex">
+      {FAN_CARDS.map((card) => (
+        <PlayingCard
+          key={card.suit}
+          card={card}
+          face={face}
+          size="xs"
+          className="-ml-2.5 first:ml-0"
+        />
+      ))}
     </span>
   )
 }
+
+const FAN_CARDS: readonly Card[] = [
+  { rank: 'A', suit: 'h' },
+  { rank: 'Q', suit: 'd' },
+  { rank: 'J', suit: 'c' },
+]

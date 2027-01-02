@@ -19,7 +19,8 @@ import { Splash } from '@/components/Splash'
 import { useRequireProfile } from '@/components/menu/useRequireProfile'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
 import { quickGame } from '@/config/quickGames'
-import { type Card, cardToString, isRed, SUIT_GLYPH, type Suit } from '@/lib/poker/cards'
+import { type Card, cardToString, SUIT_GLYPH } from '@/lib/poker/cards'
+import { printOf } from '@/components/PlayingCard'
 import { cryptoRng } from '@/lib/cryptoRng'
 import { dailyDateKey } from '@/lib/daily'
 import {
@@ -508,9 +509,13 @@ function scoreLineAt(grid: Grid, line: number): LineScore | null {
 /** A card face that fills its space, with type in proportion to it. */
 function Face({ card }: { card: Card }) {
   const deckFace = useProfile((s) => s.deckFace)
+  const { stock, ink, lettering } = printOf(card.suit, deckFace)
   return (
-    <div className="@container relative aspect-[5/7] w-full select-none rounded-[14%] bg-cardface shadow-md shadow-black/40">
-      <div className={cn('absolute inset-0 leading-none', ink(card.suit, deckFace))}>
+    <div
+      className="@container relative aspect-[5/7] w-full select-none rounded-[14%] bg-cardface shadow-md shadow-black/40"
+      style={stock}
+    >
+      <div className={cn('absolute inset-0 leading-none', ink)} style={lettering}>
         <span className="absolute left-[11%] top-[7%] font-semibold" style={{ fontSize: '38cqw' }}>
           {card.rank === 'T' ? '10' : card.rank}
         </span>
@@ -520,18 +525,6 @@ function Face({ card }: { card: Card }) {
       </div>
     </div>
   )
-}
-
-const FOUR_COLOUR: Record<Suit, string> = {
-  h: 'text-suit-red',
-  s: 'text-cardface-ink',
-  d: 'text-suit-blue',
-  c: 'text-suit-green',
-}
-
-function ink(suit: Suit, deckFace: string): string {
-  if (deckFace === 'face-fourcolor') return FOUR_COLOUR[suit]
-  return isRed(suit) ? 'text-suit-red' : 'text-cardface-ink'
 }
 
 /** Every line, as the end card reads them: rows, then columns. */

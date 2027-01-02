@@ -391,8 +391,11 @@ export interface ProfileState {
   setShowOdds: (value: boolean) => void
   setCardsFaceDown: (value: boolean) => void
   setHaptics: (value: boolean) => void
-  /** Buy a Chip Shop item: deducts the price, records ownership. No-op if owned or short. */
-  buyItem: (id: string, price: number) => void
+  /**
+   * Buy a Chip Shop item: deducts the price, records ownership. No-op if owned
+   * or short. A theme is bought by its `pieces`, which are what ends up owned.
+   */
+  buyItem: (id: string, price: number, pieces?: readonly string[]) => void
   /** Pin a Chip Shop item to save up for, or null to stop. */
   setSavingFor: (id: string | null) => void
   setDeckFace: (id: string) => void
@@ -677,15 +680,18 @@ export const useProfile = create<ProfileState>()(
       setShowOdds: (value) => set({ showOdds: value }),
       setCardsFaceDown: (value) => set({ cardsFaceDown: value }),
       setHaptics: (value) => set({ haptics: value }),
-      buyItem: (id, price) =>
+      buyItem: (id, price, pieces = [id]) =>
         set((s) => {
+          const missing = pieces.filter((piece) => !s.owned.includes(piece))
           // Spending never moves peakRoll: it is about winnings, not thrift.
-          if (s.owned.includes(id) || s.roll < price) return s
+          if (missing.length === 0 || s.roll < price) return s
           return {
-            owned: [...s.owned, id],
+            owned: [...s.owned, ...missing],
             ...movedRoll(s, s.roll - price),
             // Bought is no longer being saved for.
-            ...(s.savingFor === id ? { savingFor: null } : {}),
+            ...(s.savingFor === id || missing.includes(s.savingFor ?? '')
+              ? { savingFor: null }
+              : {}),
           }
         }),
       setSavingFor: (id) => set({ savingFor: id }),

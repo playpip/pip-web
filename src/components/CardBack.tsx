@@ -1,14 +1,14 @@
 'use client'
 
 import { useId } from 'react'
+import { CardBackArt } from './CardBackArt'
 import { SIZES, type CardSize } from './PlayingCard'
 import { isMemberBack, type CardBackDesign, type CardPattern } from '@/config/cardBacks'
 import { cn } from '@/lib/utils'
 
 /**
- * A face-down card in the player's chosen design: a muted base colour and a
- * fine low-contrast pattern. Patterns are deliberately subtle — texture, not
- * decoration.
+ * A face-down card in the player's chosen design: a base colour and a fine
+ * low-contrast pattern (texture, not decoration), or a picture (`CardBackArt`).
  *
  * **The members' backs wear foil** (Will, 2026-09-21: "add some nice effect so
  * I can see they're premium"): a thin warm keyline and a sheen that crosses the
@@ -50,7 +50,11 @@ export function CardBack({
       style={{ backgroundColor: design.color, backgroundImage: design.metal }}
       aria-hidden
     >
-      <PatternOverlay pattern={design.pattern} dark={dark} />
+      {design.art ? (
+        <CardBackArt art={design.art} />
+      ) : (
+        <PatternOverlay pattern={design.pattern} dark={dark} />
+      )}
       {foil && <Foil />}
       {design.metal && <Bevel />}
     </div>

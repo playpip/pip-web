@@ -40,6 +40,7 @@ import { emptyStreak } from '@/lib/streak'
 import { useHydrated } from '@/lib/useHydrated'
 import { useMoney } from '@/lib/useMoney'
 import { sound } from '@/lib/sound'
+import { wear } from '@/lib/wear'
 import { cn } from '@/lib/utils'
 import { useEntitlement } from '@/store/entitlement'
 import { useProfile } from '@/store/profile'
@@ -694,20 +695,14 @@ function ComingUp({
 
 /** What the streak just handed over, turned over like a card. */
 function Unwrapped({ unlock }: { unlock: StreakUnlock }) {
-  const profile = useProfile()
   const router = useRouter()
   const [worn, setWorn] = useState(false)
   const item = unlock.item
   const wearable = item !== null && item.kind !== 'souvenir'
-  const wear = () => {
+  const putOn = () => {
     if (!item) return
     sound.play('call')
-    if (item.kind === 'ring') profile.setAvatarRing(item.id)
-    if (item.kind === 'flair') profile.setFlair(item.id)
-    if (item.kind === 'back') profile.setCardBack(item.id)
-    if (item.kind === 'button') profile.setDealerButton(item.id)
-    if (item.kind === 'finish') profile.setTableFinish(item.id)
-    if (item.kind === 'sound') profile.setSoundPack(item.id)
+    wear(item.kind, item.id)
     setWorn(true)
   }
   return (
@@ -747,7 +742,7 @@ function Unwrapped({ unlock }: { unlock: StreakUnlock }) {
       {wearable && (
         <button
           type="button"
-          onClick={wear}
+          onClick={putOn}
           disabled={worn}
           className="shrink-0 rounded-full bg-primary px-3.5 py-1.5 text-sm font-semibold text-primary-foreground transition active:scale-95 disabled:bg-foreground/10 disabled:text-muted-foreground"
         >

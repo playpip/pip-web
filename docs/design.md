@@ -46,10 +46,11 @@ paint `bg-background` over it and stay plain.
 - **Canvas:** near-black.
 - **Accent:** one at a time. Each **venue** carries its own `accent` (see `config/venues.ts`)
   used for its tier chip.
-- **Cards:** white face (`bg-cardface`) with coral-red or ink pips. Deep shadow on the
+- **Cards:** white face (`bg-cardface`) with coral-red or ink pips, unless the deck brings
+  its own paper and ink (`config/deckFaces.ts`). Deep shadow on the
   dark table.
-- **Card backs:** user-customizable colour + pattern (muted, Notion-style palette). See
-  `config/cardBacks.ts` and `components/CardBack.tsx`.
+- **Card backs:** a curated set: one tone and a fine pattern, or a whole picture. See
+  `config/cardBacks.ts`, `components/CardBack.tsx` and `CardBackArt.tsx`.
 
 ## Typography
 

@@ -3,6 +3,7 @@
 import { motion } from 'framer-motion'
 import type { Card, Suit } from '@/lib/poker/cards'
 import { SUIT_GLYPH, isRed } from '@/lib/poker/cards'
+import { DECK_LOOKS, stockOf } from '@/config/deckFaces'
 import { useProfile } from '@/store/profile'
 import { cn } from '@/lib/utils'
 
@@ -13,6 +14,29 @@ const FOUR_COLOUR_INK: Record<Suit, string> = {
   s: 'text-cardface-ink',
   d: 'text-suit-blue',
   c: 'text-suit-green',
+}
+
+/**
+ * How a card in this deck is printed: its paper, its ink, and its lettering.
+ * Shared with the small faces elsewhere (quick/Solitaire), so a deck is the
+ * same deck wherever it is dealt.
+ */
+export function printOf(
+  suit: Suit,
+  deckFace: string,
+): { stock?: React.CSSProperties; ink: string; lettering?: React.CSSProperties } {
+  const look = DECK_LOOKS[deckFace]
+  if (look) {
+    return {
+      stock: stockOf(look, suit),
+      ink: '',
+      lettering: { color: look.ink[suit], fontFamily: look.font },
+    }
+  }
+  return {
+    stock: deckFace === 'face-gilded' ? GILT_STOCK : undefined,
+    ink: inkFor(suit, deckFace),
+  }
 }
 
 function inkFor(suit: Suit, deckFace: string): string {
@@ -136,7 +160,7 @@ export function PlayingCard({
     )
   }
 
-  const ink = inkFor(card.suit, deckFace)
+  const { stock, ink, lettering } = printOf(card.suit, deckFace)
 
   // Tiny cards (showdown reveal) read better as a centred, compact index than
   // the spread top/bottom layout used at larger sizes.
@@ -150,9 +174,10 @@ export function PlayingCard({
           'relative flex select-none flex-col items-center justify-center bg-cardface leading-none shadow-sm shadow-black/10 dark:shadow-md dark:shadow-black/40',
           className,
         )}
-        style={gilded ? GILT_STOCK : undefined}
+        style={stock}
       >
         {gilded && <GiltEdge small />}
+        <Printed suit={card.suit} deckFace={deckFace} glyph="text-[2.5rem]" />
         <span
           className={cn(
             s.rank,
@@ -160,6 +185,7 @@ export function PlayingCard({
             bigIndex && 'inline-block scale-110',
             ink,
           )}
+          style={lettering}
         >
           {rankLabel(card.rank)}
         </span>
@@ -170,6 +196,7 @@ export function PlayingCard({
             contrast && 'inline-block scale-110',
             minimal && 'inline-block scale-90 opacity-80',
           )}
+          style={lettering}
         >
           {SUIT_GLYPH[card.suit]}
         </span>
@@ -191,9 +218,10 @@ export function PlayingCard({
         'shadow-sm shadow-black/10 dark:shadow-lg dark:shadow-black/40',
         className,
       )}
-      style={gilded ? GILT_STOCK : undefined}
+      style={stock}
     >
       {gilded && <GiltEdge />}
+      <Printed suit={card.suit} deckFace={deckFace} glyph={s.rank} scale />
       <span
         className={cn(
           s.rank,
@@ -204,6 +232,7 @@ export function PlayingCard({
           bigIndex && 'inline-block origin-top-left scale-[1.2]',
           ink,
         )}
+        style={lettering}
       >
         {rankLabel(card.rank)}
       </span>
@@ -215,6 +244,7 @@ export function PlayingCard({
           contrast && 'inline-block scale-110',
           minimal && 'inline-block scale-90 opacity-80',
         )}
+        style={lettering}
       >
         {SUIT_GLYPH[card.suit]}
       </span>
@@ -232,7 +262,7 @@ export function PlayingCard({
 export function CornerFace({ card, size }: { card: Card; size: CardSize }) {
   const s = SIZES[size]
   const deckFace = useProfile((st) => st.deckFace)
-  const ink = inkFor(card.suit, deckFace)
+  const { stock, ink, lettering } = printOf(card.suit, deckFace)
   const weight =
     deckFace === 'face-contrast'
       ? 'font-black'
@@ -249,15 +279,17 @@ export function CornerFace({ card, size }: { card: Card; size: CardSize }) {
         s.r,
         'relative flex select-none flex-col items-end bg-cardface',
       )}
-      style={gilded ? GILT_STOCK : undefined}
+      style={stock}
     >
       {gilded && <GiltEdge />}
+      <Printed suit={card.suit} deckFace={deckFace} glyph={s.rank} scale />
       <span
         className={cn(
           'flex items-center leading-none',
           deckFace === 'face-bigindex' ? 'gap-2.5' : 'gap-0.5',
           ink,
         )}
+        style={lettering}
       >
         <span className={cn(s.suit, 'leading-none')}>{SUIT_GLYPH[card.suit]}</span>
         <span
@@ -272,6 +304,43 @@ export function CornerFace({ card, size }: { card: Card; size: CardSize }) {
         </span>
       </span>
     </div>
+  )
+}
+
+/** What a deck prints besides the index: its edge, and the Poster deck's second suit. */
+function Printed({
+  suit,
+  deckFace,
+  glyph,
+  scale = false,
+}: {
+  suit: Suit
+  deckFace: string
+  /** The type size the big suit is drawn from, so it keeps to the card's own. */
+  glyph: string
+  scale?: boolean
+}) {
+  const look = DECK_LOOKS[deckFace]
+  if (!look?.edge && !look?.poster) return null
+  return (
+    <span
+      aria-hidden
+      className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
+      style={{ boxShadow: look.edge }}
+    >
+      {look.poster && (
+        <span
+          className={cn(
+            'absolute right-0 bottom-0 translate-x-1/4 translate-y-1/4 leading-none',
+            glyph,
+            scale && 'origin-bottom-right scale-[2.6]',
+          )}
+          style={{ color: look.ink[suit], opacity: look.poster }}
+        >
+          {SUIT_GLYPH[suit]}
+        </span>
+      )}
+    </span>
   )
 }
 

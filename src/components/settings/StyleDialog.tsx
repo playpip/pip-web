@@ -28,14 +28,14 @@ import {
 import { PillTabs, ROOMY_DIALOG } from '@/components/ui/picker'
 import { CardBack } from '@/components/CardBack'
 import { PlayerAvatar } from '@/components/PlayerAvatar'
-import { PlayingCard } from '@/components/PlayingCard'
 import {
   DealerDisc,
   FALLBACK_AVATAR,
   ShopDialog,
   SoundBars,
-  SuitRow,
+  FaceFan,
   FinishDisc,
+  ThemeArt,
   playPhrase,
 } from '@/components/menu/ShopDialog'
 import { ALL_CARD_BACKS, cardBackById, cardBackUnlocked } from '@/config/cardBacks'
@@ -53,26 +53,26 @@ import {
   TABLE_FINISHES,
   membershipForShopItem,
   shopStatus,
-  tableFinishById,
   type ShopContext,
   type ShopItem,
 } from '@/config/shop'
+import { THEMES, themeItem } from '@/config/themes'
 import { venueById } from '@/config/venues'
+import { LookStage, themeLook, wornLook, type Look } from './LookStage'
 import { FLAIRS } from '@/config/flairs'
 import { Flair } from '@/components/Flair'
-import { clothStyle } from '@/components/table/surface'
-import type { Card } from '@/lib/poker/cards'
 import { useMoney } from '@/lib/useMoney'
 import { loanDaysLeft, ownedNow } from '@/lib/loans'
 import { dailyDateKey } from '@/lib/daily'
 import { sound } from '@/lib/sound'
+import { isWorn, wear } from '@/lib/wear'
 import { cn } from '@/lib/utils'
 import { useEntitlement } from '@/store/entitlement'
 import { useProfile } from '@/store/profile'
 
 // --- what can be chosen ---------------------------------------------------------
 
-type Kind = 'back' | 'face' | 'finish' | 'ring' | 'flair' | 'button' | 'sound'
+type Kind = 'theme' | 'back' | 'face' | 'finish' | 'ring' | 'flair' | 'button' | 'sound'
 
 /** How a thing you do not have is come by. */
 type Gate =
@@ -92,6 +92,7 @@ interface Option {
 }
 
 const TABS: readonly { id: Kind; label: string }[] = [
+  { id: 'theme', label: 'Themes' },
   { id: 'back', label: 'Card back' },
   { id: 'face', label: 'Deck' },
   { id: 'finish', label: 'Table' },
@@ -122,7 +123,8 @@ function fromShop(kind: Kind, item: ShopItem, ctx: ShopContext): Option {
   }
 }
 
-function optionsFor(kind: Kind, ctx: ShopContext): Option[] {
+/** `bought` is what the player owns outright, without tasters: a theme is priced on it. */
+function optionsFor(kind: Kind, ctx: ShopContext, bought: ReadonlySet<string>): Option[] {
   // A gift nobody gave this player is left out (config/shop `listed`).
   const listed = (items: readonly { id: string }[]) =>
     items.flatMap((entry) => {
@@ -130,6 +132,11 @@ function optionsFor(kind: Kind, ctx: ShopContext): Option[] {
       return item && isListed(item, ctx.owned) ? [fromShop(kind, item, ctx)] : []
     })
   switch (kind) {
+    case 'theme': {
+      // Yours first, as the card backs are.
+      const all = THEMES.map((theme) => fromShop('theme', themeItem(theme, bought), ctx))
+      return [...all.filter((o) => !o.lock), ...all.filter((o) => o.lock)]
+    }
     case 'back': {
       // Yours first, so the grid opens on what can be worn; the rest keep the
       // order the set is written in.
@@ -179,24 +186,7 @@ function optionsFor(kind: Kind, ctx: ShopContext): Option[] {
   }
 }
 
-/** Everything on the table at once: what is equipped, or what is being tried on. */
-interface Look {
-  back: string
-  face: string
-  finish: string | null
-  ring: string | null
-  flair: string | null
-  button: string
-  sound: string
-}
-
 const SPRING = { type: 'spring', stiffness: 380, damping: 28 } as const
-
-/** Your two cards in the preview: a diamond and a club, so a four-colour deck shows. */
-const HOLE: readonly Card[] = [
-  { rank: 'A', suit: 'd' },
-  { rank: 'K', suit: 'c' },
-]
 
 // --- the dialog -------------------------------------------------------------------
 
@@ -237,43 +227,28 @@ function Style() {
     [profile.owned, profile.loans, profile.venueRecords, profile.roll, member],
   )
 
-  const equipped: Look = {
-    back: profile.cardBack,
-    face: profile.deckFace,
-    finish: profile.tableFinish,
-    ring: profile.avatarRing,
-    flair: profile.flair,
-    button: profile.dealerButton,
-    sound: profile.soundPack,
-  }
+  const equipped = wornLook(profile)
 
   const [kind, setKind] = useState<Kind>('back')
   // The one thing being tried on: shown on the table, not equipped.
   const [tried, setTried] = useState<Option | null>(null)
   // Bought since it was tried on (the shop puts it straight on): no longer a try.
-  const trying = tried && equipped[tried.kind] !== tried.id ? tried : null
-  const look: Look = trying ? { ...equipped, [trying.kind]: trying.id } : equipped
+  const on = (option: Option) =>
+    option.kind === 'theme'
+      ? isWorn(profile, 'theme', option.id ?? '')
+      : equipped[option.kind] === option.id
+  const trying = tried && !on(tried) ? tried : null
+  const look: Look = !trying
+    ? equipped
+    : trying.kind === 'theme'
+      ? themeLook(equipped, trying.id)
+      : { ...equipped, [trying.kind]: trying.id }
 
-  const options = optionsFor(kind, ctx)
+  const options = optionsFor(kind, ctx, new Set(profile.owned))
   const selected =
     (trying?.kind === kind ? options.find((o) => o.id === trying.id) : undefined) ??
-    options.find((o) => o.id === equipped[kind]) ??
+    options.find(on) ??
     options[0]
-
-  const equip = (option: Option) => {
-    const id = option.id
-    if (option.kind === 'back' && id) profile.setCardBack(id)
-    if (option.kind === 'face' && id) profile.setDeckFace(id)
-    if (option.kind === 'finish') profile.setTableFinish(id)
-    if (option.kind === 'ring') profile.setAvatarRing(id)
-    if (option.kind === 'flair') profile.setFlair(id)
-    if (option.kind === 'button' && id) profile.setDealerButton(id)
-    if (option.kind === 'sound' && id) {
-      // Engine first, so the confirming blip is already the new pack.
-      sound.setPack(soundPackById(id))
-      profile.setSoundPack(id)
-    }
-  }
 
   const pick = (option: Option) => {
     if (option.lock) {
@@ -284,7 +259,7 @@ function Style() {
       return
     }
     setTried(null)
-    equip(option)
+    wear(option.kind, option.id)
     sound.play(option.kind === 'sound' ? 'call' : 'tap')
   }
 
@@ -356,7 +331,7 @@ function Style() {
               <Tile
                 key={option.id ?? 'none'}
                 option={option}
-                equipped={equipped[kind] === option.id}
+                equipped={on(option)}
                 selected={option.id === selected.id}
                 onSelect={() => pick(option)}
               />
@@ -377,110 +352,6 @@ function Style() {
     </MotionConfig>
   )
 }
-
-// --- the table ------------------------------------------------------------------
-
-/** A stretch of table wearing the whole look: cloth, cards, your face, the button. */
-function LookStage({ look, trying }: { look: Look; trying: boolean }) {
-  const avatar = useProfile((s) => s.avatar) ?? FALLBACK_AVATAR
-  const name = useProfile((s) => s.name)
-  const back = cardBackById(look.back)
-  const ring = avatarRingById(look.ring)
-  return (
-    <div className="relative isolate h-36 overflow-hidden rounded-3xl bg-background sm:h-56 md:h-full md:min-h-72">
-      <div
-        aria-hidden
-        className="absolute top-[30%] left-1/2 aspect-[2/1] w-[150%] -translate-x-1/2 rounded-[50%] p-3 md:top-[8%] md:w-[230%]"
-        style={{
-          background:
-            tableFinishById(look.finish)?.rail ??
-            'linear-gradient(to bottom, var(--color-table-rail-edge), var(--color-table-rail) 30%, var(--color-table-shade))',
-          boxShadow:
-            '0 40px 80px -30px var(--color-table-shade), inset 0 1px 0 color-mix(in oklab, var(--foreground) 12%, transparent)',
-        }}
-      >
-        <motion.div
-          key={look.finish ?? 'plain'}
-          initial={{ opacity: 0.4 }}
-          animate={{ opacity: 1 }}
-          className="size-full rounded-[50%]"
-          style={clothStyle(tableFinishById(look.finish))}
-        />
-      </div>
-
-      {trying && (
-        <span className="absolute top-3 left-3 z-10 rounded-full bg-background/70 px-2.5 py-1 text-2xs font-medium text-muted-foreground backdrop-blur">
-          Trying on
-        </span>
-      )}
-
-      {/* A phone lays the three in a row; from md they stack down the cloth,
-          the way a seat reads: the deck, your cards, then you. */}
-      <div className="absolute inset-x-0 top-[34%] bottom-0 flex items-center justify-center gap-3.5 md:top-[12%] md:bottom-4 md:flex-col md:gap-5">
-        <motion.div key={`back-${back.id}`} className="flex" {...POP}>
-          <span className="-rotate-6">
-            <CardBack design={back} size="sm" className="md:h-24 md:w-16" />
-          </span>
-          <span className="-ml-5 rotate-6 md:-ml-7">
-            <CardBack design={back} size="sm" className="md:h-24 md:w-16" />
-          </span>
-        </motion.div>
-
-        <motion.div key={`face-${look.face}`} className="flex gap-1.5" {...POP}>
-          {HOLE.map((card) => (
-            <span key={card.suit}>
-              <PlayingCard card={card} face={look.face} size="sm" className="md:hidden" />
-              <PlayingCard card={card} face={look.face} size="md" className="hidden md:flex" />
-            </span>
-          ))}
-        </motion.div>
-
-        <div className="relative">
-          <motion.span
-            key={`ring-${look.ring ?? 'none'}`}
-            className="block rounded-full shadow-xl shadow-black/40"
-            style={{ background: ring?.ring, padding: ring ? 4 : 0 }}
-            {...POP}
-          >
-            <PlayerAvatar spec={avatar} size={192} className="size-14 md:size-24" />
-          </motion.span>
-          <motion.span
-            key={`button-${look.button}`}
-            className="absolute -top-1.5 -right-4 md:-right-6"
-            initial={{ scale: 0.4, rotate: -40 }}
-            animate={{ scale: 1, rotate: 0 }}
-            transition={SPRING}
-          >
-            <DealerDisc
-              id={look.button}
-              className="size-7 text-xs shadow-lg shadow-black/40 md:size-10 md:text-base"
-            />
-          </motion.span>
-        </div>
-        <motion.p
-          key={`flair-${look.flair ?? 'none'}`}
-          // A phone has no room for the name beside the cards: the flair alone,
-          // and nothing at all when there is none.
-          className={cn(
-            'items-center gap-1.5 rounded-full bg-background/70 px-2 py-1 text-sm font-semibold backdrop-blur md:flex md:px-3',
-            look.flair ? 'flex' : 'hidden',
-          )}
-          {...POP}
-        >
-          <span className="hidden max-w-[10rem] truncate md:inline">{name || 'Player'}</span>
-          <Flair id={look.flair} size={18} />
-        </motion.p>
-      </div>
-    </div>
-  )
-}
-
-/** A changed piece settles in rather than swapping. */
-const POP = {
-  initial: { opacity: 0, scale: 0.9, y: 6 },
-  animate: { opacity: 1, scale: 1, y: 0 },
-  transition: SPRING,
-} as const
 
 // --- the grid -------------------------------------------------------------------
 
@@ -571,10 +442,12 @@ function OptionArt({ option }: { option: Option }) {
     </span>
   )
   switch (option.kind) {
+    case 'theme':
+      return <ThemeArt id={option.id ?? ''} />
     case 'back':
       return <CardBack design={cardBackById(option.id ?? '')} size="sm" />
     case 'face':
-      return <SuitRow face={option.id ?? 'classic'} className="text-lg" />
+      return <FaceFan face={option.id ?? 'classic'} />
     case 'finish':
       return <FinishDisc id={option.id ?? null} />
     case 'ring':

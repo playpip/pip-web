@@ -105,6 +105,7 @@ const NOUNS: Record<ShopItem['kind'], string> = {
   sound: 'sound pack',
   backdrop: 'background',
   flair: 'flair',
+  theme: 'theme',
 }
 
 /** Everything the streak hands over, in the order it is earned. */
