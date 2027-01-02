@@ -194,7 +194,9 @@ client bundle:
 The service worker's cache name is `pip-__BUILD_ID__`; `scripts/stamp-sw.mjs` (run
 by `pnpm build`, after `next build`) stamps the git short SHA into `out/sw.js`. So
 **every deploy ships a byte-different `sw.js`** → the browser installs a new worker
-→ `activate` purges the old cache. That's the cache-bust.
+→ `activate` purges the old cache. That's the cache-bust. The same step writes the
+build's precache list into the worker (`scripts/precache-list.mjs` chooses the files;
+see [data-and-offline.md](./data-and-offline.md#the-precache-list)).
 
 On an update the new worker **waits** rather than taking over silently.
 `useServiceWorkerUpdate` (registered from `UpdatePrompt`, mounted in the root
