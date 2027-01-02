@@ -9,6 +9,7 @@ import {
   isHandComplete,
   legalActions,
   potSize,
+  showsHoleCards,
   startHand,
 } from '@/lib/poker/engine'
 import type { ReviewSession } from '@/lib/review/session'
@@ -73,11 +74,7 @@ function play(
     events,
     community: final.community.slice(),
     reveals: final.players
-      .filter(
-        (p) =>
-          p.id === 'hero' ||
-          (final.result?.showdown === true && p.status !== 'folded' && p.status !== 'out'),
-      )
+      .filter((p) => showsHoleCards(final, p) || p.id === 'hero')
       .map((p) => ({
         playerId: p.id,
         playerName: p.name,
