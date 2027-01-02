@@ -5,6 +5,7 @@
 
 import Link from 'next/link'
 import { Check, Lock } from 'lucide-react'
+import type { Key } from '@/lib/road/next'
 import type { RoadStep } from '@/lib/road/steps'
 import { sound } from '@/lib/sound'
 import { cn } from '@/lib/utils'
@@ -60,8 +61,13 @@ export function StepList({
           >
             {step.done && <Check className="size-3 text-cardface" strokeWidth={4} />}
           </span>
-          {step.label}
-          {step.done && <span className="sr-only">, done</span>}
+          <span className="min-w-0">
+            {step.label}
+            {step.done && <span className="sr-only">, done</span>}
+            {step.how && !step.done && (
+              <span className="block text-sm font-normal text-muted-foreground">{step.how}</span>
+            )}
+          </span>
         </li>
       ))}
     </ul>
@@ -118,5 +124,74 @@ export function RoadLayout({ panel, road }: { panel: React.ReactNode; road: Reac
         <div className="relative min-w-0 flex-1">{road}</div>
       </div>
     </div>
+  )
+}
+
+/** What to do next, in words: where it is, the thing itself, and how. */
+export function NextStep({
+  where,
+  title,
+  line,
+  className,
+}: {
+  where: string
+  title: string
+  line: string
+  className?: string
+}) {
+  return (
+    <div className={className}>
+      <p className="text-sm font-medium text-pip">{where}</p>
+      <p className="mt-0.5 text-xl font-semibold leading-snug tracking-tight">{title}</p>
+      {/* The bar over the road has no height for it at large text: a tap on the
+          step says it. */}
+      {line && <p className="mt-0.5 hidden text-sm text-muted-foreground @[18rem]:block">{line}</p>}
+    </div>
+  )
+}
+
+/** The way into After hours: what it asks for, in order, and what you have done. */
+export function Keys({ keys }: { keys: readonly Key[] }) {
+  const next = keys.find((k) => !k.done)
+  return (
+    <ol className="flex flex-col gap-1.5">
+      {keys.map((key, i) => (
+        <li
+          key={key.id}
+          className={cn(
+            'flex items-center gap-3 rounded-2xl px-3 py-2 text-left',
+            key === next && 'bg-foreground/[0.07]',
+          )}
+        >
+          <span
+            aria-hidden
+            className={cn(
+              'grid size-7 shrink-0 place-items-center rounded-full border-2 text-sm font-semibold tabular-nums',
+              key.done
+                ? 'border-pip bg-pip text-cardface'
+                : key === next
+                  ? 'border-foreground'
+                  : 'border-foreground/25 text-muted-foreground',
+            )}
+          >
+            {key.done ? <Check className="size-4" strokeWidth={4} /> : i + 1}
+          </span>
+          <span className="min-w-0">
+            <span
+              className={cn(
+                'block font-medium leading-snug',
+                key.done && 'text-muted-foreground line-through',
+              )}
+            >
+              {key.label}
+              {key.done && <span className="sr-only">, done</span>}
+            </span>
+            {key === next && (
+              <span className="block text-sm text-muted-foreground">{key.note}</span>
+            )}
+          </span>
+        </li>
+      ))}
+    </ol>
   )
 }

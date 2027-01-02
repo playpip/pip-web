@@ -1,15 +1,13 @@
 'use client'
 
-// **Pick your opponent**: the third question the lobby answers, beside how far you
-// have got (`NextUpCard`) and how long you have (`QuickPlayCard`): who do you want
-// to play? It began as a tile on the shelf below, where the standing challenger
-// was, and moved up with the other two (Will, 2026-12-23). The challenger waits on
-// the page this opens.
+// Play Bots, on Home's "Other ways to play": who do you want to play? It stood
+// beside "Next up" from 2026-12-23 until the road took the top of Home. The
+// standing challenger waits on the page this opens.
 
 import { useMemo } from 'react'
 import { useRouter } from 'next/navigation'
+import { CategoryCard } from './CategoryCard'
 import { VenueArt } from './VenueArt'
-import { WideTableCard } from './wideTableCard'
 import { FRIENDLY_TABLE, MAX_BOTS } from '@/config/bots'
 import { characterById } from '@/config/cast'
 import { avatarCutoutUri } from '@/lib/avatar'
@@ -26,12 +24,11 @@ const LINE_UP = [
 export function BotsCard({ delay = 0 }: { delay?: number }) {
   const router = useRouter()
   return (
-    <WideTableCard
-      eyebrow="Pick your opponent"
+    <CategoryCard
+      artNode={<LineUp />}
       title="Play Bots"
-      line={`Beginner to advanced · up\u00a0to\u00a0${MAX_BOTS}\u00a0at\u00a0once`}
-      cover={<LineUp />}
-      onOpen={() => {
+      subtitle={`Pick who you play, up\u00a0to\u00a0${MAX_BOTS}`}
+      onClick={() => {
         sound.play('tap')
         router.push('/game/bots')
       }}

@@ -71,7 +71,7 @@ export function GettingStarted() {
     <motion.section
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      className="mt-6 w-full max-w-md rounded-3xl border border-foreground/10 bg-foreground/[0.02] p-4"
+      className="w-full rounded-3xl border border-foreground/10 bg-foreground/[0.02] p-4"
     >
       <div className="flex items-center justify-between gap-3 px-1">
         <div>

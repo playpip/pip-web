@@ -9,6 +9,7 @@
 // drill you cannot open yet keeps its place on the road, and its button reads
 // what the membership is (docs/membership.md: invited, never uninvited).
 
+import { AFTER_HOURS_EXAM } from '@/config/venues'
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -37,7 +38,7 @@ import { useEntitlement, useMembership } from '@/store/entitlement'
 import { useProfile } from '@/store/profile'
 import { useRoadFriends } from './friends'
 import { Road } from './Road'
-import { OnButton, PlaceArt, RoadLayout, RoadProgress, StepList } from './RoadPanel'
+import { NextStep, OnButton, PlaceArt, RoadLayout, RoadProgress, StepList } from './RoadPanel'
 import { useWalk } from './walk'
 import { ViewButton } from './view'
 
@@ -77,7 +78,7 @@ function wayTo(item: LearnItem, member: boolean, known: boolean): Way {
     const locked = known && !included(exam, member)
     return {
       title: `${exam.title}, the exam`,
-      line: `${exam.line} ${EXAM_SIZE} spots, ${EXAM_PASS} to pass.`,
+      line: `${exam.line} ${EXAM_SIZE} spots, ${EXAM_PASS} to pass.${exam.level === AFTER_HOURS_EXAM ? ' It is one of the three keys to After hours.' : ''}`,
       href: locked ? membershipFor('lessons') : `/game/exam/${exam.level}`,
       go: locked ? 'See the membership' : 'Sit the exam',
       locked,
@@ -196,10 +197,12 @@ export function LearnRoad() {
             }
             footer={
               <div className="mx-auto flex max-w-md flex-col gap-2.5">
-                <p className="hidden items-baseline justify-between gap-3 px-1 @[18rem]:flex">
-                  <span className="font-semibold">{next?.label ?? 'Every step done'}</span>
-                  <span className="text-sm text-muted-foreground">{at.about.level.title}</span>
-                </p>
+                <NextStep
+                  where={way ? `Next in ${at.about.level.title}` : 'Learn with Webb'}
+                  title={way?.title ?? 'Every step done'}
+                  line={way?.line ?? 'Practice is the part that never finishes.'}
+                  className="px-1"
+                />
                 {on}
               </div>
             }

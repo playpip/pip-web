@@ -19,6 +19,10 @@ players from before it started with what they had earned.
 - **You stand on the first step not done.** A step done past it stays ticked, ahead of you.
 - **The Invitational is on the road and is still not a rung** (`LADDER_PLACES`, against `VENUES`): the
   daily reward, a room's stakes and the lobby's strip never see it ([venues.md](./venues.md)).
+- **One answer to "what next"** (`lib/road/next`), on Home's card and under both table roads: the
+  step, how it is done, what winning opens, and a button to a table you can really sit at.
+- **After hours shows its three keys** wherever it is shut, in the order to do them: win The Main
+  Event, the membership, Webb's Tournaments exam. The next one has the button.
 - **Out of chips, the road points at the Kitchen Table**: its model, what it pays, and a free seat.
   Short of only the next room, it points at the dearest one behind you (`rebuildAt`).
 - **A room opens once the one before it is won**, which is the ladder's rule and not the road's

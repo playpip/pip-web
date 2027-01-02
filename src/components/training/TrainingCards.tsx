@@ -5,7 +5,6 @@
 // are and one tap to the rest.
 
 import Link from 'next/link'
-import { motion } from 'framer-motion'
 import { ChevronRight } from 'lucide-react'
 import { PlaceArt } from '@/components/road/RoadPanel'
 import { dailyDateKey } from '@/lib/daily'
@@ -23,37 +22,35 @@ import { lessonArt } from './WeekScreen'
 /** Hands before either is offered: a newcomer has a game to learn first. */
 const FROM_HANDS = 20
 
-export function TrainingCards({ delay = 0 }: { delay?: number }) {
+/** Two of the cards in Home's Today, side by side with the reward and the Daily. */
+export function TrainingCards() {
   const hydrated = useHydrated()
   const settled = useMembership((s) => s.checked)
   const hands = useProfile((s) => s.stats.handsPlayed)
   if (!hydrated || !settled || hands < FROM_HANDS) return null
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay, duration: 0.35, ease: 'easeOut' }}
-      className="@container"
-    >
-      <div className="grid grid-cols-1 gap-3 md:gap-4 @[40rem]:grid-cols-2">
-        <WeekCard />
-        <MonthCard />
-      </div>
-    </motion.div>
+    <>
+      <WeekCard />
+      <MonthCard />
+    </>
   )
 }
 
-function Card({
+/** One of Today's cards: a picture, a line of where you are, and somewhere to go. */
+export function TodayCard({
   href,
-  art,
+  onClick,
+  picture,
   accent,
   label,
   title,
   line,
   share,
 }: {
-  href: string
-  art: string
+  href?: string
+  /** Instead of `href`, for a card that does something where it is. */
+  onClick?: () => void
+  picture: React.ReactNode
   accent: string
   label: string
   title: string
@@ -61,21 +58,16 @@ function Card({
   /** How far along, 0 to 1, or null for nothing to draw. */
   share: number | null
 }) {
-  return (
-    <Link
-      href={href}
-      onClick={() => sound.play('tap')}
-      className="group relative isolate flex items-center gap-4 overflow-hidden rounded-2xl border border-foreground/10 bg-foreground/[0.02] p-4 transition hover:border-foreground/25 hover:bg-foreground/[0.05] active:scale-[0.99]"
-    >
+  const className =
+    'group relative isolate flex h-full w-full items-center gap-4 overflow-hidden rounded-3xl border border-foreground/10 bg-foreground/[0.02] p-3 text-left transition hover:border-foreground/25 hover:bg-foreground/[0.05] active:scale-[0.99]'
+  const body = (
+    <>
       <span
         aria-hidden
         className="absolute inset-y-0 left-0 -z-10 w-48 opacity-25"
         style={{ background: `radial-gradient(circle at 30% 50%, ${accent}, transparent 70%)` }}
       />
-      <PlaceArt
-        name={art}
-        className="hidden h-20 w-24 shrink-0 transition-transform duration-300 group-hover:-translate-y-0.5 @[17rem]:block motion-reduce:transition-none"
-      />
+      <span className="hidden h-16 w-20 shrink-0 place-items-center @[17rem]:grid">{picture}</span>
       <span className="min-w-0 flex-1">
         <span className="block text-xs font-medium text-muted-foreground">{label}</span>
         <span className="mt-0.5 block font-semibold leading-snug tracking-tight text-balance">
@@ -92,7 +84,20 @@ function Card({
         )}
       </span>
       <ChevronRight className="size-4 shrink-0 text-muted-foreground transition group-hover:translate-x-0.5" />
-    </Link>
+    </>
+  )
+  return (
+    <div className="@container">
+      {href ? (
+        <Link href={href} onClick={() => sound.play('tap')} className={className}>
+          {body}
+        </Link>
+      ) : (
+        <button type="button" onClick={onClick} className={className}>
+          {body}
+        </button>
+      )}
+    </div>
   )
 }
 
@@ -102,9 +107,9 @@ function WeekCard() {
   const tasks = planTasks(plan, facts)
   const done = tasks.filter((t) => t.have >= t.need).length
   return (
-    <Card
+    <TodayCard
       href="/game/week"
-      art={lessonArt(plan.lesson)}
+      picture={<PlaceArt name={lessonArt(plan.lesson)} className="h-16" />}
       accent="var(--color-pip)"
       label="Webb’s week"
       title={planLeak(plan, facts.read)?.title ?? planLesson(plan).title}
@@ -125,9 +130,9 @@ function MonthCard() {
   const month = monthOf(dailyDateKey())
   const right = useProfile((s) => rightThisMonth(s.month, month))
   return (
-    <Card
+    <TodayCard
       href="/game/month"
-      art="cards"
+      picture={<PlaceArt name="cards" className="h-16" />}
       accent={accent}
       label={`${monthName(month)}’s skill`}
       title={skillFor(month).title}

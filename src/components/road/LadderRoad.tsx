@@ -10,38 +10,31 @@
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Moon, Sun } from 'lucide-react'
+import { Lock, Moon, Sun } from 'lucide-react'
 import { PageShell } from '@/components/PageShell'
 import { TablesTabs } from '@/components/menu/TablesTabs'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
-import {
-  AFTER_HOURS_EXAM,
-  KITCHEN_TABLE,
-  type Venue,
-  tablePagePath,
-  venueById,
-} from '@/config/venues'
-import { examFor, examPassed } from '@/lib/exams'
+import { type Venue, tablePagePath, venueById } from '@/config/venues'
 import {
   type Bend,
   type Mark,
   ladderRoad,
   lateRoad,
   marksFor,
-  rebuildAt,
   standingAt,
   stepsDone,
 } from '@/lib/road/steps'
+import { lateKeys, nextOn, placeAt } from '@/lib/road/next'
 import { rungBefore } from '@/lib/sitDown'
 import { sound } from '@/lib/sound'
 import { useMoney } from '@/lib/useMoney'
-import { useFreerollOnOffer, useSpendableRoll } from '@/lib/useSpendableRoll'
 import { cn } from '@/lib/utils'
 import { useProfile } from '@/store/profile'
 import { useRoadFriends } from './friends'
 import { Road } from './Road'
-import { OnButton, PlaceArt, RoadLayout, RoadProgress, StepList } from './RoadPanel'
+import { Keys, NextStep, OnButton, PlaceArt, RoadLayout, RoadProgress, StepList } from './RoadPanel'
 import { Pip } from './Stone'
+import { useRoadPlayer } from './useRoadPlayer'
 import { useWalk } from './walk'
 import { ViewButton } from './view'
 
@@ -51,17 +44,15 @@ const LAST_OF_ROOM = (step: number) => step % 5 === 4
 export function LadderRoad({ late = false }: { late?: boolean }) {
   const router = useRouter()
   const money = useMoney()
-  const spendable = useSpendableRoll()
+  const player = useRoadPlayer()
   const records = useProfile((s) => s.venueRecords)
-  const exams = useProfile((s) => s.exams)
   const bends = useMemo(() => (late ? lateRoad(records) : ladderRoad(records)), [late, records])
   const standing = standingAt(bends)
   const walk = useWalk(late ? 'late' : 'ladder', standing, LAST_OF_ROOM)
   const friends = useRoadFriends(late ? 'late' : 'ladder')
   const steps = bends.flatMap((b) => b.steps)
   const next = steps[standing] ?? null
-  // Where you are: the room of your next step, or the last once they are all done.
-  const at = bends.find((b) => b.steps.some((s) => s.id === next?.id)) ?? bends[bends.length - 1]
+  const at = placeAt(bends)
   const [view, setView] = useState<Bend<Venue>>(at)
   const [open, setOpen] = useState<Bend<Venue> | null>(null)
 
@@ -73,52 +64,22 @@ export function LadderRoad({ late = false }: { late?: boolean }) {
     return rungBefore(bend.about, records)
   }
 
-  // Out of chips, the one way on is the freeroll; short of this room only, it is
-  // the dearest one already behind you.
-  const broke = useFreerollOnOffer()
-  const short = spendable < at.about.buyIn
-  const rebuild = short && !broke ? rebuildAt(bends, at, spendable) : null
   const name = late ? 'After hours' : 'The Ladder'
-  // What is in front of After hours, in the order to do it.
-  const shut = !late
-    ? null
-    : !((records.mainevent?.won ?? 0) > 0)
-      ? { href: '/game/ladder', label: 'Win The Main Event first' }
-      : !examPassed(exams, AFTER_HOURS_EXAM)
-        ? {
-            href: `/game/exam/${AFTER_HOURS_EXAM}`,
-            label: `Pass the ${examFor(AFTER_HOURS_EXAM)?.title} exam`,
-          }
-        : null
-  const freeLine = `Out of chips. It costs nothing to sit down, and the winner gets ${money(KITCHEN_TABLE.prize)}. Your place on the road is kept.`
-  const on = shut ? (
-    <OnButton href={shut.href} locked>
-      {shut.label}
-    </OnButton>
-  ) : broke ? (
-    <OnButton href={tablePagePath(KITCHEN_TABLE)}>Play free</OnButton>
-  ) : rebuild ? (
-    <OnButton href={tablePagePath(rebuild.about)}>Play {rebuild.title}</OnButton>
-  ) : (
-    <OnButton href={tablePagePath(at.about)}>
-      {/* Less of it where large text leaves no room: the table's page says the
-          price next. */}
-      <span>
-        {short ? (
-          <>
-            <span className="hidden @[18rem]:inline">{at.title} · need </span>
-            <span className="@[18rem]:hidden">Need </span>
-            {money(at.about.buyIn)}
-          </>
-        ) : (
-          <>
-            Play
-            <span className="hidden @[18rem]:inline"> · buy-in {money(at.about.buyIn)}</span>
-          </>
-        )}
-      </span>
+  const on = nextOn(late ? 'late' : 'ladder', bends, player, money)
+  const keys = lateKeys(player)
+  const shut = on.kind === 'gate'
+  const button = (
+    <OnButton href={on.href}>
+      {on.go}
+      {on.kind === 'step' && (
+        <span className="hidden font-medium opacity-70 @[18rem]:inline">
+          {money(at.about.buyIn)}
+        </span>
+      )}
     </OnButton>
   )
+  const where =
+    on.kind === 'free' ? 'Way back in' : on.kind === 'step' ? `Next at ${at.title}` : 'Next'
 
   return (
     <PageShell
@@ -136,30 +97,37 @@ export function LadderRoad({ late = false }: { late?: boolean }) {
                 <RoadProgress done={stepsDone(bends)} of={steps.length} />
               </div>
             </div>
-            {broke && !shut ? (
-              <>
-                <PlaceArt name="kitchen" className="h-52" />
-                <div>
-                  <h2 className="text-xl font-semibold tracking-tight">{KITCHEN_TABLE.name}</h2>
-                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{freeLine}</p>
-                </div>
-              </>
-            ) : (
+            {shut ? (
               <>
                 <PlaceArt name={at.art} className="h-44" />
                 <div>
+                  <h2 className="text-xl font-semibold tracking-tight">How to get in</h2>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    The ladder’s ten rooms again, late. Sharper regulars, faster blinds.
+                  </p>
+                </div>
+                <div className="-mx-2">
+                  <Keys keys={keys} />
+                </div>
+              </>
+            ) : on.kind === 'free' ? (
+              <>
+                <PlaceArt name="kitchen" className="h-52" />
+                <NextStep where={where} title={on.title} line={on.line} />
+              </>
+            ) : (
+              <>
+                <PlaceArt name={at.art} className="h-40" />
+                <div>
                   <h2 className="text-xl font-semibold tracking-tight">{at.title}</h2>
-                  <p className="text-sm text-muted-foreground">{at.about.tagline}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {on.kind === 'rebuild' ? on.line : at.about.tagline}
+                  </p>
                 </div>
                 <StepList steps={at.steps} accent={at.accent} next={next?.id ?? null} />
-                {rebuild && !shut && (
-                  <p className="text-sm text-muted-foreground">
-                    {at.title} needs {money(at.about.buyIn)}.
-                  </p>
-                )}
               </>
             )}
-            <div className="mt-auto">{on}</div>
+            <div className="mt-auto">{button}</div>
           </>
         }
         road={
@@ -219,35 +187,29 @@ export function LadderRoad({ late = false }: { late?: boolean }) {
               </>
             }
             footer={
-              <div className="mx-auto flex max-w-md flex-col gap-2.5">
-                {broke && !shut ? (
+              <div className="mx-auto flex max-w-md flex-col gap-3">
+                {shut ? (
+                  <div className="rounded-3xl bg-popover p-3 shadow-lg shadow-black/50">
+                    <p className="px-2 font-semibold @[18rem]:mb-1.5">
+                      <span className="hidden @[18rem]:inline">How to get in</span>
+                      <span className="@[18rem]:hidden">{on.title}</span>
+                    </p>
+                    <div className="hidden @[18rem]:block">
+                      <Keys keys={keys} />
+                    </div>
+                  </div>
+                ) : on.kind === 'free' ? (
                   <div className="flex items-center gap-3 rounded-3xl bg-popover p-3 shadow-lg shadow-black/50">
                     <PlaceArt
                       name="kitchen"
                       className="mx-0 hidden h-24 w-28 shrink-0 @[18rem]:block"
                     />
-                    <div className="min-w-0">
-                      <p className="font-semibold leading-snug">{KITCHEN_TABLE.name}</p>
-                      {/* Large text has no room for it over the road; the table's page
-                          says the same. */}
-                      <p className="mt-0.5 hidden text-sm text-muted-foreground @[18rem]:block">
-                        {freeLine}
-                      </p>
-                    </div>
+                    <NextStep where={where} title={on.title} line={on.line} className="min-w-0" />
                   </div>
                 ) : (
-                  <p className="hidden items-baseline justify-between gap-3 px-1 @[18rem]:flex">
-                    <span className="font-semibold">
-                      {rebuild && !shut
-                        ? `${at.title} needs ${money(at.about.buyIn)}`
-                        : (next?.label ?? 'Every step done')}
-                    </span>
-                    <span className="text-sm text-muted-foreground">
-                      {rebuild && !shut ? `You have ${money(spendable)}` : at.title}
-                    </span>
-                  </p>
+                  <NextStep where={where} title={on.title} line={on.line} className="px-1" />
                 )}
-                {on}
+                {button}
               </div>
             }
             end={
@@ -267,6 +229,11 @@ export function LadderRoad({ late = false }: { late?: boolean }) {
                     The same ten rooms, once the crowd has gone home. Sharper regulars, faster
                     blinds.
                   </span>
+                  <span className="mt-1 text-sm font-semibold">
+                    {keys.every((k) => k.done)
+                      ? 'Open. Go in'
+                      : `${keys.filter((k) => k.done).length} of ${keys.length} keys. See how to get in`}
+                  </span>
                 </Link>
               )
             }
@@ -283,7 +250,16 @@ export function LadderRoad({ late = false }: { late?: boolean }) {
                 {open.about.tagline} Buy-in {money(open.about.buyIn)}, {money(open.about.prize)} to
                 win.
               </p>
+              {before(open) && (
+                <p className="flex items-center gap-2.5 rounded-2xl bg-foreground/[0.07] px-4 py-3 font-medium">
+                  <Lock aria-hidden className="size-4 shrink-0" />
+                  Opens when you win {before(open)?.name}
+                </p>
+              )}
               <StepList steps={open.steps} accent={open.accent} next={next?.id ?? null} />
+              <p className="text-sm text-muted-foreground">
+                Winning the table does every step at once.
+              </p>
               <ul className="flex flex-col gap-2">
                 {marksFor(records[open.id]).map((mark) => (
                   <li

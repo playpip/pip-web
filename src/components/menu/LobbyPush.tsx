@@ -52,7 +52,7 @@ export function LobbyPush() {
 
   if (support !== 'web' || !signedIn) return null
   return (
-    <div className="mt-4 w-full max-w-md">
+    <div className="mt-4 w-full">
       <PushPrompt question="Notifications for your streak and the board?" />
     </div>
   )

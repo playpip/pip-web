@@ -11,16 +11,9 @@
 // left to right — all still need somebody to look at it.
 
 import test from 'ava'
-import { ladderProgress, nextUp, quickPlay } from '@/lib/nextUp'
+import { ladderProgress, nextUp } from '@/lib/nextUp'
 import { refuseSitDown, type SitDownInput } from '@/lib/sitDown'
-import {
-  ALL_VENUES,
-  CHALLENGE_TABLES,
-  KITCHEN_TABLE,
-  RING_TABLES,
-  THE_DAILY,
-  VENUES,
-} from '@/config/venues'
+import { ALL_VENUES, CHALLENGE_TABLES, KITCHEN_TABLE, THE_DAILY, VENUES } from '@/config/venues'
 import type { VenueRecord } from '@/store/profile'
 
 const DEVICE = 'device-a'
@@ -118,63 +111,6 @@ test('the hero is only ever a ladder rung, a challenge table or the freeroll', (
         'the hero offers a table that is not in the catalogue',
       )
     }
-  }
-})
-
-// --- the quick game ----------------------------------------------------------
-
-test('the quick game is always a ring table', (t) => {
-  // The promise on that card is that you can stand up whenever with the chips
-  // in front of you, and a ring table is the only thing in the game that keeps
-  // it. A turbo is fast, which is a different promise — it still has to be
-  // finished — so anything from the ladder or the side tables turning up here
-  // would make the card lie.
-  const rail = new Set(RING_TABLES.map((v) => v.id))
-  for (const roll of [200, 600, 5_000, 100_000, 5_000_000]) {
-    const room = quickPlay(player(roll), DEVICE)
-    t.truthy(room, `nothing offered at ${roll}`)
-    if (room) {
-      t.true(rail.has(room.id), `${room.id} is not a ring table`)
-      t.true(room.cash === true, `${room.id} is not a cash game`)
-    }
-  }
-})
-
-test('the quick game is the dearest room the Roll covers', (t) => {
-  // The rule Will hit within a minute of it shipping: offering Micro to a Roll
-  // that plainly covers the room above it reads as broken, not as prudent. No
-  // bankroll arithmetic here — `canAfford`, the same question the rest of the
-  // app asks.
-  for (const room of RING_TABLES) {
-    t.is(quickPlay(player(room.buyIn), DEVICE)?.id, room.id, `at exactly ${room.buyIn}`)
-    t.is(quickPlay(player(room.buyIn + 1), DEVICE)?.id, room.id, `just over ${room.buyIn}`)
-  }
-})
-
-test('the quick game is absent rather than locked when the Rail is out of reach', (t) => {
-  // A suggestion you cannot take is not a suggestion. The card renders nothing
-  // and the hero takes the width back.
-  const cheapest = Math.min(...RING_TABLES.map((v) => v.buyIn))
-  t.is(quickPlay(player(cheapest - 1), DEVICE), null)
-  t.is(quickPlay(player(0), DEVICE), null)
-})
-
-test('a bigger Roll never offers a smaller game', (t) => {
-  let previous = -1
-  for (let roll = 0; roll <= 300_000; roll += 137) {
-    const room = quickPlay(player(roll), DEVICE)
-    const buyIn = room?.buyIn ?? 0
-    t.true(buyIn >= previous, `the offer went backwards at ${roll}`)
-    previous = buyIn
-  }
-})
-
-test('the quick game is one the player can actually sit at', (t) => {
-  for (const roll of [200, 599, 600, 20_000, 1_000_000]) {
-    const p = player(roll)
-    const room = quickPlay(p, DEVICE)
-    if (room) t.is(refuseSitDown(room, p, DEVICE, false), null, `${room.id} at ${roll}`)
-    else t.pass()
   }
 })
 

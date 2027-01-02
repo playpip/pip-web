@@ -130,7 +130,7 @@ function Once({ fallback, status }: { fallback: ReactNode; status: SyncStatus })
   }, [show])
   if (!show) return fallback
   return (
-    <div className="mt-6 w-full max-w-md">
+    <div className="w-full">
       <AccountCard
         status={status}
         lead={

@@ -27,6 +27,8 @@ export interface RoadStep {
   label: string
   kind: StepKind
   done: boolean
+  /** How it is done, in a line, where the label does not say it all. */
+  how?: string
 }
 
 /**
@@ -87,16 +89,32 @@ export function standingAt(bends: readonly Bend[]): number {
  * who took it down without a showdown has nothing left to prove there.
  */
 export const LADDER_STEPS = [
-  { id: 'sit', label: 'Sit down', done: (r: VenueRecord) => r.entered > 0 },
-  { id: 'showdown', label: 'Win a showdown', done: (r: VenueRecord) => Boolean(r.showdown) },
-  { id: 'knockout', label: 'Knock someone out', done: (r: VenueRecord) => Boolean(r.knockout) },
+  {
+    id: 'sit',
+    label: 'Sit down',
+    how: 'Buy in and take a seat.',
+    done: (r: VenueRecord) => r.entered > 0,
+  },
+  {
+    id: 'showdown',
+    label: 'Win a showdown',
+    how: 'Win a hand where the cards are turned over.',
+    done: (r: VenueRecord) => Boolean(r.showdown),
+  },
+  {
+    id: 'knockout',
+    label: 'Knock someone out',
+    how: 'Win the last of somebody’s chips.',
+    done: (r: VenueRecord) => Boolean(r.knockout),
+  },
   {
     id: 'heads-up',
     label: 'Get to heads-up',
+    how: 'Be one of the last two at the table.',
     // Second is heads-up by definition, which is how a run from before the road counts.
     done: (r: VenueRecord) => Boolean(r.headsUp) || (r.bestFinish !== null && r.bestFinish <= 2),
   },
-  { id: 'win', label: 'Win the table', done: () => false },
+  { id: 'win', label: 'Win the table', how: 'Finish first.', done: () => false },
 ] as const
 
 const LADDER_PROPS: Readonly<Record<string, readonly [string, string]>> = {
@@ -146,6 +164,7 @@ function roadPast(places: readonly Venue[], records: Records): Bend<Venue>[] {
       steps: LADDER_STEPS.map((step) => ({
         id: `${venue.id}:${step.id}`,
         label: step.label,
+        how: step.how,
         kind: step.id === 'win' ? ('win' as const) : ('table' as const),
         done: won || (record !== undefined && step.done(record)),
       })),

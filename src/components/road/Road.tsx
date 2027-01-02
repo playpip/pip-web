@@ -109,7 +109,8 @@ function lookFor(box: Box, bends: number): Look {
     width,
     wide,
     top: (wide ? 330 : 360) * room,
-    bottom: 230,
+    // Enough under the first step for the bar at the foot to stand clear of it.
+    bottom: wide ? 230 : 330 * room,
     bend: (wide ? 530 : 630) * room,
     swing: wide ? Math.min(240, width * 0.27) : width * 0.285,
     sweep: wide ? 0.075 : 0.045,
@@ -168,6 +169,7 @@ export function Road<T>({
   end,
   friends = [],
   onView,
+  peek = false,
 }: {
   /** What a screen reader calls it. */
   label: string
@@ -180,19 +182,29 @@ export function Road<T>({
   /** Under a place's name: its price, its level, its marks. */
   placeNote: (bend: Bend<T>) => ReactNode
   /** Over the top of the road, standing still. */
-  header: ReactNode
+  header?: ReactNode
   /** Over the foot of it. */
   footer?: ReactNode
   /** At the far end, past the last step. */
-  end: ReactNode
+  end?: ReactNode
   /** Friends who show where they are, and the step each is on. */
   friends?: readonly RoadFriend[]
   /** The place level with the middle of the screen, as it changes. */
   onView: (bend: Bend<T>) => void
+  /**
+   * A window on to the road round you, for Home (RoadCard): it does not scroll,
+   * draws only the places either side of yours, and names only your own step.
+   * Whoever draws it makes it inert.
+   */
+  peek?: boolean
 }) {
   const [scroller, setScroller] = useState<HTMLElement | null>(null)
   const box = useBox(scroller)
-  const look = useMemo(() => (box ? lookFor(box, bends.length) : null), [box, bends.length])
+  const look = useMemo(
+    // One label to make room for in a peek, so the text size does not stretch it.
+    () => (box ? lookFor(peek ? { ...box, text: 1 } : box, bends.length) : null),
+    [box, bends.length, peek],
+  )
   const places = useMemo(
     () => (look ? bends.flatMap((b, i) => placesOn(look, i, b.steps.length)) : []),
     [look, bends],
@@ -210,8 +222,8 @@ export function Road<T>({
     if (!box) return 0
     const head = over.current?.offsetHeight ?? 0
     const foot = under.current?.offsetHeight ?? 0
-    return Math.max(0, hereY - head - (box.height - head - foot) * 0.54)
-  }, [box, hereY])
+    return Math.max(0, hereY - head - (box.height - head - foot) * (peek ? 0.66 : 0.54))
+  }, [box, hereY, peek])
 
   // Which way home is, once it is off the screen.
   const [away, setAway] = useState<'up' | 'down' | null>(null)
@@ -242,6 +254,7 @@ export function Road<T>({
   }
 
   const hereBend = places.length ? Math.min(bends.length - 1, Math.floor(places[here])) : 0
+  const shown = (i: number) => !peek || Math.abs(i - hereBend) <= 1
   const firsts = bends.map((_, i) => bends.slice(0, i).reduce((n, b) => n + b.steps.length, 0))
   // While your piece is still walking, a step it has not reached is ahead of
   // you whatever the profile says. Once it stands still, a step done out of
@@ -259,9 +272,14 @@ export function Road<T>({
         onScroll={onScroll}
         // Scrolls by keyboard too, so it has to be somewhere Tab can land.
         // biome-ignore lint/a11y/noNoninteractiveTabindex: a scroll region needs focus for the arrow keys
-        tabIndex={0}
+        tabIndex={peek ? -1 : 0}
         aria-label={label}
-        className="road-scroll absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-contain outline-none focus-visible:ring-2 focus-visible:ring-foreground/60 focus-visible:ring-inset"
+        className={cn(
+          'road-scroll absolute inset-0 outline-none',
+          peek
+            ? 'overflow-hidden'
+            : 'overflow-x-hidden overflow-y-auto overscroll-contain focus-visible:ring-2 focus-visible:ring-foreground/60 focus-visible:ring-inset',
+        )}
       >
         {look && (
           <div className="relative mx-auto" style={{ width: look.width, height: roadHeight(look) }}>
@@ -294,17 +312,20 @@ export function Road<T>({
 
             {/* Back to front: the far end of the road first. */}
             {bends
-              .map((bend, i) => (
-                <Scenery key={bend.id} look={look} bend={bend} index={i} ahead={i > hereBend} />
-              ))
+              .map((bend, i) =>
+                shown(i) ? (
+                  <Scenery key={bend.id} look={look} bend={bend} index={i} ahead={i > hereBend} />
+                ) : null,
+              )
               .reverse()}
 
             <ol className="contents">
               {bends.map((bend, i) => {
+                if (!shown(i)) return null
                 const side = sideOf(i)
                 return (
                   <li key={bend.id} className="contents">
-                    {bend.title && (
+                    {bend.title && !peek && (
                       <button
                         type="button"
                         onClick={() => {
@@ -371,7 +392,10 @@ export function Road<T>({
                               />
                               <span
                                 className={cn(
-                                  'mt-[-2px] w-max rounded-full px-2.5 py-0.5 text-center text-xs font-semibold leading-tight text-balance group-focus-visible:ring-2 group-focus-visible:ring-foreground/70',
+                                  'mt-[-2px] w-max rounded-full px-2.5 py-0.5 text-center font-semibold leading-tight text-balance group-focus-visible:ring-2 group-focus-visible:ring-foreground/70',
+                                  peek ? 'text-base' : 'text-xs',
+                                  // Where the text is large, the card under it says it.
+                                  peek && (state !== 'here' || (box?.text ?? 1) > 1.25) && 'hidden',
                                   state === 'here'
                                     ? 'bg-primary text-primary-foreground'
                                     : state === 'done'
@@ -420,14 +444,16 @@ export function Road<T>({
         )}
       </section>
 
-      <div
-        ref={over}
-        className="pointer-events-none absolute inset-x-0 top-0 bg-linear-to-b from-background from-75% to-transparent px-4 pt-2 pb-9 md:px-6 [&>*]:pointer-events-auto"
-      >
-        {header}
-      </div>
+      {header && (
+        <div
+          ref={over}
+          className="pointer-events-none absolute inset-x-0 top-0 bg-linear-to-b from-background from-75% to-transparent px-4 pt-2 pb-9 md:px-6 [&>*]:pointer-events-auto"
+        >
+          {header}
+        </div>
+      )}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col">
-        {away && (
+        {away && !peek && (
           <button
             type="button"
             onClick={goHome}

@@ -1,23 +1,13 @@
 // What to play now, and where you are on the ladder — the lobby's hierarchy,
 // derived rather than arranged.
 //
-// The home screen used to be a directory: five identically sized tiles, one of
-// which happened to be the game's progression and four of which were detours,
-// with nothing to tell them apart. A player opening the app had to evaluate all
-// five before they could sit anywhere, and the app never said where they were —
-// `peakRoll` drove a rank title in the AppBar and nothing else reached the
-// screen (Will, 2026-09-20).
-//
-// So the lobby asks three questions here instead of listing doors:
+// Two questions:
 //
 // - **`nextUp`** — the single best table right now, which is the ladder unless
-//   the ladder cannot answer. One answer, not a shortlist: a hero that offers
-//   three things is the five-tile grid again, smaller.
-// - **`quickPlay`** — the same evening's other question: what if you only have
-//   ten minutes? A different axis, which is the only reason it is allowed to
-//   sit beside `nextUp` rather than under it.
-// - **`ladderProgress`** — the spine, as an object with a position on it, so
-//   "rung 4 of 10" can be drawn rather than inferred from a Roll.
+//   the ladder cannot answer. The end of a run and a newcomer's first seat ask
+//   it. Home asked it too until the road took the top of the screen: that and
+//   the roads ask `lib/road/next`, which knows about steps and After hours.
+// - **`ladderProgress`** — the rungs with your position marked.
 //
 // Pure, and in `lib/` rather than in the component, for the reason `sitDown`
 // is: the screen must not answer "can I sit down here" for itself
@@ -25,20 +15,12 @@
 // The Roll every question here is answered against is the **spendable** one,
 // because every answer is a table you are about to be offered.
 
-import {
-  KITCHEN_TABLE,
-  RING_TABLES,
-  THE_INVITATIONAL,
-  VENUES,
-  canAfford,
-  type Venue,
-} from '@/config/venues'
+import { KITCHEN_TABLE, THE_INVITATIONAL, VENUES, canAfford, type Venue } from '@/config/venues'
 import type { Challenge } from '@/lib/challenge'
 import {
   challengeOnOffer,
   freerollOnOffer,
   rollToSitDownWith,
-  type RollInput,
   type SitDownInput,
 } from '@/lib/sitDown'
 import type { VenueRecord } from '@/store/profile'
@@ -118,33 +100,6 @@ export function nextUp(p: SitDownInput, device: string): NextUp {
   // the dearest affordable rung is always a repeat here.
   const rebuild = [...rungs].reverse().find((r) => r.affordable) ?? rungs[0]
   return { kind: 'ladder', venue: rebuild.venue, rung: rebuild.rung, repeat: rebuild.won }
-}
-
-/**
- * Somewhere to kill ten minutes, or `null` when the Roll cannot reach the Rail.
- *
- * **Always the Rail, and that is the point.** A ring table is the only thing in
- * the game you can stand up from mid-session with your chips: the ladder, the
- * challenges and the Daily all have to be finished. A turbo is *fast*, which is
- * not the same promise — it still ends when somebody wins. So the question
- * "have you got ten minutes?" has exactly one honest answer, and this picks
- * which stake it is rather than whether there is one.
- *
- * **The dearest room the Roll covers, and nothing cleverer.** This first shipped
- * asking for five buy-ins of cover, on the theory that a cash stake should be
- * one you could lose without the evening ending. Will hit it within a minute:
- * the card offered Micro while the Roll plainly covered the room above it, and
- * a lobby that says "not this one" about a table you can obviously buy into
- * reads as broken, not as prudent (Will, 2026-09-20). Every other surface in
- * the app answers affordability with `canAfford` and this is not the place to
- * invent a second rule — the room's own dialog shows the stake before anybody
- * sits down.
- */
-export function quickPlay(p: RollInput, device: string): Venue | null {
-  const roll = rollToSitDownWith(p, device)
-  // Dearest first: the rooms are priced low to high, so the first affordable
-  // one from the top is the biggest game on offer.
-  return [...RING_TABLES].reverse().find((room) => canAfford(room, roll)) ?? null
 }
 
 /** One rung of the ladder, as the strip draws it. */

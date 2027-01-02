@@ -76,7 +76,7 @@ export function LobbyEmail() {
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 8 }}
-          className="mt-4 flex w-full max-w-md flex-wrap items-center gap-3 rounded-2xl bg-foreground/[0.05] p-3 ring-1 ring-foreground/10"
+          className="mt-4 flex w-full flex-wrap items-center gap-3 rounded-2xl bg-foreground/[0.05] p-3 ring-1 ring-foreground/10"
         >
           <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary/15 text-primary">
             <Mail className="size-4" />

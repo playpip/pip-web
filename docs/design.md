@@ -157,9 +157,8 @@ blips in keeping with the anti-casino aesthetic, not casino jingles.
 
 ## Layout patterns
 
-- **Desktop-first.** Home: a compact Pip Rating hero (the Roll without the rating) + a
-  card-grid main menu (The Daily, The
-  Rail, Venues, Side Tables, the Chip Shop). Tapping a section opens its own page
+- **Desktop-first.** Home: a compact Pip Rating hero (the Roll without the rating), then the
+  three parts below. Tapping a section opens its own page
   (`/game/ladder`, `/game/rail`, `/game/side`) via `SectionScreen` — an iOS-style back
   header; venue pages show a responsive grid on desktop, a vertical list on mobile.
 - **The sidebar** (`components/nav/Sidebar.tsx`, Will 2026-11-22). Every `PageShell`
@@ -188,11 +187,14 @@ blips in keeping with the anti-casino aesthetic, not casino jingles.
   Never on a table, a drill in play, a lesson or the welcome flow, none of which is a
   `PageShell` with the sidebar. `<main>` gets the bar's height as bottom padding, in
   `PageShell` on the web and in `globals.css` for the store app's scroller.
-- **Play, at the top of Home on a phone** (`menu/HomePlay`, Will 2026-12-20). One button
-  under the number, below `lg` only: "Play The Pool Hall", or "Back to …" for a table left
-  open. It is the hero card's own answer (`nextUp`, or the open table) and goes where that
-  card goes; on a phone the card is usually under the reward, the shop and the rest, below
-  the first screen. Not on a desktop, where the card is already on the first screen.
+- **Home is three things, in order** (Will, 2027-01-02): your road, Today, and the other ways to
+  play. **The road card** (`road/RoadCard`) is your stretch of the real road, the next step in words,
+  how it is done, and one button; out of chips it is the Kitchen Table, and once the ladder is behind
+  you it is After hours. What it says comes from `lib/road/next`, which the roads ask too, so they
+  cannot disagree. It replaced "Next up", the ladder's strip and the phone's Play button, which named
+  the same table three times. A table left open is the one thing above it. **Today** is the day's
+  reward, The Daily, Webb's week and the month's skill ([training.md](./training.md)). The shop, Learn
+  and Drills row is for a desktop: a phone has them in its bar and under More.
 - **The end of a run has one primary, one row of equals and one way out** (`EndOverlay` in
   `table/Table.tsx`, Will 2026-12-20). The thing to do next ("Play The Pool Hall", a rebuy,
   the freeroll) is the one solid button. Looking back (Review, Last hand, Watch it out) is a
