@@ -99,7 +99,7 @@ export function FeltSeat({
   flair?: string | null
 }) {
   const money = useMoney()
-  const button = useContext(TableStyleContext).button
+  const { button, bright } = useContext(TableStyleContext)
   const folded = player.status === 'folded'
   const out = player.status === 'out'
   // A Mystery Card is still a card in their hand, face down like the other.
@@ -274,7 +274,8 @@ export function FeltSeat({
               ? 'min-w-[3.25rem] px-1.5 py-0.5'
               : 'min-w-[3.75rem] px-2 py-0.5'
             : 'min-w-[5.5rem] px-3 py-1',
-          (folded || out) && 'opacity-60',
+          // On a bright cloth a see-through plate is a pale one: dim the words, not the plate.
+          (folded || out) && (bright ? 'bg-table-shade/90 brightness-75' : 'opacity-60'),
         )}
       >
         <span

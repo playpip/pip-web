@@ -4,6 +4,7 @@ import {
   SOUVENIRS,
   TABLE_FINISHES,
   shopStatus,
+  isBrightFinish,
   tableFinishById,
   type ShopContext,
 } from '@/config/shop'
@@ -411,4 +412,31 @@ test('the gold set is chips only, open to everybody, and nobody can buy it all a
     t.is(shopStatus(gold, ctx({ owned: new Set([gold.id]) })), 'usable')
   }
   t.true(set.reduce((sum, gold) => sum + gold.price, 0) > 200_000_000)
+})
+
+// --- the bright finishes ---------------------------------------------------------
+
+/** WCAG relative luminance of a `#rrggbb`, laid over black at `alpha`. */
+function luminance(hex: string, alpha = 1): number {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = (parseInt(hex.slice(i, i + 2), 16) / 255) * alpha
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
+}
+
+test('a bright finish is bright on the table and still readable behind a screen', (t) => {
+  const bright = TABLE_FINISHES.filter((f) => f.cloth !== undefined)
+  t.true(bright.length > 0)
+  // --muted-foreground is oklch(0.708 0 0), and luminance is its cube.
+  const muted = 0.708 ** 3
+  for (const f of bright) {
+    t.true(luminance(f.cloth!) > 0.35, `${f.id}: the cloth is not bright`)
+    // FeltBackdrop at its brightest: 40% of the swatch over another 10%.
+    const contrast = (muted + 0.05) / (luminance(f.swatch, 0.46) + 0.05)
+    t.true(contrast >= 4.5, `${f.id}: muted text on its glow is ${contrast.toFixed(2)}:1`)
+    t.true(isBrightFinish(f))
+  }
+  t.false(isBrightFinish(undefined))
+  t.false(isBrightFinish(tableFinishById('finish-baize')))
 })

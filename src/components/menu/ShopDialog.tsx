@@ -44,6 +44,7 @@ import { avatarRingById, dealerButtonById, soundPackById, type SoundPack } from 
 import { venueById } from '@/config/venues'
 import { backdropByOwnedId } from '@/config/backdrops'
 import { Flair } from '@/components/Flair'
+import { clothStyle } from '@/components/table/surface'
 import {
   DECK_FACES,
   SHOP_ITEMS,
@@ -456,7 +457,7 @@ export function FinishDisc({ id }: { id: string | null }) {
     >
       <span
         className="block size-full rounded-[50%] shadow-inner shadow-black/40"
-        style={{ background: clothOf(finish?.swatch) }}
+        style={{ background: clothStyle(finish).background }}
       />
     </span>
   )
@@ -504,14 +505,6 @@ export function ShopItemArt({ item }: { item: ShopItem }) {
 
 export const FALLBACK_AVATAR: AvatarSpec = { seed: 'pip', backgroundColor: 'b6e3f4' }
 
-/** A finish's swatch as cloth, lit from above — the way `TableFelt` lays it. */
-export function clothOf(swatch: string | undefined, accent = '#7a7a7a'): string {
-  const cloth = swatch
-    ? `color-mix(in oklab, ${swatch} 66%, var(--color-table-shade))`
-    : `color-mix(in oklab, ${accent} 20%, var(--color-table-cloth))`
-  return `radial-gradient(75% 60% at 50% 30%, color-mix(in oklab, ${cloth} 84%, var(--color-table-line)), ${cloth} 55%, color-mix(in oklab, ${cloth} 50%, var(--color-table-shade)) 100%)`
-}
-
 /**
  * The selected item, big and in use, on a stretch of table: the room's lamp,
  * the rail, and the cloth — your own finish, or the one you are looking at.
@@ -538,14 +531,7 @@ function Stage({ item, accent }: { item: ShopItem; accent: string }) {
             '0 40px 80px -30px var(--color-table-shade), inset 0 1px 0 color-mix(in oklab, var(--foreground) 12%, transparent)',
         }}
       >
-        <div
-          className="size-full rounded-[50%]"
-          style={{
-            background: clothOf(finish?.swatch, accent),
-            boxShadow:
-              'inset 0 0 0 1px color-mix(in oklab, var(--color-table-shade) 60%, transparent), inset 0 14px 40px color-mix(in oklab, var(--color-table-shade) 65%, transparent)',
-          }}
-        />
+        <div className="size-full rounded-[50%]" style={clothStyle(finish, accent)} />
       </div>
 
       <AnimatePresence mode="popLayout" initial={false}>

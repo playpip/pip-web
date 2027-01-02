@@ -20,6 +20,7 @@ import { CardBack } from '@/components/CardBack'
 import { PlayingCard, SIZES } from '@/components/PlayingCard'
 import { venueImage } from '@/components/menu/VenueArt'
 import type { CardBackDesign } from '@/config/cardBacks'
+import type { TableFinish } from '@/config/shop'
 import type { Card } from '@/lib/poker/cards'
 import type { FeltGeometry } from '@/lib/tableSeats'
 import { cn } from '@/lib/utils'
@@ -64,33 +65,51 @@ export function TableRoom({ venueId, accent }: { venueId: string; accent: string
 }
 
 /**
+ * A finish as cloth, lit from above. An ordinary swatch is taken down a third;
+ * a bright finish names its `cloth`, which is drawn as it is and shaded less
+ * toward the edge, or a pastel would come out as mud. No finish is graphite
+ * with the accent worked into it.
+ */
+export function clothStyle(
+  finish: TableFinish | undefined,
+  accent = '#7a7a7a',
+): { background: string; boxShadow: string } {
+  const bright = finish?.cloth
+  const cloth =
+    bright ??
+    (finish
+      ? `color-mix(in oklab, ${finish.swatch} 66%, var(--color-table-shade))`
+      : `color-mix(in oklab, ${accent} 20%, var(--color-table-cloth))`)
+  const edge = bright ? 80 : 50
+  const shadow = bright ? 30 : 65
+  return {
+    background: `radial-gradient(75% 60% at 50% 30%, color-mix(in oklab, ${cloth} 84%, var(--color-table-line)), ${cloth} 55%, color-mix(in oklab, ${cloth} ${edge}%, var(--color-table-shade)) 100%)`,
+    boxShadow: `inset 0 0 0 1px color-mix(in oklab, var(--color-table-shade) 60%, transparent), inset 0 14px 40px color-mix(in oklab, var(--color-table-shade) ${shadow}%, transparent)`,
+  }
+}
+
+/**
  * The oval: a dark rail with a lit top edge, and the cloth inside it.
  *
  * **The cloth is the player's table finish** (the Chip Shop's, chosen in Style),
  * taken down a shade, because a swatch picked to glow behind a menu is too loud
- * to play cards on. On the plain table it is graphite with the venue's accent
+ * to play cards on (a bright one excepted: `clothStyle`). On the plain table it is graphite with the venue's accent
  * worked into it, so the plain table is still the Garage's or the Main Event's,
  * and Baize stays the green you chose rather than the green you were given.
  * The rail is the house's dark one, unless the finish brings its own.
  */
 export function TableFelt({
   geometry: g,
-  swatch,
-  rail,
+  finish,
   accent,
   compact,
 }: {
   geometry: FeltGeometry
-  /** The owned finish's colour, or nothing for the plain table. */
-  swatch?: string
-  /** The owned finish's rail (config/shop), or nothing for the house's. */
-  rail?: string
+  /** The owned finish, or nothing for the plain table. */
+  finish: TableFinish | undefined
   accent: string
   compact: boolean
 }) {
-  const cloth = swatch
-    ? `color-mix(in oklab, ${swatch} 66%, var(--color-table-shade))`
-    : `color-mix(in oklab, ${accent} 20%, var(--color-table-cloth))`
   return (
     <div
       aria-hidden
@@ -101,7 +120,7 @@ export function TableFelt({
         width: `${g.rx * 2}%`,
         height: `${g.ry * 2}%`,
         background:
-          rail ??
+          finish?.rail ??
           'linear-gradient(to bottom, var(--color-table-rail-edge), var(--color-table-rail) 30%, var(--color-table-shade))',
         boxShadow:
           '0 50px 90px -30px var(--color-table-shade), 0 0 0 1px color-mix(in oklab, var(--foreground) 6%, transparent), inset 0 1px 0 color-mix(in oklab, var(--foreground) 12%, transparent)',
@@ -109,11 +128,7 @@ export function TableFelt({
     >
       <div
         className={cn('absolute rounded-[50%]', compact ? 'inset-2.5' : 'inset-4')}
-        style={{
-          background: `radial-gradient(75% 60% at 50% 30%, color-mix(in oklab, ${cloth} 84%, var(--color-table-line)), ${cloth} 55%, color-mix(in oklab, ${cloth} 50%, var(--color-table-shade)) 100%)`,
-          boxShadow:
-            'inset 0 0 0 1px color-mix(in oklab, var(--color-table-shade) 60%, transparent), inset 0 14px 40px color-mix(in oklab, var(--color-table-shade) 65%, transparent)',
-        }}
+        style={clothStyle(finish, accent)}
       >
         {/* The betting line, barely there. */}
         <div

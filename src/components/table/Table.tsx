@@ -47,7 +47,7 @@ import {
 } from '@/config/venues'
 import { avatarRingById, dealerButtonById } from '@/config/cosmetics'
 import { cardBackById } from '@/config/cardBacks'
-import { tableFinishById } from '@/config/shop'
+import { isBrightFinish, tableFinishById } from '@/config/shop'
 import { aroundFrom, feltFor, feltSeatPositions, TALL_PHONE, towards } from '@/lib/tableSeats'
 
 type Point = { left: string; top: string }
@@ -93,10 +93,10 @@ export function Table() {
   const ring = avatarRingById(useProfile((s) => s.avatarRing))
   const dealerButton = dealerButtonById(useProfile((s) => s.dealerButton))
   const finish = tableFinishById(useProfile((s) => s.tableFinish))
-  const brightRail = finish?.rail !== undefined
+  const bright = isBrightFinish(finish)
   const tableStyle = useMemo(
-    () => ({ ring, button: dealerButton, brightRail }),
-    [ring, dealerButton, brightRail],
+    () => ({ ring, button: dealerButton, bright }),
+    [ring, dealerButton, bright],
   )
   const adjustRoll = useProfile((s) => s.adjustRoll)
   const money = useMoney()
@@ -420,7 +420,12 @@ export function Table() {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ delay: 0.6, duration: 0.4 }}
-          className="text-2xs italic leading-snug text-muted-foreground/80"
+          className={cn(
+            'text-2xs italic leading-snug',
+            bright
+              ? 'inline-block rounded-xl bg-table-shade/80 px-2.5 py-0.5 text-muted-foreground'
+              : 'text-muted-foreground/80',
+          )}
         >
           {talk}
         </motion.span>
@@ -500,13 +505,7 @@ export function Table() {
               isMobile ? 'mx-0.5 mt-1' : 'mx-auto mt-2 w-full max-w-6xl',
             )}
           >
-            <TableFelt
-              geometry={g}
-              swatch={finish?.swatch}
-              rail={finish?.rail}
-              accent={venue.accent}
-              compact={isMobile}
-            />
+            <TableFelt geometry={g} finish={finish} accent={venue.accent} compact={isMobile} />
 
             <FeltStage
               hand={hand}

@@ -7,6 +7,7 @@
 // move identically. Like everything in this folder it reads no store: the hand
 // and where each seat sits are handed in.
 
+import { useContext } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { CountUp } from '@/components/CountUp'
 import type { CardBackDesign } from '@/config/cardBacks'
@@ -14,6 +15,7 @@ import { potSize, type HandState } from '@/lib/poker/engine'
 import type { FeltGeometry, SeatPoint } from '@/lib/tableSeats'
 import { useMoney } from '@/lib/useMoney'
 import { cn } from '@/lib/utils'
+import { TableStyleContext } from './parts'
 import { BoardCard, BoardSlot, ChipStack } from './surface'
 
 export function FeltStage({
@@ -38,6 +40,7 @@ export function FeltStage({
   potWinners: string[]
 }) {
   const money = useMoney()
+  const { bright } = useContext(TableStyleContext)
   const calm = useReducedMotion() === true
   const pot = potSize(hand)
   // Chips are counted in small blinds, so a stack reads the same at any stake.
@@ -90,7 +93,12 @@ export function FeltStage({
             )}
           </AnimatePresence>
         </div>
-        <div className="flex items-baseline gap-2 rounded-full bg-table-shade/45 px-3 py-0.5">
+        <div
+          className={cn(
+            'flex items-baseline gap-2 rounded-full px-3 py-0.5',
+            bright ? 'bg-table-shade/80' : 'bg-table-shade/45',
+          )}
+        >
           <span className="text-2xs uppercase tracking-[0.2em] text-muted-foreground">Pot</span>
           <CountUp
             value={pot}

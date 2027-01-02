@@ -35,7 +35,6 @@ import {
   ShopDialog,
   SoundBars,
   SuitRow,
-  clothOf,
   FinishDisc,
   playPhrase,
 } from '@/components/menu/ShopDialog'
@@ -61,6 +60,7 @@ import {
 import { venueById } from '@/config/venues'
 import { FLAIRS } from '@/config/flairs'
 import { Flair } from '@/components/Flair'
+import { clothStyle } from '@/components/table/surface'
 import type { Card } from '@/lib/poker/cards'
 import { useMoney } from '@/lib/useMoney'
 import { loanDaysLeft, ownedNow } from '@/lib/loans'
@@ -404,11 +404,7 @@ function LookStage({ look, trying }: { look: Look; trying: boolean }) {
           initial={{ opacity: 0.4 }}
           animate={{ opacity: 1 }}
           className="size-full rounded-[50%]"
-          style={{
-            background: clothOf(tableFinishById(look.finish)?.swatch),
-            boxShadow:
-              'inset 0 0 0 1px color-mix(in oklab, var(--color-table-shade) 60%, transparent), inset 0 14px 40px color-mix(in oklab, var(--color-table-shade) 65%, transparent)',
-          }}
+          style={clothStyle(tableFinishById(look.finish))}
         />
       </div>
 

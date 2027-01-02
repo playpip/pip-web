@@ -217,7 +217,7 @@ blips in keeping with the anti-casino aesthetic, not casino jingles.
     periwinkle, the Main Event red. A built table (no painting) gets the light only.
   - **The table** (`TableFelt`): an oval with a dark rail and a cloth lit from above.
     The cloth is the player's **table finish** (Chip Shop, chosen in Style), a shade
-    darker; the plain table (no finish) is `--color-table-cloth` graphite with the
+    darker, or as it is for a bright one (`clothStyle`); the plain table (no finish) is `--color-table-cloth` graphite with the
     venue accent mixed in, so Baize is still a choice rather than the default.
     `FeltBackdrop` still paints the finish behind every other screen.
   - **Seats** (`FeltSeat`) sit on the rail, on the oval's own ellipse

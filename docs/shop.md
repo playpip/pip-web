@@ -235,6 +235,13 @@ blushing, no sparkles.
   (7.5k) · Frost (12k) · Indigo (15k) · Coral (20k).
 - **Table finishes:** Clay (1k) · Lagoon (4k) · Plum (5k) · Dune (10k) · Navy
   (12k) · Rosewood (20k).
+- **Bright table finishes** (2027-01-02, Will: the shelf was "very dark and old
+  man like"): Mint (500) · Blush (3k) · Sky (6k) · Lilac (8k) · Butter (14k) ·
+  Peach (18k) · Pool (30k) · Tangerine (35k) · Bubblegum (40k). Each has two
+  colours: `cloth`, the bright one, drawn on the table nearly as it is, and
+  `swatch`, a deeper one of the same hue that glows behind every other screen,
+  where text sits straight on it. Light text on a bright cloth gets a dark ground
+  (`isBrightFinish`, `TableStyle.bright`). `tests/shop.test.ts` holds the contrast.
 - **Backgrounds**, a new shelf: paintings to put behind a profile
   (`config/backdrops.ts`). The Cabin (2k) · The Motel (5k) · The Pier (8k) ·
   The Rooftop (12k) · The Glasshouse (20k). Held in `owned` as `backdrop-<id>`

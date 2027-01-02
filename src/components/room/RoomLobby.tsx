@@ -17,7 +17,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { TableStyleContext } from '@/components/table/parts'
 import { TableFelt, TableRoom } from '@/components/table/surface'
 import { avatarRingById, dealerButtonById } from '@/config/cosmetics'
-import { tableFinishById } from '@/config/shop'
+import { isBrightFinish, tableFinishById } from '@/config/shop'
 import { venueById } from '@/config/venues'
 import { inviteLink } from '@/lib/multiplayer/client'
 import type { RoomView, SeatView } from '@/lib/multiplayer/view'
@@ -75,10 +75,10 @@ export function RoomLobby({
   const finish = tableFinishById(useProfile((s) => s.tableFinish))
   const ring = avatarRingById(useProfile((s) => s.avatarRing))
   const dealerButton = dealerButtonById(useProfile((s) => s.dealerButton))
-  const brightRail = finish?.rail !== undefined
+  const bright = isBrightFinish(finish)
   const tableStyle = useMemo(
-    () => ({ ring, button: dealerButton, brightRail }),
-    [ring, dealerButton, brightRail],
+    () => ({ ring, button: dealerButton, bright }),
+    [ring, dealerButton, bright],
   )
   const [copied, markCopied] = useCopied()
   /** The seat whose camera is open large, if any. */
@@ -211,17 +211,14 @@ export function RoomLobby({
             isMobile ? 'mx-0.5 mt-1' : 'mx-auto mt-2 w-full max-w-6xl',
           )}
         >
-          <TableFelt
-            geometry={g}
-            swatch={finish?.swatch}
-            rail={finish?.rail}
-            accent={accent}
-            compact={isMobile}
-          />
+          <TableFelt geometry={g} finish={finish} accent={accent} compact={isMobile} />
 
           {/* The code, on the cloth where the cards will land. */}
           <div
-            className="absolute z-10 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-2 text-center"
+            className={cn(
+              'absolute z-10 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-2 text-center',
+              bright && 'rounded-3xl bg-table-shade/80 px-4 py-3',
+            )}
             style={g.board}
           >
             <span className="text-2xs uppercase tracking-[0.25em] text-muted-foreground">

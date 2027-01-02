@@ -115,11 +115,22 @@ export const DECK_FACES: readonly ShopItem[] = [
 // --- table finishes --------------------------------------------------------------
 
 export interface TableFinish extends ShopItem {
+  /**
+   * The colour that glows behind the app's screens (`FeltBackdrop`), and the
+   * cloth too, laid a third darker, unless `cloth` says otherwise. Text sits
+   * straight on that glow, so a swatch is never a pale colour.
+   */
   swatch: string
+  /** A bright finish's cloth, drawn as the colour it is rather than taken down. */
+  cloth?: string
   /** A CSS background for the table's rail, where it is not the house's dark one. */
   rail?: string
 }
 
+/**
+ * Cheapest first, so the bright ones (those with a `cloth`) sit among the dark
+ * ones. Will, 2027-01-02: the shelf was "very dark and old man like".
+ */
 export const TABLE_FINISHES: readonly TableFinish[] = [
   {
     // The one everybody pictures when you say "card table", given away so that
@@ -130,6 +141,15 @@ export const TABLE_FINISHES: readonly TableFinish[] = [
     blurb: 'The green you were already imagining. Free.',
     price: 0,
     swatch: '#2F6B4F',
+  },
+  {
+    id: 'finish-mint',
+    kind: 'finish',
+    name: 'Mint',
+    blurb: 'Fresh. Will not help your breath.',
+    price: 500,
+    swatch: '#467F66',
+    cloth: '#A6D9BF',
   },
   {
     id: 'finish-clay',
@@ -148,6 +168,15 @@ export const TABLE_FINISHES: readonly TableFinish[] = [
     swatch: '#5C6672',
   },
   {
+    id: 'finish-blush',
+    kind: 'finish',
+    name: 'Blush',
+    blurb: 'The table has gone pink. You do not have to.',
+    price: 3_000,
+    swatch: '#A36176',
+    cloth: '#F0B9C4',
+  },
+  {
     id: 'finish-lagoon',
     kind: 'finish',
     name: 'Lagoon',
@@ -164,12 +193,30 @@ export const TABLE_FINISHES: readonly TableFinish[] = [
     swatch: '#5A3C63',
   },
   {
+    id: 'finish-sky',
+    kind: 'finish',
+    name: 'Sky',
+    blurb: 'Clear all day. No comment on the river.',
+    price: 6_000,
+    swatch: '#48799E',
+    cloth: '#A3CDEB',
+  },
+  {
     id: 'finish-walnut',
     kind: 'finish',
     name: 'Walnut',
     blurb: 'The warm one. Someone’s study, somewhere.',
     price: 7_500,
     swatch: '#6B4A36',
+  },
+  {
+    id: 'finish-lilac',
+    kind: 'finish',
+    name: 'Lilac',
+    blurb: 'Smells of nothing. It is a table.',
+    price: 8_000,
+    swatch: '#7A66A8',
+    cloth: '#C9B6EC',
   },
   {
     id: 'finish-dune',
@@ -188,12 +235,30 @@ export const TABLE_FINISHES: readonly TableFinish[] = [
     swatch: '#263A5E',
   },
   {
+    id: 'finish-butter',
+    kind: 'finish',
+    name: 'Butter',
+    blurb: 'Soft, yellow, and best kept off the cards.',
+    price: 14_000,
+    swatch: '#857339',
+    cloth: '#F3DD96',
+  },
+  {
     id: 'finish-midnight',
     kind: 'finish',
     name: 'Midnight',
     blurb: 'For all-nighters that stay classy.',
     price: 15_000,
     swatch: '#232936',
+  },
+  {
+    id: 'finish-peach',
+    kind: 'finish',
+    name: 'Peach',
+    blurb: 'Ripe. Handle the chips gently.',
+    price: 18_000,
+    swatch: '#A16645',
+    cloth: '#F7BE9A',
   },
   {
     id: 'finish-rosewood',
@@ -210,6 +275,33 @@ export const TABLE_FINISHES: readonly TableFinish[] = [
     blurb: 'A card room in the trees.',
     price: 25_000,
     swatch: '#33584A',
+  },
+  {
+    id: 'finish-pool',
+    kind: 'finish',
+    name: 'Pool',
+    blurb: 'The swimming kind. Wrong game otherwise.',
+    price: 30_000,
+    swatch: '#25787C',
+    cloth: '#45C4C6',
+  },
+  {
+    id: 'finish-tangerine',
+    kind: 'finish',
+    name: 'Tangerine',
+    blurb: 'You will not lose this one in the dark.',
+    price: 35_000,
+    swatch: '#A85A24',
+    cloth: '#F59A55',
+  },
+  {
+    id: 'finish-bubblegum',
+    kind: 'finish',
+    name: 'Bubblegum',
+    blurb: 'Loud and pink. It plays the same.',
+    price: 40_000,
+    swatch: '#A34873',
+    cloth: '#F087B5',
   },
   {
     id: 'finish-oxblood',
@@ -259,6 +351,11 @@ export const TABLE_FINISHES: readonly TableFinish[] = [
 
 export function tableFinishById(id: string | null): TableFinish | undefined {
   return TABLE_FINISHES.find((f) => f.id === id)
+}
+
+/** A bright cloth or rail: light text drawn over it needs a dark ground of its own. */
+export function isBrightFinish(finish: TableFinish | undefined): boolean {
+  return finish?.cloth !== undefined || finish?.rail !== undefined
 }
 
 // --- souvenirs --------------------------------------------------------------------
