@@ -6,6 +6,7 @@ type Size = readonly [width: number, height: number, x: number, y: number]
 export const ROAD_ART: Readonly<Record<string, Size>> = {
   garage: [222, 173, 111, 96],
   pub: [222, 191, 111, 114],
+  kitchen: [230, 205, 115, 128],
   poolhall: [230, 205, 115, 128],
   cardroom: [230, 205, 115, 128],
   casino: [222, 197, 111, 120],

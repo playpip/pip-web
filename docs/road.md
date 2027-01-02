@@ -19,6 +19,8 @@ players from before it started with what they had earned.
 - **You stand on the first step not done.** A step done past it stays ticked, ahead of you.
 - **The Invitational is on the road and is still not a rung** (`LADDER_PLACES`, against `VENUES`): the
   daily reward, a room's stakes and the lobby's strip never see it ([venues.md](./venues.md)).
+- **Out of chips, the road points at the Kitchen Table**: its model, what it pays, and a free seat.
+  Short of only the next room, it points at the dearest one behind you (`rebuildAt`).
 - **A room opens once the one before it is won**, which is the ladder's rule and not the road's
   (`rungBefore`, [training.md](./training.md)). The steps inside a room can be done in any order.
 - **Three marks a rung** (`marksFor`) never hold anybody up: win it, win it 3 times, win it with 90%

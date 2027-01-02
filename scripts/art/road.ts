@@ -421,6 +421,50 @@ const S: Record<string, () => void> = {
     box(6, 36, 0, 24, 10, 9, '#8a5c38')
     lamp(50, -30, 40)
   },
+  // Not a place on the road but the way back to it: the freeroll, for a player
+  // who cannot cover the Garage.
+  kitchen() {
+    const c = '#64B98C'
+    room(c)
+    for (let i = 0; i < 6; i++)
+      for (let j = 0; j < 6; j++)
+        if ((i + j) % 2)
+          face('T', -62 + i * 20.66, -62 + j * 20.66, 0.2, rect(0, 0, 20.66, 20.66, dk(c, 0.68)))
+    face(
+      'R',
+      -62,
+      44,
+      26,
+      rect(-3, -3, 40, 30, dk(c, 0.15), 1) +
+        rect(0, 0, 34, 24, '#1b2340') +
+        `<circle cx="25" cy="16" r="4" fill="${IVORY}"/>` +
+        rect(16, 0, 2, 24, dk(c, 0.15)) +
+        rect(0, 11, 34, 2, dk(c, 0.15)),
+    )
+    // The worktop, along the far wall, and the cupboards over it.
+    box(-58, -60, 0, 114, 18, 24, dk(c, 0.12))
+    box(-60, -61, 24, 118, 21, 3, lt(c, 0.5))
+    for (const x of [-34, -11, 12, 35]) line([x, -41.8, 2], [x, -41.8, 22], dk(c, 0.55), 1)
+    for (const x of [-38, -30, 8, 16]) ball(x, -41, 16, 1.1, lt(c, 0.6))
+    for (const x of [-20, 20]) {
+      box(x, -61, 40, 36, 10, 16, dk(c, 0.05))
+      line([x + 18, -50.8, 41], [x + 18, -50.8, 55], dk(c, 0.5), 1)
+    }
+    cyl(-44, -50, 27, 5.5, 9, '#c9574f')
+    ball(-44, -50, 37.5, 1.6, INK)
+    box(28, -56, 27, 15, 9, 8, '#b9bec9')
+    box(31, -53.5, 35, 9, 3, 3, '#d99a55')
+    chair(-34, 12, '#a8794d', 'x')
+    chair(8, -22, '#a8794d', 'y')
+    table(8, 14, 27, '#a8794d', '#d8b98a', 17)
+    cyl(-6, 6, 21, 3, 5, '#fafafa', '#5b3a24')
+    cyl(24, 8, 21, 3, 5, '#7C8CF0', '#5b3a24')
+    face('T', 2, 12, 21.4, rect(0, 0, 7, 10, '#fafafa', 1))
+    face('T', 11, 14, 21.4, rect(0, 0, 7, 10, '#fafafa', 1))
+    stack(2, 32, 21, 3, c, 4)
+    stack(20, 26, 21, 2, '#F0574E', 4)
+    hang(8, 14, 66, c, 15)
+  },
   poolhall() {
     const c = '#4FB477'
     room(c)

@@ -17,6 +17,23 @@ const ICONS: Partial<Record<StepKind, string>> = {
   exam: 'M40 12.500 L43.300 19.800 L52.500 20.400 L45.400 25 L47.800 32.200 L40 28 L32.200 32.200 L34.600 25 L27.500 20.400 L36.700 19.800 Z',
 }
 
+/**
+ * The stripes down the edge, evenly round the chip and cut to its curve: each
+ * is a piece of the side itself, so none can hang below it, and they narrow
+ * towards the ends as they turn away.
+ */
+const STRIPES = [-80, -48, -16, 16, 48, 80]
+  .map((middle) => {
+    const at = (degrees: number) => {
+      const a = (degrees * Math.PI) / 180
+      return [(40 + 38 * Math.sin(a)).toFixed(2), 21 * Math.cos(a)] as const
+    }
+    const [left, l] = at(middle - 5.5)
+    const [right, r] = at(middle + 5.5)
+    return `M${left} ${(23 + l).toFixed(2)} V${(34 + l).toFixed(2)} A38 21 0 0 0 ${right} ${(34 + r).toFixed(2)} V${(23 + r).toFixed(2)} Z`
+  })
+  .join('')
+
 export function Stone({
   state,
   accent,
@@ -50,11 +67,7 @@ export function Stone({
     >
       <ellipse cx="40" cy="38" rx="40" ry="22" fill="black" fillOpacity="0.5" />
       <path d="M2 23 V34 A38 21 0 0 0 78 34 V23 Z" fill={side} />
-      <path
-        d="M12 37.500 V48.500 M28 43 V54 M52 43 V54 M68 37.500 V48.500"
-        stroke={ticks}
-        strokeWidth="7"
-      />
+      <path d={STRIPES} fill={ticks} />
       <ellipse cx="40" cy="23" rx="38" ry="21" fill={face} />
       <ellipse
         cx="40"

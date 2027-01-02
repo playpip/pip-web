@@ -47,6 +47,24 @@ export interface Bend<T = unknown> {
   steps: RoadStep[]
 }
 
+/**
+ * Where to win the buy-in for `at` when the Roll does not cover it: the dearest
+ * room before it that the Roll does. Null when it covers none, which is the
+ * freeroll's case. Every room before the one you are on is open (`rungBefore`).
+ */
+export function rebuildAt(
+  bends: readonly Bend<Venue>[],
+  at: Bend<Venue>,
+  roll: number,
+): Bend<Venue> | null {
+  return (
+    bends
+      .slice(0, bends.indexOf(at))
+      .filter((b) => b.about.buyIn <= roll)
+      .sort((a, b) => b.about.buyIn - a.about.buyIn)[0] ?? null
+  )
+}
+
 /** How many steps of a road are done, wherever they fall. */
 export function stepsDone(bends: readonly Bend[]): number {
   return bends.reduce((n, bend) => n + bend.steps.filter((s) => s.done).length, 0)

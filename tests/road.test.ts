@@ -17,6 +17,7 @@ import {
   learnRoad,
   MARK_ACCURACY,
   marksFor,
+  rebuildAt,
   standingAt,
   stepsDone,
   TOUR_ID,
@@ -207,4 +208,15 @@ test('a profile from before the road opens on it', (t) => {
 test('the game store records what a hand did only on the ladder', (t) => {
   const game = readFileSync(new URL('../src/store/game.ts', import.meta.url), 'utf-8')
   t.regex(game, /if \(onLadder\(venue\) && dealtIn\) \{\s+profile\.recordVenueFeats/)
+})
+
+test('short of the next room, the road points at the dearest one behind you', (t) => {
+  const bends = ladderRoad({})
+  const at = bends[3]
+  t.is(rebuildAt(bends, at, 400)?.id, 'pub')
+  t.is(rebuildAt(bends, at, 100)?.id, 'garage')
+  // Nothing behind you is in reach: that is the Kitchen Table's case.
+  t.is(rebuildAt(bends, at, 99), null)
+  t.is(rebuildAt(bends, bends[0], 50), null)
+  t.truthy(ROAD_ART.kitchen)
 })

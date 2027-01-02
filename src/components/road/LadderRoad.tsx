@@ -14,7 +14,13 @@ import { Moon, Sun } from 'lucide-react'
 import { PageShell } from '@/components/PageShell'
 import { TablesTabs } from '@/components/menu/TablesTabs'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
-import { AFTER_HOURS_EXAM, type Venue, tablePagePath, venueById } from '@/config/venues'
+import {
+  AFTER_HOURS_EXAM,
+  KITCHEN_TABLE,
+  type Venue,
+  tablePagePath,
+  venueById,
+} from '@/config/venues'
 import { examFor, examPassed } from '@/lib/exams'
 import {
   type Bend,
@@ -22,13 +28,14 @@ import {
   ladderRoad,
   lateRoad,
   marksFor,
+  rebuildAt,
   standingAt,
   stepsDone,
 } from '@/lib/road/steps'
 import { rungBefore } from '@/lib/sitDown'
 import { sound } from '@/lib/sound'
 import { useMoney } from '@/lib/useMoney'
-import { useSpendableRoll } from '@/lib/useSpendableRoll'
+import { useFreerollOnOffer, useSpendableRoll } from '@/lib/useSpendableRoll'
 import { cn } from '@/lib/utils'
 import { useProfile } from '@/store/profile'
 import { useRoadFriends } from './friends'
@@ -66,7 +73,11 @@ export function LadderRoad({ late = false }: { late?: boolean }) {
     return rungBefore(bend.about, records)
   }
 
+  // Out of chips, the one way on is the freeroll; short of this room only, it is
+  // the dearest one already behind you.
+  const broke = useFreerollOnOffer()
   const short = spendable < at.about.buyIn
+  const rebuild = short && !broke ? rebuildAt(bends, at, spendable) : null
   const name = late ? 'After hours' : 'The Ladder'
   // What is in front of After hours, in the order to do it.
   const shut = !late
@@ -79,10 +90,15 @@ export function LadderRoad({ late = false }: { late?: boolean }) {
             label: `Pass the ${examFor(AFTER_HOURS_EXAM)?.title} exam`,
           }
         : null
+  const freeLine = `Out of chips. It costs nothing to sit down, and the winner gets ${money(KITCHEN_TABLE.prize)}. Your place on the road is kept.`
   const on = shut ? (
     <OnButton href={shut.href} locked>
       {shut.label}
     </OnButton>
+  ) : broke ? (
+    <OnButton href={tablePagePath(KITCHEN_TABLE)}>Play free</OnButton>
+  ) : rebuild ? (
+    <OnButton href={tablePagePath(rebuild.about)}>Play {rebuild.title}</OnButton>
   ) : (
     <OnButton href={tablePagePath(at.about)}>
       {/* Less of it where large text leaves no room: the table's page says the
@@ -120,12 +136,29 @@ export function LadderRoad({ late = false }: { late?: boolean }) {
                 <RoadProgress done={stepsDone(bends)} of={steps.length} />
               </div>
             </div>
-            <PlaceArt name={at.art} className="h-44" />
-            <div>
-              <h2 className="text-xl font-semibold tracking-tight">{at.title}</h2>
-              <p className="text-sm text-muted-foreground">{at.about.tagline}</p>
-            </div>
-            <StepList steps={at.steps} accent={at.accent} next={next?.id ?? null} />
+            {broke && !shut ? (
+              <>
+                <PlaceArt name="kitchen" className="h-52" />
+                <div>
+                  <h2 className="text-xl font-semibold tracking-tight">{KITCHEN_TABLE.name}</h2>
+                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{freeLine}</p>
+                </div>
+              </>
+            ) : (
+              <>
+                <PlaceArt name={at.art} className="h-44" />
+                <div>
+                  <h2 className="text-xl font-semibold tracking-tight">{at.title}</h2>
+                  <p className="text-sm text-muted-foreground">{at.about.tagline}</p>
+                </div>
+                <StepList steps={at.steps} accent={at.accent} next={next?.id ?? null} />
+                {rebuild && !shut && (
+                  <p className="text-sm text-muted-foreground">
+                    {at.title} needs {money(at.about.buyIn)}.
+                  </p>
+                )}
+              </>
+            )}
             <div className="mt-auto">{on}</div>
           </>
         }
@@ -187,10 +220,29 @@ export function LadderRoad({ late = false }: { late?: boolean }) {
             }
             footer={
               <div className="mx-auto flex max-w-md flex-col gap-2.5">
-                <p className="hidden items-baseline justify-between gap-3 px-1 @[18rem]:flex">
-                  <span className="font-semibold">{next?.label ?? 'Every step done'}</span>
-                  <span className="text-sm text-muted-foreground">{at.title}</span>
-                </p>
+                {broke && !shut ? (
+                  <div className="flex items-center gap-3 rounded-3xl bg-popover p-3 shadow-lg shadow-black/50">
+                    <PlaceArt
+                      name="kitchen"
+                      className="mx-0 hidden h-24 w-28 shrink-0 @[18rem]:block"
+                    />
+                    <div className="min-w-0">
+                      <p className="font-semibold leading-snug">{KITCHEN_TABLE.name}</p>
+                      <p className="mt-0.5 text-sm text-muted-foreground">{freeLine}</p>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="hidden items-baseline justify-between gap-3 px-1 @[18rem]:flex">
+                    <span className="font-semibold">
+                      {rebuild && !shut
+                        ? `${at.title} needs ${money(at.about.buyIn)}`
+                        : (next?.label ?? 'Every step done')}
+                    </span>
+                    <span className="text-sm text-muted-foreground">
+                      {rebuild && !shut ? `You have ${money(spendable)}` : at.title}
+                    </span>
+                  </p>
+                )}
                 {on}
               </div>
             }
